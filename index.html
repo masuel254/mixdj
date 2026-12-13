@@ -124,8 +124,10 @@ input[type=file]{display:none}
     <label style="display:block;margin-top:8px;color:var(--dim);font-size:14px">Adresse du relais (serveur)
       <input id="relayUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/webhook/djmix-relay" style="width:100%;font:16px Inter;color:var(--ink);background:#0f0b2a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;margin-top:4px">
     </label>
+    <p id="cacheInfo" style="color:var(--dim);font-size:14px;margin:8px 0 0"></p>
+    <div class="row" style="max-width:520px"><button id="cacheClear">Libérer la place</button></div>
     <p id="shareMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
-    <details id="shareDbg" hidden><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
+    <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
     <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
   </section>
 
@@ -234,8 +236,9 @@ input[type=file]{display:none}
 
 <script>
 {
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const CHANGES = [
+  ['1.5.0', ['Freebox : seule la liste des titres est gardée, chaque MP3 se télécharge juste avant de jouer', 'Seulement 4 morceaux gardés sur le téléphone (📱 dans la liste), bouton Libérer la place', 'Le morceau suivant et celui d\'après sont préchargés pendant que le titre en cours joue, pour rester fluide même en 3G']],
   ['1.4.0', ['Lien Freebox : DJMix parcourt aussi les sous-dossiers', 'Chaque dossier devient une playlist : choisis-le au-dessus de la liste, le mode auto ne joue que ce dossier']],
   ['1.3.0', ['Lien Freebox : passage automatique par le relais DJMix installé sur ton serveur']],
   ['1.2.0', ['Réglages : lien de partage Freebox, DJMix va chercher tout seul les nouveaux MP3 à chaque ouverture']],
@@ -378,6 +381,8 @@ class Deck {
     $('.ttl', this.el).textContent = 'Chargement… ' + track.name;
     $('.bv', this.el).textContent = '…';
     try {
+      if (!track.file) { $('.ttl', this.el).textContent = 'Téléchargement… ' + track.name; await ensureFile(track); if (this.track !== track) return false; $('.ttl', this.el).textContent = 'Chargement… ' + track.name; }
+      track.used = Date.now();
       const ab = await track.file.arrayBuffer();
       const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
       if (this.track !== track) return false;
@@ -391,7 +396,7 @@ class Deck {
       renderList(); this.draw();
       return true;
     } catch (e) {
-      $('.ttl', this.el).textContent = 'Fichier illisible : ' + track.name;
+      $('.ttl', this.el).textContent = (track.href && !track.file ? 'Pas de réseau pour : ' : 'Fichier illisible : ') + track.name;
       $('.bv', this.el).textContent = '--'; this.track = null;
       return false;
     }
@@ -664,7 +669,7 @@ function renderList() {
     const n = document.createElement('span'); n.className = 'n';
     const tag = decks.find(d => d.track === t);
     if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
-    n.append(t.name);
+    n.append((t.href && t.file ? '📱 ' : '') + t.name);
     const meta = document.createElement('span'); meta.className = 't';
     meta.textContent = (t.bpm ? t.bpm.toFixed(0) + ' BPM · ' : '') + (t.dur ? fmt(t.dur) : '');
     const a = document.createElement('button'); a.textContent = '→ A'; a.onclick = () => decks[0].load(t);
@@ -702,7 +707,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); }
 };
@@ -711,7 +716,7 @@ const db = {
   if (saved && saved.length) {
     saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     for (const t of saved) tracks.push(t);
-    renderList(); makeOrder(); fillDecks(); status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
+    await evictCache(); renderList(); makeOrder(); fillDecks(); status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
   }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 })();
@@ -752,6 +757,8 @@ async function prepNext() {
   if (t && N.track !== t) { N.stop(); await N.load(t); }
   else if (t && N.track === t && N.playing) N.stop();
   N.reset(); prepping = false;
+  // précharge aussi le morceau d'après (téléchargé seulement, pas décodé)
+  const t2 = t && nextTrack(t); if (t2 && !t2.file) ensureFile(t2).catch(() => {});
 }
 const STYLES = ['fade', 'filter', 'echo', 'brake', 'riser', 'spin'];
 setInterval(async () => {
@@ -918,23 +925,45 @@ async function shareImport(manual) {
   };
   await crawl(url, text, r.headers.get('content-type') || '', '', 0);
   if (!links.size) { msg('Aucun MP3 trouvé à cette adresse. Envoie une capture des détails techniques ci-dessous.'); return; }
-  const have = new Set(tracks.map(t => t.name));
-  const todo = [...links].filter(([n]) => !have.has(n.replace(/\.[^.]+$/, '')));
-  if (!todo.length) { msg('Tout est à jour : ' + links.size + ' morceau(x) dans le dossier, rien de nouveau.'); return; }
+  // on ne garde que la liste des titres : les MP3 sont téléchargés au moment de les jouer
   let ok = 0;
-  for (const [name, { href, folder }] of todo) {
-    msg('Téléchargement ' + (ok + 1) + ' / ' + todo.length + ' : ' + name);
-    try {
-      const fr = await getShare(href); if (!fr.ok) throw new Error('HTTP ' + fr.status);
-      const blob = await fr.blob();
-      const file = new File([blob], name, { type: blob.type || 'audio/mpeg' });
-      const t = { key: 'share|' + name, file, folder, name: name.replace(/\.[^.]+$/, '') };
-      tracks.push(t); await db.put(t); ok++;
-    } catch (e) { shareLog(name + ' : ' + e.message); }
+  for (const [name, { href, folder }] of links) {
+    const key = 'share|' + name, old = tracks.find(t => t.key === key);
+    if (old) { if (old.href !== href || old.folder !== folder) { old.href = href; old.folder = folder; await db.put(old); } continue; }
+    const t = { key, href, folder, name: name.replace(/\.[^.]+$/, '') };
+    tracks.push(t); await db.put(t); ok++;
   }
+  await evictCache();
   renderList(); makeOrder(); fillDecks();
-  msg(ok + ' nouveau(x) morceau(x) importé(s) depuis la Freebox' + (ok < todo.length ? ', ' + (todo.length - ok) + ' en échec.' : '.'));
+  msg(ok ? ok + ' nouveau(x) titre(s) ajouté(s), ' + links.size + ' dans la Freebox. Chaque morceau se télécharge juste avant de jouer.' : 'Tout est à jour : ' + links.size + ' titre(s) dans la Freebox.');
 }
+/* cache : seulement quelques MP3 gardés sur le téléphone */
+const CACHE_MAX = 4;
+const dl = new Map();
+function ensureFile(t) {
+  if (t.file) return Promise.resolve(t);
+  if (!t.href) return Promise.reject(new Error('introuvable'));
+  if (dl.has(t.key)) return dl.get(t.key);
+  const p = (async () => {
+    const r = await getShare(t.href); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const blob = await r.blob();
+    t.file = new File([blob], t.name + '.mp3', { type: blob.type || 'audio/mpeg' }); t.used = Date.now();
+    await db.put(t); await evictCache(); renderList(); return t;
+  })();
+  dl.set(t.key, p); p.finally(() => dl.delete(t.key)).catch(() => {});
+  return p;
+}
+async function evictCache() {
+  const keep = new Set(decks.map(d => d.track).filter(Boolean));
+  const cached = tracks.filter(t => t.href && t.file && !keep.has(t) && !dl.has(t.key)).sort((a, b) => (b.used || 0) - (a.used || 0));
+  for (const t of cached.slice(Math.max(0, CACHE_MAX - keep.size))) { delete t.file; await db.put(t); }
+  cacheInfo();
+}
+function cacheInfo() {
+  const c = tracks.filter(t => t.file), mb = c.reduce((a, t) => a + (t.file.size || 0), 0) / 1048576;
+  const el = $('#cacheInfo'); if (el) el.textContent = c.length + ' morceau(x) gardé(s) sur le téléphone (' + mb.toFixed(0) + ' Mo). Les autres se téléchargent juste avant de jouer.';
+}
+$('#cacheClear').onclick = async () => { for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { delete t.file; await db.put(t); } cacheInfo(); renderList(); };
 $('#shareGo').onclick = () => { audio(); $('#relayUrl').onchange(); shareImport(true); };
 $('#shareDel').onclick = () => { lsSet(''); $('#shareUrl').value = ''; $('#shareMsg').textContent = 'Lien oublié.'; };
 if (lsGet()) setTimeout(() => shareImport(false), 1500);
