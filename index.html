@@ -416,9 +416,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.0';
+const VERSION = '3.6.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.1', ['Tonalités corrigées : le serveur ne met plus « E 12B » partout (le bruit de la batterie faussait la mesure)', 'Mix IA : la réponse de Groq est mieux comprise, elle n\'est plus rejetée']],
   ['3.6.0', ['Playlists Spotify : colle le lien d\'une playlist (onglet Playlists), DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox', 'Les titres de la playlist absents de ta Freebox sont listés sous la bibliothèque', 'Marche aussi avec Auto IA et sur l\'enceinte']],
   ['3.5.0', ['Auto IA plus inventive : pour chaque enchaînement l\'IA choisit la technique, la durée (8, 12 ou 16 mesures, 16 plus rare) et parfois un effet (corne, sirène, laser, drop)', 'Jamais deux fois de suite la même technique, ni la même durée trop souvent', 'Même sans IA, l\'ordre calculé varie les enchaînements']],
   ['3.4.0', ['Nouvelle interface plus pro, d\'après ta maquette : ⚙ à gauche, DJMix au centre, i et ♫ à droite', 'Cartes A et B avec titre, BPM et tempo ; bouton lecture au centre du disque ; volume debout à côté de chaque platine avec + et −', 'Colonne du milieu : Aléatoire, Auto, Auto IA', 'Rangée ⏮ début, boucle A, crossfader rose → bleu, boucle B, ⏭ suivant ; effets Corne, Sirène, Laser, Drop avec icônes', 'Bibliothèque avec onglets (Bibliothèque, Playlists, Effets), recherche par titre ou artiste, filtres (dossier, tri), BPM et tonalité en couleur, boutons A et B', 'Tonalité de chaque titre détectée sur l\'iPhone (et par le Mix IA)', 'Barre du bas : Mix, Dossiers, Historique (derniers titres joués), Réglages']],
@@ -488,7 +489,7 @@ function keyLater(track, buf) {
   setTimeout(() => {
     if (track.tk) return;
     if (mixing || prepping) return keyLater(track, buf);
-    try { Object.assign(track, detectKey(buf, track)); if (track.tk) { db.put(track); renderList(); } } catch (e) {}
+    try { Object.assign(track, detectKey(buf, track), { tkv: 2 }); if (track.tk) { db.put(track); renderList(); } } catch (e) {}
   }, 4000);
 }
 function detectKey(buf, tk) {
@@ -1253,7 +1254,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -1262,7 +1263,7 @@ const db = {
   const saved = await db.all();
   if (saved && saved.length) {
     saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    for (const t of saved) tracks.push(t);
+    for (const t of saved) { if (t.tk && t.tkv !== 2) { delete t.tk; delete t.cam; } tracks.push(t); }  // anciennes tonalités du serveur (fausses) oubliées
     await evictCache(); renderList(); makeOrder(); fillDecks(); status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
   }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -1305,7 +1306,7 @@ async function aiStart() {
     else if (j.state === 'prêt') {
       clearInterval(aiMix.poll); if (aiMix.ready) return; aiMix.ready = true;
       const byKey = new Map(tracks.map((t, i) => [t.key, i])), idx = [];
-      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; if (t.key && !tracks[k].tk) { tracks[k].tk = t.key; tracks[k].cam = t.camelot; db.put(tracks[k]); } }
+      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; if (t.key && t.kv === 2) { tracks[k].tk = t.key; tracks[k].cam = t.camelot; tracks[k].tkv = 2; db.put(tracks[k]); } }
       for (const i of order) if (!idx.includes(i)) idx.push(i);
       // on part du titre qui joue
       const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;

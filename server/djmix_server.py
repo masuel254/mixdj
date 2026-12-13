@@ -798,22 +798,35 @@ PROF_MIN = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69,
 
 
 def detect_key(x, info):
-    """Tonalité (Krumhansl) sur 60 s du milieu du morceau -> (nom, code Camelot ex. '8A')."""
-    mono = x.mean(axis=1)
+    """Tonalité (Krumhansl) sur 60 s du milieu du morceau -> (nom, code Camelot ex. '8A').
+    On mesure l'énergie exactement sur la fréquence de chaque note (E2 à B6), et non sur des bandes de largeur
+    inégale : sinon le bruit (batterie, souffle) favorise toujours les mêmes notes et tout sort dans la même tonalité."""
+    mono = x.mean(axis=1) if x.ndim > 1 else x
     a = int(max(info['start'], (info['start'] + info['end']) / 2 - 30) * SR)
-    seg = mono[a:a + 60 * SR][::4]  # 11 025 Hz
-    sr = SR / 4
+    D = 4
+    seg = mono[a:a + 60 * SR]
+    seg = seg[:len(seg) // D * D].reshape(-1, D).mean(axis=1)  # 11 025 Hz
+    sr = SR / D
     n = 8192
     if len(seg) < n * 4:
         return '', ''
     win = np.hanning(n)
-    freqs = np.fft.rfftfreq(n, 1 / sr)
-    ok = (freqs > 55) & (freqs < 2000)
-    pc = (np.round(12 * np.log2(freqs[ok] / 440)) + 9) % 12
+    df = sr / n
+    midi = np.arange(40, 96)
+    f = 440 * 2 ** ((midi - 69) / 12)
+    k = np.round(f / df).astype(int)
+    pcs = midi % 12
     chroma = np.zeros(12)
     for s in range(0, len(seg) - n, n // 2):
-        mag = np.abs(np.fft.rfft(seg[s:s + n] * win))[ok]
-        chroma += np.bincount(pc.astype(int), weights=mag, minlength=12)
+        mag = np.abs(np.fft.rfft(seg[s:s + n] * win))
+        v = np.maximum(np.maximum(mag[k - 1], mag[k]), mag[k + 1])
+        # on retire le « fond » local (bruit) autour de chaque note
+        bg = np.array([np.median(mag[max(1, j - 6):j + 7]) for j in k])
+        v = np.maximum(0, v - bg)
+        c = np.bincount(pcs, weights=v, minlength=12)
+        t = c.sum()
+        if t > 0:
+            chroma += c / t
     if not chroma.any():
         return '', ''
     best, key = -2.0, (0, True)
@@ -899,7 +912,7 @@ def post_json(url, body, headers, timeout=90):
 
 def ai_groq(prompt):
     body = {'model': AI_MODEL, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4,
-            'max_completion_tokens': 8000, 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}}
+            'max_completion_tokens': 16000, 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}}
     hdr = {'Authorization': 'Bearer ' + AI_KEY}
     try:
         out = post_json('https://api.groq.com/openai/v1/chat/completions', body, hdr)
@@ -909,7 +922,38 @@ def ai_groq(prompt):
         # Groq refuse parfois son propre JSON (« Failed to validate JSON ») : on redemande sans contrainte de format
         body.pop('response_format', None)
         out = post_json('https://api.groq.com/openai/v1/chat/completions', body, hdr)
-    return out['choices'][0]['message']['content']
+    ch = out['choices'][0]
+    if ch.get('finish_reason') == 'length':
+        raise RuntimeError('réponse coupée (trop longue)')
+    return ch['message']['content']
+
+
+def ai_order(out):
+    """Retrouve l'ordre dans la réponse de l'IA, quelle que soit sa forme (ordre, order, liste d'objets…)."""
+    def num(v):
+        if isinstance(v, dict):
+            v = next((v[k] for k in ('i', 'index', 'numero', 'numéro', 'n', 'id') if k in v), None)
+        if isinstance(v, bool):
+            return None
+        if isinstance(v, (int, float)):
+            return int(v)
+        if isinstance(v, str) and v.strip().lstrip('-').isdigit():
+            return int(v.strip())
+        return None
+    cands = []
+    if isinstance(out, list):
+        cands.append(out)
+    elif isinstance(out, dict):
+        for k in ('ordre', 'order', 'ordre_de_passage', 'playlist', 'morceaux'):
+            if isinstance(out.get(k), list):
+                cands.append(out[k])
+        cands += [v for v in out.values() if isinstance(v, list)]
+    for c in cands:
+        r = [num(v) for v in c]
+        r = [v for v in r if v is not None]
+        if len(r) >= max(2, len(c) * 0.6):
+            return r
+    return []
 
 
 def ai_gemini(prompt):
@@ -968,14 +1012,17 @@ def ask_ai(tr, order, journal=None):
             txt = fn(prompt)
             txt = txt[txt.find('{'):txt.rfind('}') + 1]
             out = json.loads(txt)
-            raw = [int(v) for v in out.get('ordre', []) if str(v).lstrip('-').isdigit()]
+            if not isinstance(out, dict):
+                out = {'ordre': out}
+            raw = ai_order(out)
             seen, o = set(), []
             for v in raw:
                 if 0 <= v < n and v not in seen:
                     seen.add(v)
                     o.append(v)
             if len(o) < n * 0.6:
-                raise RuntimeError(f'ordre incomplet ({len(o)}/{n})')
+                keys = ', '.join(list(out)[:6]) if isinstance(out, dict) else type(out).__name__
+                raise RuntimeError(f'ordre incomplet ({len(o)}/{n}, reçu : {keys})')
             # les titres oubliés par l'IA reprennent leur place de l'ordre calculé
             for v in order:
                 if v not in seen:
@@ -983,7 +1030,8 @@ def ask_ai(tr, order, journal=None):
                     prev = next((order[j] for j in range(pos - 1, -1, -1) if order[j] in seen), None)
                     o.insert(o.index(prev) + 1 if prev is not None else 0, v)
                     seen.add(v)
-            tx = [ai_trans(x) for x in (out.get('transitions') or [])][:n - 1]
+            trs = out.get('transitions') or out.get('transition') or [x for x in (out.get('ordre') or out.get('order') or [])[1:] if isinstance(x, dict)]
+            tx = [ai_trans(x) for x in trs if isinstance(trs, list)][:n - 1]
             tx = vary(tx + [''] * (n - 1 - len(tx)), [tr[k]['info']['bpm'] for k in o], name)
             journal.append(f'{name} : OK')
             log('IA', name, 'OK', len(raw), 'numéros rendus')
@@ -1085,7 +1133,7 @@ def ai_job(key, share, folder, only=()):
             trans, by = vary([''] * (len(order) - 1), [tr[k]['info']['bpm'] for k in order], 'calcul'), 'calcul'
             story = 'Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte puis redescend.'
         tracks = [dict(name=tr[k]['name'], bpm=round(tr[k]['info']['bpm'], 1), key=tr[k]['info'].get('key'),
-                       camelot=tr[k]['info'].get('camelot'), dur=round(tr[k]['info']['dur'], 1),
+                       camelot=tr[k]['info'].get('camelot'), kv=2, dur=round(tr[k]['info']['dur'], 1),
                        style=(trans[j - 1] if j else '')) for j, k in enumerate(order)]
         job.update(state='prêt', by=by, story=story, tracks=tracks)
         log('Mix IA prêt', len(tracks), 'titres, par', by)
@@ -1161,7 +1209,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 8, 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 9, 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
