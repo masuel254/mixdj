@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DJMix</title>
 <meta name="claude:search" content="Table de mixage DJ dans le navigateur : deux platines, crossfader, égaliseurs, filtres, boucles, échos et effets de boîte de nuit, avec détection des BPM et synchronisation. Un mode automatique enchaîne seul les MP3 chargés avec des transitions variées. Interface sombre façon console de club, platine A en rose et platine B en cyan.">
 <meta name="theme-color" content="#0b0820">
@@ -20,7 +20,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
-header{display:flex;align-items:center;gap:8px;padding:8px 10px;max-width:900px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));max-width:900px;margin:auto;position:sticky;top:0;z-index:50;background:var(--bg);box-shadow:0 6px 14px -8px #000}
 h1{font-size:26px;line-height:1}h1 span{color:var(--a)}h1 b{color:var(--b)}
 header .sp{flex:1}
 button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:#262938;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -287,9 +287,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.2.1', ['La barre du haut (DJMix, i, ♫, ⚙️) reste figée en haut quand tu fais défiler', 'Mix IA : Groq répond de nouveau (Gemini prend le relais s\'il bloque)']],
   ['3.2.0', ['Plus de bouton AirPlay : choisis ton enceinte dans le Centre de contrôle de l\'iPhone, DJMix bascule tout seul sur le mix du serveur ; choisis « iPhone » pour revenir', 'Passage iPhone ↔ enceinte sans couper la chanson : le même titre continue au même endroit', 'La barre AirPlay reste repliée (touche-la pour le volume)', 'Bouton 🧠 MIX IA : le serveur écoute tous les titres du dossier (tempo, tonalité, énergie, intro, fin), calcule le meilleur ordre et une IA gratuite choisit la transition de chaque enchaînement', 'La musique démarre tout de suite pendant l\'analyse ; si l\'IA ne répond pas, l\'ordre calculé ou le mode AUTO prend le relais sans couper le son', 'Marche sur les platines et en AirPlay']],
   ['3.1.0', ['Bouton 🔀 ALÉA sur la console : les titres passent dans le désordre, sans répétition avant d\'avoir tout joué (aussi en AirPlay)', 'Durée totale du dossier choisi, au-dessus de la liste et dans le choix du dossier (ex. « Rap (29 · 1 h 42) »)', 'AirPlay : « Arrêter » rend le son à l\'iPhone et le mix continue sur les platines avec le titre qui passait', 'AirPlay : curseur 🔊 Volume qui règle le son de l\'enceinte (il change en une dizaine de secondes)']],
   ['3.0.0', ['Mode AUTO de DJ pro : analyse de chaque morceau (tempo au centième, 1er temps des mesures, intro, drop, pauses, fin, énergie) et choix de la technique selon les morceaux : mix EQ avec échange des basses, filtre, écho, loop roll + drop, montée, cut sur le temps, arrêt vinyle, backspin', 'Les transitions démarrent pile sur le 1er temps d\'une mesure, et le drop du nouveau morceau tombe à la fin du mélange', 'La ligne du bas explique la technique choisie et pourquoi ; repères de couleur sous chaque morceau (intro, pause, fin, drop)', 'Mode AirPlay : ton serveur fait le mix et l\'envoie comme une radio, que l\'iPhone peut diffuser sur ton enceinte', 'Console allégée : platines, lecture, barre, AUTO, SUIVANT, crossfader et 4 effets', 'Mode avancé (bouton 🎛) pour l\'égaliseur, le filtre, le tempo, SYNC et les pads, avec des curseurs au lieu des boutons rotatifs', 'Aide i : numéros posés sur la console et explications simples de chaque fonction', 'Petit point vert sur chaque bouton actif (AUTO, SYNC quand AUTO tourne, SUIVANT pendant la transition, lecture, effets)']],
