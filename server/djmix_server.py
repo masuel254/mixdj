@@ -486,17 +486,39 @@ class Session:
         self.error = ''
         self.played = 0.0
         self.plan = ''
+        self.gain = self.gain_now = 1.0
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
     def status(self):
-        return dict(id=self.id, state=self.state, now=self.now, next=self.next, error=self.error, plan=self.plan,
+        pos = 0.0
+        pp = getattr(self, 'ppos', None)
+        if pp:
+            p, tw, t0, wr = pp
+            ahead = wr / SR - (tw - t0)  # avance du flux sur le temps réel au moment de l'écriture
+            pos = max(0.0, p / SR - ahead - 6 + (time.time() - tw))  # ~6 s de tampon HLS côté iPhone
+        return dict(id=self.id, state=self.state, now=self.now, next=self.next, error=self.error, plan=self.plan, pos=round(pos, 1),
                     stream=f'live/{self.id}/index.m3u8', ready=os.path.exists(os.path.join(self.dir, 'index.m3u8')))
+
+    def set_shuffle(self, on):
+        """Change l'ordre des titres pas encore joués (le titre en cours et le suivant déjà prêt ne bougent pas)."""
+        self.shuffle = on
+        items = getattr(self, 'items', None)
+        k = getattr(self, 'pos', 0) + 2
+        if not items or k >= len(items):
+            return
+        rest = items[k:]
+        if on:
+            random.shuffle(rest)
+        else:
+            rest.sort(key=lambda it: it[0].lower())
+        items[k:] = rest
 
     def run(self):
         enc = None
         try:
             items = list_share(self.share, self.folder)
+            self.items = items
             if not items:
                 raise RuntimeError('aucun MP3 trouvé dans ce partage')
             if self.shuffle:
@@ -552,6 +574,10 @@ class Session:
             if self.stop_ev.is_set():
                 raise StopIteration
             if len(block):
+                g0, g1 = self.gain_now, self.gain
+                if g0 != g1 or g1 != 1.0:
+                    block = block * np.linspace(g0, g1, len(block), dtype=np.float32)[:, None]
+                    self.gain_now = g1
                 enc.stdin.write((np.clip(block, -1, 1) * 32767).astype('<i2').tobytes())
                 written += len(block)
 
@@ -561,6 +587,7 @@ class Session:
         try:
             while not self.stop_ev.is_set():
                 self.now = cur.title
+                self.pos = i % len(items)
                 nidx = i + 1
                 holder.clear()
                 th = threading.Thread(target=prefetch, args=(nidx, cur.info['bpm']), daemon=True)
@@ -579,6 +606,7 @@ class Session:
                     n = min(chunk, endp - p)
                     write(cur.x[p:p + n])
                     p += n
+                    self.ppos = (p, time.time(), t0, written)
                 nt = holder.get('t')
                 if nt is None:
                     # suivant illisible : on finit le morceau puis on passe à celui d'après
@@ -599,6 +627,7 @@ class Session:
                     n = min(chunk, ap - p)
                     write(cur.x[p:p + n])
                     p += n
+                    self.ppos = (p, time.time(), t0, written)
                 # p est pile sur le 1er temps de la mesure choisie
                 self.state = 'transition'
                 beat = pl['T']
@@ -618,6 +647,30 @@ class Session:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+DUR = {}  # url -> durée en secondes (gardée tant que le serveur tourne)
+
+
+def probe(url):
+    try:
+        out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
+                              '-user_agent', 'DJMix', url], capture_output=True, text=True, timeout=30).stdout.strip()
+        return float(out) if out else 0.0
+    except Exception:  # noqa
+        return 0.0
+
+
+def durations(share):
+    """Durée de chaque MP3 du partage, lue dans l'en-tête du fichier (quelques Ko seulement)."""
+    from concurrent.futures import ThreadPoolExecutor
+    items = list_share(share)
+    todo = [u for _, u, _ in items if u not in DUR]
+    with ThreadPoolExecutor(8) as ex:
+        for u, d in zip(todo, ex.map(probe, todo)):
+            if d > 0:
+                DUR[u] = d
+    return {n: round(DUR[u], 1) for n, u, _ in items if u in DUR}
+
+
 SESSION = {'s': None}
 LAST = {'t': time.time()}  # dernière visite de l'appli (arrêt auto après 15 min sans écoute)
 LOCK = threading.Lock()
@@ -634,6 +687,11 @@ def start_session(q):
             threading.Timer(30, lambda: shutil.rmtree(old.dir, ignore_errors=True)).start()
         s = Session(share, q.get('folder', ''), q.get('shuffle') == '1', q.get('style', 'smart'),
                     int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32)
+        try:
+            v = max(0.0, min(1.0, float(q.get('vol', '1'))))
+            s.gain = s.gain_now = v * v
+        except ValueError:
+            pass
         SESSION['s'] = s
         return s
 
@@ -667,7 +725,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 2})
+                return self.send(200, {'ok': True, 'version': 3})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -680,6 +738,23 @@ class H(BaseHTTPRequestHandler):
                     s.stop_ev.set()
                     SESSION['s'] = None
                 return self.send(200, {'state': 'arrêt'})
+            if path == '/api/volume':
+                if s:
+                    try:
+                        v = max(0.0, min(1.0, float(q.get('v', '1'))))
+                    except ValueError:
+                        v = 1.0
+                    s.gain = v * v  # courbe d'oreille
+                return self.send(200, s.status() if s else {'state': 'arrêt'})
+            if path == '/api/shuffle':
+                if s:
+                    s.set_shuffle(q.get('on') == '1')
+                return self.send(200, s.status() if s else {'state': 'arrêt'})
+            if path == '/api/durations':
+                share = q.get('share', '')
+                if not share_ok(share):
+                    raise ValueError('lien de partage refusé')
+                return self.send(200, {'durations': durations(share)})
             if path == '/api/status':
                 return self.send(200, s.status() if s else {'state': 'arrêt'})
             m = re.match(r'^/live/([0-9a-f]{10})/(index\.m3u8|seg\d{5}\.ts)$', path)
