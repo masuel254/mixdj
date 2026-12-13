@@ -16,83 +16,139 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0d0e14;--panel:#1a1c26;--line:#2c2f3d;--ink:#eef0f8;--dim:#8f94ab;--a:#ff2e88;--b:#19e3ff;--hot:#ffe600}
+:root{color-scheme:dark;--bg:#0a0b11;--panel:#13151f;--card:#181b27;--line:#262a3a;--ink:#eef0f8;--dim:#8a8fa8;--a:#ff2e88;--b:#19e3ff;--hot:#ffe600;--ok:#2bff6a}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#1b1430 0,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+section{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
-header{display:flex;align-items:center;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));max-width:900px;margin:auto;position:sticky;top:0;z-index:50;background:var(--bg);box-shadow:0 6px 14px -8px #000}
-h1{font-size:26px;line-height:1}h1 span{color:var(--a)}h1 b{color:var(--b)}
-header .sp{flex:1}
-button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:#262938;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top));position:sticky;top:0;z-index:50;background:#0a0b11ee;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #ffffff0d}
+header .hr{display:flex;gap:8px;justify-content:flex-end}
+h1{font-size:25px;line-height:1;letter-spacing:.5px;text-align:center}h1 span{color:var(--a)}h1 b{color:var(--b)}
+button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:#1f2231;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 button.on{background:var(--hot);color:#000;border-color:var(--hot)}
 button:active{transform:scale(.96)}
-.btn{display:inline-flex;align-items:center}
-main{max-width:900px;margin:auto;padding:0 8px 40px;display:grid;gap:10px}
-.console{background:linear-gradient(#20222e,#14151d);border:1px solid var(--line);border-radius:22px;padding:10px 8px 12px;box-shadow:inset 0 1px 0 #ffffff14}
-#viz{display:block;width:100%;height:64px;border-radius:12px;background:#08090e}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:6px;margin-top:8px}
-.deck{--c:var(--a);display:grid;gap:6px;align-content:start}.deck[data-d=B]{--c:var(--b)}
-.knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;text-align:center;font-size:10px;color:var(--dim)}
-.knob{width:34px;height:34px;margin:0 auto 2px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4e62,#14151c 70%);border:2px solid #000;position:relative;touch-action:none;cursor:ns-resize;box-shadow:0 2px 4px #000}
-.knob::after{content:"";position:absolute;left:50%;top:3px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:var(--c);transform-origin:50% 14px;transform:rotate(var(--r,0deg))}
-.knobs input{display:none}
-.platw{position:relative;display:flex;gap:4px;align-items:stretch}
-.deck[data-d=B] .platw{flex-direction:row-reverse}
+.round{width:40px;padding:0;border-radius:50%;background:#181b27}
+#helpBtn{font:700 17px Georgia,serif}
+main{max-width:900px;margin:auto;padding:10px 8px 20px;display:grid;gap:12px}
+.console{background:linear-gradient(180deg,#171a26,#10121a);border:1px solid var(--line);border-radius:24px;padding:10px 8px 12px;box-shadow:0 20px 40px -20px #000,inset 0 1px 0 #ffffff10}
+#viz{display:block;width:100%;height:30px;border-radius:10px;background:#07080c;opacity:.85}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:6px;margin-top:8px}
+.deck{--c:var(--a);display:grid;gap:6px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 6px;box-shadow:inset 0 1px 0 #ffffff0a}
+.deck[data-d=B]{--c:var(--b)}
+.deck.live{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 0 18px -8px var(--c),inset 0 1px 0 #ffffff0a}
+.dhead{display:flex;gap:6px;align-items:center}
+.tag{flex:none;width:24px;height:24px;border-radius:7px;background:var(--c);color:#000;font:700 14px/24px "Chakra Petch";text-align:center}
+.meta{display:grid;flex:1}
+.ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.sub{display:flex;gap:6px;align-items:baseline;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.bpm{font:700 13px "Chakra Petch";color:var(--c)}
+.platw{display:flex;gap:4px;align-items:stretch}
+.deck[data-d=A] .platw{flex-direction:row-reverse}
+.pw{position:relative;flex:1;align-self:center}
 canvas.plat{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab}
-.fad{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--dim);width:30px}
-.fad input{writing-mode:vertical-lr;direction:rtl;flex:1;width:30px;accent-color:var(--c);min-height:90px}
-.fad output{font-size:10px}
-.info{display:flex;align-items:baseline;gap:6px}
-.ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
-.bpm{font:700 16px "Chakra Petch";color:var(--c)}
-.bpm small{font:10px Inter;color:var(--dim)}
-canvas.wave{display:block;width:100%;height:34px;border-radius:6px;background:#08090e;cursor:pointer;touch-action:none}
-.times{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
-.tp{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--dim)}
-.tp input{flex:1;accent-color:var(--c);height:24px}
+.pbtn{position:absolute!important;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%);display:block!important}
+.deck .play{width:100%;height:100%;min-height:0;padding:0;border-radius:50%;background:var(--c);color:#000;border:3px solid #0b0b0f;box-shadow:0 0 16px -2px var(--c)}
+.deck .play svg.i{width:45%;height:45%;fill:currentColor;stroke:none}
+.vside{display:flex;flex-direction:column;align-items:center;gap:2px;width:26px}
+.vside button{min-height:24px;width:26px;padding:0;border-radius:8px;font-size:15px;line-height:1;background:#10121a}
+.vside input{writing-mode:vertical-lr;direction:rtl;flex:1;width:26px;min-height:60px;accent-color:var(--c);margin:0}
+.vside output{font-size:9px;color:var(--dim);font-variant-numeric:tabular-nums}
+canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#07080c;cursor:pointer;touch-action:none}
+.times{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums;margin-top:-3px}
 .row{display:flex;gap:4px}
 .row button{flex:1;min-height:36px;padding:0 4px;font-size:12px}
-.play{background:var(--c);color:#000;border-color:var(--c);font-size:16px}
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .pads button{min-height:42px;padding:0 1px;font-size:11px;letter-spacing:-.2px;border:0;color:#111;font-weight:700;box-shadow:inset 0 -3px 0 #0004,0 0 10px -2px var(--pc);background:var(--pc)}
 .pads button.on{outline:3px solid #fff;filter:brightness(1.25)}
-.center{display:flex;flex-direction:column;align-items:center;gap:6px}
-#vu{width:100%;height:150px;display:block}
-#autoBtn{width:100%;min-height:54px;font:700 14px "Chakra Petch";padding:0;border-radius:12px}
+.center{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#vu{width:100%;height:84px;display:block}
+.cbtn{flex-direction:column;gap:2px;width:100%;min-height:58px;padding:4px 0;border-radius:14px;font:700 10px "Chakra Petch";letter-spacing:.3px;background:#181b27}
+.cbtn svg.i{width:22px;height:22px}
 #autoBtn.on{animation:pulse 1s infinite alternate}
-@keyframes pulse{to{box-shadow:0 0 24px var(--hot)}}
+@keyframes pulse{to{box-shadow:0 0 22px var(--hot)}}
 @media(prefers-reduced-motion:reduce){#autoBtn.on{animation:none}}
-#airBtn{width:100%;padding:0;font-size:11px}
-#aiBtn{width:100%;min-height:36px;font:700 12px "Chakra Petch";padding:0;border-radius:12px;background:linear-gradient(135deg,#5b2bff,#ff2d95);color:#fff;border-color:transparent}
-#shufBtn{width:100%;min-height:36px;font:700 12px "Chakra Petch";padding:0;border-radius:12px}
+#aiBtn{background:linear-gradient(150deg,#5b2bff,#ff2d95);color:#fff;border-color:transparent}
+#aiBtn.on{box-shadow:0 0 0 2px var(--hot)}
 #shufBtn.on{background:#2b2350;border-color:#7d6bff;color:#fff}
-#listInfo{margin:2px 0 8px;color:#b9b3e6;font-size:14px}
-#nextBtn{width:100%;min-height:54px;font:700 12px "Chakra Petch";padding:0;border-radius:12px;background:#fff;color:#000;border-color:#fff}
-.xrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}
-.xrow b{font:700 18px "Chakra Petch"}
-#xf{width:100%;height:40px;accent-color:#fff}
-.fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
-.fx button{min-height:40px;font-size:12px;padding:0 2px;border:0;color:#111;font-weight:700;background:var(--pc);box-shadow:inset 0 -3px 0 #0004}
-#status{color:var(--hot);font-size:13px;min-height:1.4em;margin-top:6px;text-align:center}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+#airBtn{display:none}
+.xrow{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-top:10px}
+.xrow button{min-height:44px;padding:0;border-radius:14px}
+#loopA.on{background:var(--a);border-color:var(--a)}#loopB.on{background:var(--b);border-color:var(--b)}
+#nextBtn{background:#fff;color:#000;border-color:#fff}
+#nextBtn.on{background:var(--hot);border-color:var(--hot)}
+.xf{position:relative;height:44px;display:flex;align-items:center}
+.xf::before{content:"";position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:6px;background:linear-gradient(90deg,var(--a),#8a5cff,var(--b));box-shadow:0 0 14px -4px #8a5cff}
+.xf span{display:none;position:absolute;top:-2px;font:700 10px "Chakra Petch"}.xf .xa{left:2px;color:var(--a)}.xf .xb{right:2px;color:var(--b)}
+#xf{position:relative;width:100%;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+#xf::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:38px;border-radius:8px;background:linear-gradient(#fafafa,#bfc3d2);border:2px solid #0b0b0f;box-shadow:0 2px 8px #000}
+#xf::-moz-range-thumb{width:30px;height:38px;border-radius:8px;background:#eee;border:2px solid #0b0b0f}
+.fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.fx button{flex-direction:column;gap:3px;min-height:58px;font-size:11px;padding:4px 2px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,#12141d);box-shadow:inset 0 0 14px -6px var(--pc)}
+.fx button svg.i{width:24px;height:24px}
+.fx button.act{background:var(--pc);color:#000}
+#status{color:var(--hot);font-size:13px;min-height:1.4em;margin-top:8px;text-align:center}
+#advBtn{min-height:32px;font-size:12px;background:transparent;color:var(--dim)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px}
 .box h2{font-size:20px}
-.lib .head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.lib .head h2{margin-right:auto}
-select{font:16px Inter;color:var(--ink);background:#262938;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px;max-width:100%}
-#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
-#list li{display:flex;align-items:center;gap:6px;background:#12131a;border:1px solid var(--line);border-radius:10px;padding:5px 7px}
-#list li.cur{border-color:var(--hot)}
-#list li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-#list li .t{color:var(--dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#list li button{min-height:36px;padding:0 9px;font-size:12px}
-#list li .la{color:var(--a)}#list li .lb{color:var(--b)}
+select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 8px;max-width:100%}
+.tabs{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);margin:-4px -4px 10px;padding:0 0 0 2px}
+.tabs .tab{background:none;border:0;border-radius:0;color:var(--dim);font:700 14px "Chakra Petch";padding:0 10px;min-height:40px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs .tab.sel{color:var(--ink);border-bottom-color:var(--a)}
+.tabs .sp{flex:1}
+#libFold{width:36px;min-height:36px;padding:0;border-radius:50%}
+#lib.folded #libFold svg{transform:rotate(180deg)}
+#lib.folded .pane{display:none}
+.sbar{display:flex;gap:6px}
+.search{flex:1;display:flex;align-items:center;gap:6px;background:#0d0f16;border:1px solid var(--line);border-radius:12px;padding:0 10px;color:var(--dim)}
+.search input{flex:1;font:16px Inter;color:var(--ink);background:none;border:0;min-height:42px;outline:none}
+#filtBtn.on{background:#262a3a;color:var(--ink);border-color:var(--dim)}
+#filtBtn.on::after{display:none}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;background:#0d0f16;border:1px solid var(--line);border-radius:12px}
+.filters[hidden]{display:none}
+#listInfo{margin:8px 0 4px;color:#b9b3e6;font-size:13px}
+#list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
+#list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
+#list li:nth-child(odd){background:#ffffff05}
+#list li.cur{background:#ffe6000f;box-shadow:inset 3px 0 0 var(--hot)}
+.bars{display:flex;gap:2px;align-items:flex-end;height:20px;width:22px;padding:0 2px}
+.bars i{flex:1;border-radius:2px;background:var(--bc,#7d6bff)}
+#list li.cur .bars i{animation:eqb .9s infinite alternate}
+#list li.cur .bars i:nth-child(2){animation-delay:-.3s}#list li.cur .bars i:nth-child(3){animation-delay:-.6s}
+@keyframes eqb{from{height:25%}to{height:100%}}
+@media(prefers-reduced-motion:reduce){#list li.cur .bars i{animation:none}}
+.tt{display:grid;overflow:hidden}
+.tt .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+.tt .ar{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dim)}
+.tt .la{color:var(--a)}.tt .lb{color:var(--b)}
+.mt{display:grid;grid-template-columns:auto auto;gap:0 8px;justify-items:end;font-size:12px;font-variant-numeric:tabular-nums;color:var(--dim)}
+.mt .bp{font:700 13px "Chakra Petch";color:var(--bpc,var(--dim))}
+.mt .ky{font:700 12px "Chakra Petch";color:var(--kc,var(--dim))}
+.ab{display:flex;gap:4px}
+.ab button{width:34px;min-height:34px;padding:0;border-radius:10px;font:700 14px "Chakra Petch";background:transparent}
+.ab .ba{color:var(--a);border-color:color-mix(in srgb,var(--a) 55%,transparent)}
+.ab .bb{color:var(--b);border-color:color-mix(in srgb,var(--b) 55%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;border-radius:20px;font-size:13px}
+.chips button.sel{background:var(--a);color:#000;border-color:var(--a)}
+.chips small{color:inherit;opacity:.7;font-weight:400}
 .empty{color:var(--dim);margin:10px 0 0}
+#hist ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
+#hist li{display:flex;gap:10px;align-items:center;padding:8px 6px;border-radius:10px}
+#hist li:nth-child(odd){background:#ffffff05}
+#hist li .h{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+#hist li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+nav.bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:#0c0d14f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #ffffff12;padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+nav.bnav button{flex-direction:column;gap:2px;background:none;border:0;min-height:52px;font-size:11px;font-weight:600;color:var(--dim)}
+nav.bnav button.sel{color:var(--ink)}
+nav.bnav button.sel svg{color:var(--a)}
+nav.bnav button.on::after,nav.bnav button.act::after{display:none}
 details{margin-top:10px;color:var(--dim)}
 details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:flex;align-items:center}
-details ol{padding-left:22px}
 .set label{display:block;margin-top:8px;color:var(--dim);font-size:14px}
-.set input[type=url]{width:100%;font:16px Inter;color:var(--ink);background:#12131a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;margin-top:4px}
+.set input[type=url]{width:100%;font:16px Inter;color:var(--ink);background:#0d0f16;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 10px;margin-top:4px}
+.set select{width:100%;margin-top:4px}
 .set .row{max-width:520px;margin-top:8px}
 .set .row button{min-height:44px;font-size:14px}
 .set p{margin:6px 0}
@@ -100,9 +156,7 @@ details ol{padding-left:22px}
 .help dt{font-weight:700;color:var(--hot);margin-top:10px}.help dd{margin:2px 0 0;color:var(--ink);font-size:15px}.help dl{margin:6px 0 0}
 .small{color:var(--dim);font-size:14px}
 input[type=file]{display:none}
-@media(min-width:700px){.grid{grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);gap:14px}.knob{width:44px;height:44px}.knob::after{height:14px;transform-origin:50% 19px}.pads button{min-height:50px;font-size:14px}.ttl{font-size:14px}}
-.round{width:40px;padding:0;border-radius:50%;font:700 17px Georgia,serif}
-.deck .play{width:100%;min-height:44px;font-size:18px}
+@media(min-width:700px){.grid{grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:14px}.pads button{min-height:50px;font-size:14px}.ttl{font-size:14px}#vu{height:120px}.vside{width:32px}.vside input,.vside button{width:32px}}
 .adv{display:none;gap:6px;flex-direction:column;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 body.pro .adv{display:flex}
 body.pro #advBtn{background:var(--hot);color:#000}
@@ -125,18 +179,40 @@ body.help .hl::after{content:attr(data-n);position:absolute;top:-9px;left:-9px;z
 #radioVolL{flex:1 1 100%;display:flex;align-items:center;gap:8px;color:#fff}
 #radioVolL input{flex:1}
 body.radio #radioBtn{background:var(--hot);color:#000}
-.fx{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 button.on,button.act{position:relative}
-button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#2bff6a;box-shadow:0 0 0 2px #0008,0 0 8px #2bff6a}
+button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px #0008,0 0 8px var(--ok)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" stroke-width="3.5" stroke-dasharray="2.95 2.95" stroke-linecap="butt"/><circle cx="12" cy="12" r="5.6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l13 7.5-13 7.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5L9 12l10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></symbol>
+  <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 1118 6.3L21 9"/><path d="M21 3.5V9h-5.5"/><path d="M9.5 15.5l2.5-7 2.5 7M10.4 13h3.2"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M11 2.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill="currentColor"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10v4h3l10 5V5L6 10z"/><path d="M19.5 9a4.5 4.5 0 010 6"/><path d="M7 14l1.5 5h3l-1-4"/></symbol>
+  <symbol id="i-siren" viewBox="0 0 24 24"><path d="M6 18v-5a6 6 0 0112 0v5"/><path d="M3.5 18h17v3h-17z"/><path d="M12 2v2M3.5 6l1.6 1.6M20.5 6l-1.6 1.6"/><path d="M12 10v5"/></symbol>
+  <symbol id="i-laser" viewBox="0 0 24 24"><path d="M12 2v6M12 16v6M2 12h6M16 12h6M5 5l4 4M15 15l4 4M19 5l-4 4M9 15l-4 4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2c3.2 2.3 5 6 5 10l-2 4.5H9L7 12c0-4 1.8-7.7 5-10z"/><circle cx="12" cy="10" r="2"/><path d="M9 16.5L5.5 20H9.5M15 16.5l3.5 3.5h-4M12 18v4"/></symbol>
+  <symbol id="i-mix" viewBox="0 0 24 24"><path d="M5 3v18M12 3v18M19 3v18"/><path d="M2.5 15h5M9.5 8h5M16.5 13h5" stroke-width="3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.5h8.5A1.5 1.5 0 0121 9v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 102.5-6L3 9"/><path d="M3 3.5V9h5.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+</svg>
 <header>
+  <div><button id="setBtn" aria-expanded="false" class="round" aria-label="Réglages"><svg class="i"><use href="#i-gear"/></svg></button></div>
   <h1>DJ<span>Mi</span><b>x</b></h1>
-  <div class="sp"></div>
-  <button id="helpBtn" aria-expanded="false" class="round">i</button>
-  <span class="hl" data-n="8"><button id="listBtn">♫</button></span>
-  <button id="setBtn" aria-expanded="false" class="round">⚙️</button>
+  <div class="hr">
+    <button id="helpBtn" aria-expanded="false" class="round" aria-label="Aide">i</button>
+    <span class="hl" data-n="8"><button id="listBtn" class="round" aria-label="Titres"><svg class="i"><use href="#i-note"/></svg></button></span>
+  </div>
 </header>
 <main>
   <section class="box set" id="settings" hidden>
@@ -183,86 +259,130 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
     <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
   </section>
-
   <section class="box help" id="help" hidden>
     <h2>Mode d'emploi</h2>
     <p class="small">Les numéros jaunes sont posés sur la console. Retouche « i » pour les enlever.</p>
     <dl>
       <dt>1 · Platine</dt><dd>Le disque tourne quand la musique joue. Touche-le pour lancer ou arrêter. Fais-le tourner avec le doigt : ça accélère ou freine un instant le morceau (à l'arrêt, ça avance ou recule).</dd>
-      <dt>2 · Lecture</dt><dd>Lance ou met en pause la platine.</dd>
+      <dt>2 · Lecture</dt><dd>Le bouton rond au centre du disque lance ou met en pause la platine.</dd>
       <dt>3 · Barre du morceau</dt><dd>Montre où tu en es. Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
-      <dt>4 · AUTO</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
-      <dt>5 · SUIVANT</dt><dd>Passe tout de suite au titre suivant, avec une transition courte calée sur la mesure en cours au lieu d'une coupure.</dd>
-      <dt>6 · Crossfader (barre A–B)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
+      <dt>4 · Auto</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
+      <dt>5 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant, avec une transition courte calée sur la mesure en cours au lieu d'une coupure.</dd>
+      <dt>6 · Crossfader (barre rose → bleu)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
       <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
-      <dt>8 · ♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. « → A » ou « → B » met un titre sur une platine.</dd>
+      <dt>8 · ♫ Titres</dt><dd>Descend à la bibliothèque. Cherche un titre ou un artiste, « Filtres » pour choisir un dossier, trier ou importer. Les boutons A et B mettent le titre sur une platine. À droite : le tempo (BPM), la durée et la tonalité (même couleur = tonalités qui vont bien ensemble). L'onglet Playlists montre tes dossiers.</dd>
       <dt>9 · Enceinte (AirPlay)</dt><dd>DJMix ne se connecte jamais tout seul à une enceinte : c'est toi qui choisis. Pour le mix fait par ton serveur, touche ⚙️ puis « 📡 Envoyer le mix sur l'enceinte » et choisis ta Devialet. La musique continue sur l'iPhone le temps que ça démarre. Pour revenir, choisis « iPhone » dans le Centre de contrôle : la chanson continue sur les platines. La petite barre 📡 se déplie pour le volume de l'enceinte.</dd>
-      <dt>10 · Mode avancé</dt><dd>Montre les réglages de DJ ci‑dessous. Tu n'en as pas besoin pour mixer.</dd>
+      <dt>10 · Mode avancé</dt><dd>Dans l'onglet Effets de la bibliothèque. Montre les réglages de DJ ci‑dessous sous chaque platine. Tu n'en as pas besoin pour mixer.</dd>
       <dt>11 · Aigu, Méd., Bass</dt><dd>L'égaliseur : plus ou moins d'aigus (cymbales, voix aiguës), de médiums (voix, guitares) ou de basses (grosse caisse). Astuce de DJ : couper les basses du morceau qui arrive, puis les échanger au moment du passage.</dd>
       <dt>12 · Filtre</dt><dd>À gauche, le son devient sourd comme à travers un mur. À droite, il ne reste que les aigus, comme une radio. Au milieu, rien ne change. On s'en sert pour faire monter la tension avant un passage.</dd>
       <dt>13 · Tempo</dt><dd>La vitesse du morceau, en battements par minute (BPM). Plus vite à droite, plus lent à gauche.</dd>
       <dt>14 · SYNC</dt><dd>Met cette platine exactement à la même vitesse que l'autre et cale les temps ensemble, pour que les deux grosses caisses tapent au même moment. Indispensable avant de mélanger deux morceaux.</dd>
-      <dt>15 · VOL</dt><dd>Le volume de la platine.</dd>
+      <dt>15 · Volume</dt><dd>Le curseur debout à côté de chaque disque, avec + et − pour monter ou baisser.</dd>
       <dt>16 · Pads</dt><dd>Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
-      <dt>17 · 🔀 ALÉA</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
-      <dt>18 · 🧠 MIX IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
-      <dt>⏮ Début</dt><dd>Revient au premier temps du morceau.</dd>
+      <dt>17 · Aléatoire</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
+      <dt>18 · Auto IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
+      <dt>19 · ⏮ Début</dt><dd>Revient au premier temps du morceau qui joue.</dd>
+      <dt>20 · Boucles</dt><dd>Le bouton à gauche du crossfader boucle les 4 derniers temps de la platine A, celui de droite ceux de la platine B. Retouche pour sortir de la boucle.</dd>
+      <dt>En bas</dt><dd>Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : version, Freebox, serveur, mode auto.</dd>
     </dl>
   </section>
+  <section class="box" id="hist" hidden>
+    <h2>Historique</h2>
+    <p class="small">Les derniers titres joués, du plus récent au plus ancien. Touche un titre pour le remettre sur la platine libre.</p>
+    <ol id="histList"></ol>
+    <div class="row" style="max-width:260px;margin-top:8px"><button id="histClear">Effacer l'historique</button></div>
+  </section>
 
-  <section class="console">
+  <section class="console" id="console">
     <canvas id="viz"></canvas>
     <details id="radioBar" class="hl" data-n="9" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
     <div class="grid">
       <div id="slotA"></div>
       <div class="center">
         <canvas id="vu"></canvas>
-        <span class="hl" data-n="4"><button id="autoBtn">AUTO</button></span>
-        <span class="hl" data-n="5"><button id="nextBtn">SUIVANT ⏭</button></span>
-        <span class="hl" data-n="17"><button id="shufBtn" aria-pressed="false">🔀 ALÉA</button></span>
-        <span class="hl" data-n="18"><button id="aiBtn" aria-pressed="false">🧠 MIX IA</button></span>
+        <span class="hl" data-n="17"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
+        <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Auto</button></span>
+        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Auto IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
     </div>
-    <div class="xrow hl" data-n="6">
-      <b style="color:var(--a)">A</b>
-      <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
-      <b style="color:var(--b)">B</b>
+    <div class="xrow">
+      <span class="hl" data-n="19"><button id="cueBtn" aria-label="Revenir au début du titre"><svg class="i"><use href="#i-prev"/></svg></button></span>
+      <span class="hl" data-n="20"><button id="loopA" aria-label="Boucle platine A"><svg class="i"><use href="#i-loop"/></svg></button></span>
+      <div class="xf hl" data-n="6"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
+      <span class="hl"><button id="loopB" aria-label="Boucle platine B"><svg class="i"><use href="#i-loop"/></svg></button></span>
+      <span class="hl" data-n="5"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
     </div>
     <div class="fx hl" data-n="7">
-      <button data-fx="horn" style="--pc:#ff9f1c">Corne</button>
-      <button data-fx="siren" style="--pc:#ff4d4d">Sirène</button>
-      <button data-fx="laser" style="--pc:#4dd2ff">Laser</button>
-      <button data-fx="drop" style="--pc:#7CFC00">Drop</button>
+      <button data-fx="horn" style="--pc:#ff9f1c"><svg class="i"><use href="#i-horn"/></svg>Corne</button>
+      <button data-fx="siren" style="--pc:#ff4d4d"><svg class="i"><use href="#i-siren"/></svg>Sirène</button>
+      <button data-fx="laser" style="--pc:#4dd2ff"><svg class="i"><use href="#i-laser"/></svg>Laser</button>
+      <button data-fx="drop" style="--pc:#3ddc84"><svg class="i"><use href="#i-rocket"/></svg>Drop</button>
     </div>
     <div id="status"></div>
-    <div style="text-align:center;margin-top:8px"><span class="hl" data-n="10"><button id="advBtn">🎛 Mode avancé</button></span></div>
   </section>
 
   <section class="box lib" id="lib">
-    <div class="head">
-      <h2>Titres</h2>
-      <select id="folderSel" aria-label="Dossier"><option value="">Tous les dossiers</option></select>
-      <label class="btn" for="dir">📁 Dossier</label>
-      <label class="btn" for="files">+ Fichiers</label>
-      <button id="clear">Vider</button>
-      <input type="file" id="dir" webkitdirectory multiple>
-      <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
+    <div class="tabs" role="tablist">
+      <button class="tab sel" data-tab="tracks" role="tab">Bibliothèque</button>
+      <button class="tab" data-tab="lists" role="tab">Playlists</button>
+      <button class="tab" data-tab="fxs" role="tab">Effets</button>
+      <span class="sp"></span>
+      <button id="libFold" aria-label="Replier"><svg class="i"><use href="#i-up"/></svg></button>
     </div>
-    <p id="listInfo"></p>
-    <ol id="list"></ol>
-    <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans ⚙️ Réglages, ou touche « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
+    <div class="pane" data-pane="tracks">
+      <div class="sbar">
+        <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher un titre, artiste…" autocomplete="off" enterkeyhint="search"></label>
+        <button id="filtBtn" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg>Filtres</button>
+      </div>
+      <div class="filters" id="filters" hidden>
+        <select id="folderSel" aria-label="Dossier"><option value="">Tous les dossiers</option></select>
+        <select id="sortSel" aria-label="Trier">
+          <option value="">Tri : ordre de la liste</option>
+          <option value="name">Tri : nom</option>
+          <option value="bpm">Tri : BPM</option>
+          <option value="key">Tri : tonalité</option>
+          <option value="dur">Tri : durée</option>
+        </select>
+        <label class="btn" for="dir">📁 Dossier</label>
+        <label class="btn" for="files">+ Fichiers</label>
+        <button id="clear">Vider</button>
+        <input type="file" id="dir" webkitdirectory multiple>
+        <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
+      </div>
+      <p id="listInfo"></p>
+      <ol id="list"></ol>
+      <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
+    </div>
+    <div class="pane" data-pane="lists" hidden>
+      <p class="small">Chaque dossier de ta Freebox est une playlist. Touche-en une pour ne mixer qu'elle.</p>
+      <div class="chips" id="folderChips"></div>
+    </div>
+    <div class="pane" data-pane="fxs" hidden>
+      <p class="small">La façon dont le mode Auto passe d'un titre à l'autre. « Intelligent » choisit tout seul selon les morceaux.</p>
+      <div class="chips" id="styleChips"></div>
+      <p class="small" style="margin-top:14px">Les réglages de DJ (égaliseur, filtre, tempo, SYNC, pads) sont rangés ici :</p>
+      <span class="hl" data-n="10"><button id="advBtn"><svg class="i"><use href="#i-mix"/></svg>Mode avancé</button></span>
+    </div>
   </section>
 </main>
+<nav class="bnav">
+  <button data-nav="mix" class="sel"><svg class="i"><use href="#i-mix"/></svg>Mix</button>
+  <button data-nav="dirs"><svg class="i"><use href="#i-folder"/></svg>Dossiers</button>
+  <button data-nav="hist"><svg class="i"><use href="#i-hist"/></svg>Historique</button>
+  <button data-nav="set"><svg class="i"><use href="#i-gear"/></svg>Réglages</button>
+</nav>
 
 <template id="deckT">
   <div class="deck">
-    <div class="hl" data-n="1"><canvas class="plat"></canvas></div>
-    <div class="info"><span class="ttl">Platine vide</span><span class="bpm"><span class="bv">--</span> <small>BPM</small></span></div>
+    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span></div></div>
+    <div class="platw">
+      <div class="pw hl" data-n="1"><canvas class="plat"></canvas><span class="hl pbtn" data-n="2"><button class="play" aria-label="Lecture"><svg class="i"><use href="#i-play"/></svg></button></span></div>
+      <div class="vside hl" data-n="15"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
+    </div>
     <div class="hl" data-n="3"><canvas class="wave"></canvas></div>
-    <div class="times"><span class="pos">0:00</span><span class="rate">+0.0 %</span><span class="rem">-0:00</span></div>
-    <div class="hl" data-n="2"><button class="play">▶</button></div>
+    <div class="times"><span class="pos">0:00</span><span class="rem">-0:00</span></div>
     <div class="adv">
       <div class="sl hl" data-n="11">
         <label>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></label>
@@ -271,7 +391,6 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       </div>
       <div class="sl hl" data-n="12"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
       <div class="sl hl" data-n="13"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
-      <div class="sl hl" data-n="15"><label>VOL<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></label></div>
       <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="14" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
       <div class="pads hl" data-n="16">
         <button data-p="echo" style="--pc:#2f8cff">Écho</button>
@@ -287,9 +406,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.3.0';
+const VERSION = '3.4.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.4.0', ['Nouvelle interface plus pro, d\'après ta maquette : ⚙ à gauche, DJMix au centre, i et ♫ à droite', 'Cartes A et B avec titre, BPM et tempo ; bouton lecture au centre du disque ; volume debout à côté de chaque platine avec + et −', 'Colonne du milieu : Aléatoire, Auto, Auto IA', 'Rangée ⏮ début, boucle A, crossfader rose → bleu, boucle B, ⏭ suivant ; effets Corne, Sirène, Laser, Drop avec icônes', 'Bibliothèque avec onglets (Bibliothèque, Playlists, Effets), recherche par titre ou artiste, filtres (dossier, tri), BPM et tonalité en couleur, boutons A et B', 'Tonalité de chaque titre détectée sur l\'iPhone (et par le Mix IA)', 'Barre du bas : Mix, Dossiers, Historique (derniers titres joués), Réglages']],
   ['3.3.0', ['Mix IA : plus de blancs entre les chansons, chaque titre s\'enchaîne avec la transition prévue', 'Si le titre suivant tarde à arriver (réseau lent), DJMix boucle les dernières mesures comme un DJ au lieu de laisser un blanc', 'Volume égalisé : chaque chanson est ramenée au même niveau sonore (sur l\'iPhone et sur l\'enceinte)', 'Plus de message AirPlay d\'iOS à l\'ouverture : DJMix ne propose plus rien tout seul']],
   ['3.2.1', ['La barre du haut (DJMix, i, ♫, ⚙️) reste figée en haut quand tu fais défiler', 'Mix IA : Groq répond de nouveau (Gemini prend le relais s\'il bloque)']],
   ['3.2.0', ['Plus de bouton AirPlay : choisis ton enceinte dans le Centre de contrôle de l\'iPhone, DJMix bascule tout seul sur le mix du serveur ; choisis « iPhone » pour revenir', 'Passage iPhone ↔ enceinte sans couper la chanson : le même titre continue au même endroit', 'La barre AirPlay reste repliée (touche-la pour le volume)', 'Bouton 🧠 MIX IA : le serveur écoute tous les titres du dossier (tempo, tonalité, énergie, intro, fin), calcule le meilleur ordre et une IA gratuite choisit la transition de chaque enchaînement', 'La musique démarre tout de suite pendant l\'analyse ; si l\'IA ne répond pas, l\'ordre calculé ou le mode AUTO prend le relais sans couper le son', 'Marche sur les platines et en AirPlay']],
@@ -347,6 +467,42 @@ function audio() {
 const setP = (p, v, tc = 0.012) => p.setTargetAtTime(v, ctx.currentTime, tc);
 
 /* ---------- BPM / analyse ---------- */
+/* tonalité (Krumhansl) sur 45 s du milieu du morceau → { tk: 'Am', cam: '8A' } */
+const KEY_N = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const CAM_MAJ = [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1], CAM_MIN = [5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10];
+const PROF_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], PROF_MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+// calculée plus tard, jamais pendant un enchaînement (le calcul bloque l'écran un instant)
+function keyLater(track, buf) {
+  setTimeout(() => {
+    if (track.tk) return;
+    if (mixing || prepping) return keyLater(track, buf);
+    try { Object.assign(track, detectKey(buf, track)); if (track.tk) { db.put(track); renderList(); } } catch (e) {}
+  }, 4000);
+}
+function detectKey(buf, tk) {
+  const sr0 = buf.sampleRate, D = Math.max(1, Math.round(sr0 / 5500)), sr = sr0 / D, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+  const s = tk && tk.start || 0, e = tk && tk.end || buf.duration, mid = (s + e) / 2;
+  const a = Math.max(0, Math.floor((Math.max(s, mid - 15)) * sr0)), n = Math.min(buf.length - a, Math.floor(30 * sr0));
+  const m = Math.floor(n / D); if (m < sr * 8) return {};
+  const x = new Float32Array(m);
+  for (let i = 0; i < m; i++) { let v = 0; for (let k = 0; k < D; k++) { const j = a + i * D + k; v += L[j] + R[j]; } x[i] = v; }
+  const chroma = new Float64Array(12), B = 2048, win = new Float32Array(B);
+  for (let i = 0; i < B; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (B - 1));
+  const notes = []; for (let p = 40; p <= 95; p++) { const f = 440 * Math.pow(2, (p - 69) / 12); if (f < sr / 2) notes.push([p % 12, 2 * Math.cos(2 * Math.PI * f / sr)]); }
+  for (let o = 0; o + B <= m; o += B) {
+    for (const [pc, c] of notes) {
+      let s1 = 0, s2 = 0;
+      for (let i = 0; i < B; i++) { const s0 = x[o + i] * win[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+      chroma[pc] += Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2));
+    }
+  }
+  if (!chroma.some(v => v > 0)) return {};
+  const corr = (p, r) => { let ma = 0, mb = 0; for (let i = 0; i < 12; i++) { ma += chroma[i]; mb += p[i]; } ma /= 12; mb /= 12; let num = 0, da = 0, db2 = 0; for (let i = 0; i < 12; i++) { const u = chroma[i] - ma, v = p[(i - r + 12) % 12] - mb; num += u * v; da += u * u; db2 += v * v; } return num / Math.sqrt(da * db2 || 1); };
+  let best = -2, key = [0, true];
+  for (let r = 0; r < 12; r++) for (const maj of [true, false]) { const c = corr(maj ? PROF_MAJ : PROF_MIN, r); if (c > best) { best = c; key = [r, maj]; } }
+  const [r, maj] = key;
+  return { tk: KEY_N[r] + (maj ? '' : 'm'), cam: (maj ? CAM_MAJ : CAM_MIN)[r] + (maj ? 'B' : 'A') };
+}
 function analyse(buf) {
   const sr = buf.sampleRate, n = buf.length, ch = buf.numberOfChannels;
   const L = buf.getChannelData(0), R = ch > 1 ? buf.getChannelData(1) : L;
@@ -522,8 +678,12 @@ function plan(L, N, quick, keep) {
     }
   }
   if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut'].includes(style)) style = 'echo';
+  // Mix IA : tempos calés → long enchaînement de DJ (16 mesures), sauf grosse montée d'énergie (roll / montée gardés)
+  const longAi = aiSt && canSync && !quick && !(['roll', 'riser'].includes(style) && dE > 1.25);
+  if (longAi && style !== 'fade' && style !== 'filter') style = style === 'echo' || style === 'cut' ? 'filter' : 'fade';
   // longueur : en mesures
   let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1 }[style];
+  if (longAi) bars = Math.min(maxBars, 16);
   if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);
   const overlap = style === 'fade' || style === 'filter';
   // fin "utile" du morceau qui joue : début de l'outro (ou dernière mesure entière)
@@ -568,7 +728,7 @@ class Deck {
     this.track = null; this.buf = null; this.src = null; this.playing = false;
     this.offset = 0; this.t0 = 0; this.rate = 1; this.tempo = 0; this.loop = null;
     this.eqv = { low: 0, mid: 0, high: 0 }; this.kills = {}; this.fv = 0; this.vol = 1;
-    this.wave = $('.wave', this.el); this.bind();
+    this.wave = $('.wave', this.el); $('.tag', this.el).textContent = id; this.bind();
   }
   build() {
     const c = ctx;
@@ -620,6 +780,7 @@ class Deck {
       if (this.track !== track) return false;
       this.buf = buf;
       if (!track.bpm || track.av !== 3) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
+      if (!track.tk) keyLater(track, buf);
       track.dur = buf.duration;
       this.peaks = peaks(buf);
       this.offset = 0; this.setTempo(0);
@@ -773,6 +934,8 @@ class Deck {
     e.querySelectorAll('.kill').forEach(k => k.onclick = () => { audio(); const b = k.dataset.b; this.kills[b] = !this.kills[b]; k.classList.toggle('on', this.kills[b]); this.applyEq(); });
     $('.filt', e).oninput = ev => { audio(); this.setFilter(+ev.target.value); };
     $('.vol', e).oninput = ev => { audio(); this.setVol(+ev.target.value); };
+    $('.vup', e).onclick = () => { audio(); this.setVol(clamp(Math.round(this.vol * 10 + 1) / 10, 0, 1)); };
+    $('.vdn', e).onclick = () => { audio(); this.setVol(clamp(Math.round(this.vol * 10 - 1) / 10, 0, 1)); };
     e.querySelectorAll('.pads button').forEach(b => b.onclick = () => {
       audio(); const p = b.dataset.p, on = !b.classList.contains('on');
       if (p === 'loop1' || p === 'loop4') { const r = this.setLoop(p === 'loop1' ? 1 : 4); e.querySelectorAll('[data-p^=loop]').forEach(x => x.classList.remove('on')); if (r) b.classList.add('on'); return; }
@@ -788,7 +951,7 @@ class Deck {
     const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
     this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
-  ui() { const b = $('.play', this.el); b.textContent = this.playing ? '❚❚' : '▶'; b.classList.toggle('act', this.playing); }
+  ui() { const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
   draw() {
     const c = this.wave, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -921,6 +1084,12 @@ async function fetchDurations() {
     renderList();
   } catch (e) {}
 }
+const normTxt = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// « Artiste - Titre » → titre en gros, artiste dessous
+function splitName(n) { const m = (n || '').split(/\s+[-–—]\s+/); return m.length > 1 ? { t: m.slice(1).join(' - '), a: m[0] } : { t: n, a: '' }; }
+const bpmCol = b => !b ? '' : b < 100 ? '#3ddc84' : b < 118 ? '#19e3ff' : b < 126 ? '#a78bfa' : b < 132 ? '#ff2e88' : '#ff9f1c';
+const keyCol = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? 'hsl(' + ((+m[1] - 1) * 30 + 330) % 360 + ',' + (m[2] === 'A' ? '95%,64%)' : '80%,72%)') : ''; };
+const camNum = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? +m[1] * 2 + (m[2] === 'B') : 99; };
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
   $('#empty').style.display = tracks.length ? 'none' : '';
@@ -929,22 +1098,47 @@ function renderList() {
   sel.innerHTML = '<option value="">Tous les dossiers</option>';
   for (const f of fs) { const o = document.createElement('option'), l = tracks.filter(t => t.folder === f), d = totalDur(l); o.value = f; o.textContent = f + ' (' + l.length + (d ? ' · ' + d : '') + ')'; sel.append(o); }
   sel.value = fs.includes(cur) ? cur : ''; sel.hidden = !fs.length;
-  { const l = tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
-    $('#listInfo').textContent = l.length ? l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') : ''; }
-  tracks.forEach((t, i) => {
-    if (sel.value && t.folder !== sel.value) return;
-    const li = document.createElement('li');
-    if (decks.some(d => d.track === t)) li.className = 'cur';
-    const n = document.createElement('span'); n.className = 'n';
-    const tag = decks.find(d => d.track === t);
-    if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
-    n.append((t.href && t.file ? '📱 ' : '') + t.name);
-    const meta = document.createElement('span'); meta.className = 't';
-    meta.textContent = (t.bpm ? t.bpm.toFixed(0) + ' BPM · ' : '') + (t.dur ? fmt(t.dur) : '');
-    const a = document.createElement('button'); a.textContent = '→ A'; a.onclick = () => decks[0].load(t);
-    const b = document.createElement('button'); b.textContent = '→ B'; b.onclick = () => decks[1].load(t);
-    li.append(n, meta, a, b); ol.append(li);
+  // playlists = dossiers
+  const ch = $('#folderChips'); ch.textContent = '';
+  [''].concat(fs).forEach(f => {
+    const l = f ? tracks.filter(t => t.folder === f) : tracks, d = totalDur(l), b = document.createElement('button');
+    b.className = sel.value === f ? 'sel' : ''; b.append(f || 'Tout');
+    const s = document.createElement('small'); s.textContent = ' ' + l.length + (d ? ' · ' + d : ''); b.append(s);
+    b.onclick = () => { sel.value = f; sel.onchange(); showTab('tracks'); };
+    ch.append(b);
   });
+  if (!fs.length) ch.textContent = 'Pas encore de dossier : mets ton lien Freebox dans les Réglages.';
+  const q = normTxt($('#search').value.trim());
+  let idx = tracks.map((t, i) => i).filter(i => (!sel.value || tracks[i].folder === sel.value) && (!q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q)));
+  const so = $('#sortSel').value;
+  if (so === 'name') idx.sort((a, b) => splitName(tracks[a].name).t.localeCompare(splitName(tracks[b].name).t, 'fr'));
+  else if (so === 'bpm') idx.sort((a, b) => (tracks[a].bpm || 999) - (tracks[b].bpm || 999));
+  else if (so === 'key') idx.sort((a, b) => camNum(tracks[a].cam) - camNum(tracks[b].cam));
+  else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
+  { const l = tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
+    $('#listInfo').textContent = l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') : ''; }
+  for (const i of idx) {
+    const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
+    if (tag) li.className = 'cur';
+    const bars = document.createElement('span'); bars.className = 'bars'; bars.innerHTML = '<i style="height:55%"></i><i style="height:100%"></i><i style="height:75%"></i>';
+    if (tag) bars.style.setProperty('--bc', tag.id === 'A' ? 'var(--a)' : 'var(--b)');
+    const tt = document.createElement('span'), nm = splitName(t.name); tt.className = 'tt';
+    const n = document.createElement('span'); n.className = 'n';
+    if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
+    n.append((t.href && t.file ? '📱 ' : '') + nm.t);
+    const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = nm.a || t.folder || '';
+    tt.append(n, ar);
+    const mt = document.createElement('span'); mt.className = 'mt';
+    mt.innerHTML = '<span class="bp"></span><span class="du"></span><span></span><span class="ky"></span>';
+    const bp = mt.children[0]; bp.textContent = t.bpm ? t.bpm.toFixed(0) + ' BPM' : ''; bp.style.setProperty('--bpc', bpmCol(t.bpm));
+    mt.children[1].textContent = t.dur ? fmt(t.dur) : '';
+    const ky = mt.children[3]; ky.textContent = t.tk || ''; if (t.cam) { ky.title = 'Camelot ' + t.cam; ky.style.setProperty('--kc', keyCol(t.cam)); }
+    const ab = document.createElement('span'); ab.className = 'ab';
+    const a = document.createElement('button'); a.className = 'ba'; a.textContent = 'A'; a.setAttribute('aria-label', 'Mettre sur la platine A'); a.onclick = () => decks[0].load(t);
+    const b = document.createElement('button'); b.className = 'bb'; b.textContent = 'B'; b.setAttribute('aria-label', 'Mettre sur la platine B'); b.onclick = () => decks[1].load(t);
+    ab.append(a, b);
+    li.append(bars, tt, mt, ab); ol.append(li);
+  }
 }
 const AUDIO = /\.(mp3|m4a|aac|wav|ogg|flac)$/i;
 const keyOf = f => f.name + '|' + f.size;
@@ -976,7 +1170,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -1027,7 +1221,7 @@ async function aiStart() {
     else if (j.state === 'prêt') {
       clearInterval(aiMix.poll); if (aiMix.ready) return; aiMix.ready = true;
       const byKey = new Map(tracks.map((t, i) => [t.key, i])), idx = [];
-      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; }
+      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; if (t.key && !tracks[k].tk) { tracks[k].tk = t.key; tracks[k].cam = t.camelot; db.put(tracks[k]); } }
       for (const i of order) if (!idx.includes(i)) idx.push(i);
       // on part du titre qui joue
       const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;
@@ -1073,14 +1267,14 @@ const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
-  auto = true; $('#autoBtn').classList.add('on'); $('#autoBtn').textContent = 'AUTO'; $$('.sync').forEach(b => b.classList.add('act'));
+  auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
   let L = liveDeck();
   if (!L.buf) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
   if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
   status('Mix auto en route : ' + L.track.name);
   prepNext();
 }
-function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = 'AUTO'; $$('.sync').forEach(b => b.classList.remove('act')); }
+function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
 $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix auto en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
   const L = liveDeck(), N = other(L);
@@ -1257,8 +1451,7 @@ function drawPlat(d, c) {
   g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * 0.7, -0.5, 0.3); g.stroke();
   g.fillStyle = col; g.beginPath(); g.arc(0, 0, R * 0.36, 0, 7); g.fill();
   g.fillStyle = '#0b0b0f'; g.font = '700 ' + Math.round(R * 0.26) + 'px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(d.id, 0, -R * 0.08);
-  g.font = '600 ' + Math.max(8, Math.round(R * 0.1)) + 'px Inter,sans-serif'; g.fillText('DJMix', 0, R * 0.17);
+  // (le bouton lecture est posé au centre du disque)
   g.fillStyle = '#fff'; g.fillRect(-1.5, -R * 0.86, 3, R * 0.2);
   g.fillStyle = '#ddd'; g.beginPath(); g.arc(0, 0, R * 0.04, 0, 7); g.fill();
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1287,7 +1480,68 @@ $('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; docu
 const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
 try { advSet(localStorage.getItem('djmix-adv') === '1'); } catch (e) {}
 $('#advBtn').onclick = () => advSet(!document.body.classList.contains('pro'));
-$('#listBtn').onclick = () => $('#lib').scrollIntoView({ behavior: 'smooth' });
+$('#listBtn').onclick = () => { showTab('tracks'); navSel('mix'); $('#lib').scrollIntoView({ behavior: 'smooth' }); };
+/* ---------- interface : onglets, recherche, barre du bas, historique ---------- */
+function showTab(name) {
+  $('#lib').classList.remove('folded');
+  $$('#lib .tab').forEach(b => b.classList.toggle('sel', b.dataset.tab === name));
+  $$('#lib .pane').forEach(p => p.hidden = p.dataset.pane !== name);
+}
+$$('#lib .tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+$('#libFold').onclick = () => $('#lib').classList.toggle('folded');
+$('#filtBtn').onclick = () => { const f = $('#filters'); f.hidden = !f.hidden; $('#filtBtn').classList.toggle('on', !f.hidden); $('#filtBtn').setAttribute('aria-expanded', !f.hidden); };
+{ let st = 0; $('#search').oninput = () => { clearTimeout(st); st = setTimeout(renderList, 150); }; }
+$('#sortSel').onchange = renderList;
+function styleChips() {
+  const box = $('#styleChips'), sel = $('#tStyle'); box.textContent = '';
+  for (const o of sel.options) {
+    const b = document.createElement('button'); b.textContent = o.text.split(' :')[0].split(' (')[0];
+    b.className = sel.value === o.value ? 'sel' : '';
+    b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); styleChips(); status('Transitions : ' + o.text); };
+    box.append(b);
+  }
+}
+$('#tStyle').addEventListener('change', styleChips); styleChips();
+$('#cueBtn').onclick = () => { audio(); const L = liveDeck(); if (L.track) { L.loop = null; L.seek(L.track.bpm ? L.track.beat : 0); } };
+['A', 'B'].forEach((id, i) => $('#loop' + id).onclick = () => { audio(); const p = decks[i].el.querySelector('[data-p=loop4]'); if (p) p.click(); });
+setInterval(() => decks.forEach((d, i) => $('#loop' + 'AB'[i]).classList.toggle('on', !!d.loop)), 250);
+// historique des titres joués
+const LSH = 'djmix-hist';
+let hist = []; try { hist = JSON.parse(localStorage.getItem(LSH) || '[]'); } catch (e) {}
+let histLast = null;
+setInterval(() => {
+  if (radio.on) return;
+  const L = liveDeck();
+  if (!L.playing || !L.track || L.track === histLast || L.pos() < 8) return;
+  histLast = L.track;
+  hist = hist.filter(h => h.k !== L.track.key); hist.unshift({ k: L.track.key, n: L.track.name, t: Date.now() }); hist.length = Math.min(hist.length, 80);
+  try { localStorage.setItem(LSH, JSON.stringify(hist)); } catch (e) {}
+  if (!$('#hist').hidden) renderHist();
+}, 2000);
+function renderHist() {
+  const ol = $('#histList'); ol.textContent = '';
+  if (!hist.length) { ol.innerHTML = '<li class="small">Rien encore. Les titres apparaissent ici dès qu\'ils ont joué quelques secondes.</li>'; return; }
+  for (const h of hist) {
+    const li = document.createElement('li'), d = new Date(h.t), t = tracks.find(x => x.key === h.k);
+    const tm = document.createElement('span'); tm.className = 'h'; tm.textContent = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = h.n;
+    li.append(tm, n);
+    if (t) { li.style.cursor = 'pointer'; li.onclick = () => { const D = other(liveDeck()); if (!D.playing) { D.load(t); status('« ' + t.name + ' » est sur la platine ' + D.id + '.'); } else status('Les deux platines jouent : attends la fin du mix.'); }; }
+    ol.append(li);
+  }
+}
+$('#histClear').onclick = () => { hist = []; histLast = null; try { localStorage.removeItem(LSH); } catch (e) {} renderHist(); };
+const navSel = n => $$('nav.bnav button').forEach(b => b.classList.toggle('sel', b.dataset.nav === n));
+const goTo = el => { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$$('nav.bnav button').forEach(b => b.onclick = () => {
+  const n = b.dataset.nav; navSel(n);
+  if (n === 'mix') { $('#hist').hidden = true; goTo($('#console')); }
+  else if (n === 'dirs') { $('#hist').hidden = true; showTab('lists'); goTo($('#lib')); }
+  else if (n === 'hist') { const h = $('#hist'); h.hidden = false; renderHist(); goTo(h); }
+  else if (n === 'set') { if ($('#settings').hidden) $('#setBtn').click(); $('#hist').hidden = true; goTo($('#settings')); }
+});
+$('#setBtn').addEventListener('click', () => setTimeout(() => { if (!$('#settings').hidden) { navSel('set'); goTo($('#settings')); } else navSel('mix'); }));
+
 /* ---------- mode AirPlay : le serveur mixe et diffuse une « radio » ---------- */
 const LSS = 'djmix-srv';
 function srvBase() {

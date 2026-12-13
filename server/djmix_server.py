@@ -353,7 +353,7 @@ TECH = {'fade': 'Mix EQ', 'filter': 'Mix au filtre', 'echo': 'Sortie en écho', 
         'riser': 'Montée + drop', 'cut': 'Cut sur le temps', 'brake': 'Arrêt vinyle', 'spin': 'Backspin'}
 
 
-def plan(a, b, now, quick, chosen, max_bars, last_style):
+def plan(a, b, now, quick, chosen, max_bars, last_style, ai=False):
     """Le cerveau : technique, nombre de mesures, moment (secondes dans le morceau en cours), point d'entrée du suivant."""
     T = 60 / a['bpm'] if a['bpm'] else 0.5
     B = 4 * T
@@ -388,8 +388,14 @@ def plan(a, b, now, quick, chosen, max_bars, last_style):
                  'riser': 'roll', 'cut': 'echo', 'brake': 'echo', 'spin': 'echo'}[style]
     if not can_sync and style in ('fade', 'filter', 'roll', 'riser', 'cut'):
         style = 'echo' if style != 'filter' else 'filter'
+    # Mix IA : tempos calés -> long enchaînement de DJ (16 mesures), sauf grosse montée d'énergie
+    long_ai = ai and can_sync and not quick and not (style in ('roll', 'riser') and dE > 1.25)
+    if long_ai and style not in ('fade', 'filter'):
+        style = 'filter' if style in ('echo', 'cut') else 'fade'
     bars = {'fade': min(max_bars, b['intro'] // 4 * 4) if b['intro'] >= 8 else min(max_bars, 8),
             'filter': min(max_bars, 8), 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'brake': 1, 'spin': 1}[style]
+    if long_ai:
+        bars = min(max_bars, 16)
     if quick:
         bars = min(bars, 2)
     overlap = style in ('fade', 'filter')
@@ -662,7 +668,7 @@ class Session:
                         quick = quick or self.skip
                         self.skip = False
                         chosen = self.ai_styles.get(nt.name) or self.style
-                        pl = plan(cur.info, nt.info, p / SR, quick, chosen, max_bars, last_style)
+                        pl = plan(cur.info, nt.info, p / SR, quick, chosen, max_bars, last_style, nt.name in self.ai_styles)
                         if nt.name in self.ai_styles:
                             pl['why'] = 'choix du Mix IA'
                         self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + (f" ({pl['why']})" if pl['why'] else '')
@@ -881,8 +887,9 @@ def ask_ai(tr, order, journal=None):
         "Tu es un DJ de club professionnel. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
         "tempos proches, tonalités compatibles sur la roue de Camelot (même numéro, ±1, ou A/B du même numéro), "
         "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis une technique parmi : "
-        "fade (mix EQ long, quand le suivant a une intro), filter, echo, roll (montée en boucle + drop, quand ça monte), riser, cut, "
-        "brake ou spin (seulement si les tempos diffèrent de plus de 8 %). "
+        "fade (mix EQ long, quand le suivant a une intro), filter (mix long au filtre), echo, roll (montée en boucle + drop, quand ça monte), riser, cut, "
+        "brake ou spin (seulement si les tempos diffèrent de plus de 8 %). Mixe comme un DJ de club : quand les tempos sont proches, "
+        "préfère des enchaînements longs (fade ou filter, joués sur 16 mesures) ; garde roll ou riser pour les vraies montées d'énergie. "
         f"Ordre calculé de départ : {order}. L'ordre doit contenir les {n} numéros de 0 à {n - 1}, chacun une seule fois. "
         "Réponds UNIQUEMENT en JSON : {\"ordre\": [...], \"transitions\": [une technique par enchaînement], "
         "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + json.dumps(rows, ensure_ascii=False))
@@ -1028,7 +1035,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 5, 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 6, 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
