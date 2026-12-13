@@ -406,9 +406,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.5.0', ['Auto IA plus inventive : pour chaque enchaînement l\'IA choisit la technique, la durée (8, 12 ou 16 mesures, 16 plus rare) et parfois un effet (corne, sirène, laser, drop)', 'Jamais deux fois de suite la même technique, ni la même durée trop souvent', 'Même sans IA, l\'ordre calculé varie les enchaînements']],
   ['3.4.0', ['Nouvelle interface plus pro, d\'après ta maquette : ⚙ à gauche, DJMix au centre, i et ♫ à droite', 'Cartes A et B avec titre, BPM et tempo ; bouton lecture au centre du disque ; volume debout à côté de chaque platine avec + et −', 'Colonne du milieu : Aléatoire, Auto, Auto IA', 'Rangée ⏮ début, boucle A, crossfader rose → bleu, boucle B, ⏭ suivant ; effets Corne, Sirène, Laser, Drop avec icônes', 'Bibliothèque avec onglets (Bibliothèque, Playlists, Effets), recherche par titre ou artiste, filtres (dossier, tri), BPM et tonalité en couleur, boutons A et B', 'Tonalité de chaque titre détectée sur l\'iPhone (et par le Mix IA)', 'Barre du bas : Mix, Dossiers, Historique (derniers titres joués), Réglages']],
   ['3.3.0', ['Mix IA : plus de blancs entre les chansons, chaque titre s\'enchaîne avec la transition prévue', 'Si le titre suivant tarde à arriver (réseau lent), DJMix boucle les dernières mesures comme un DJ au lieu de laisser un blanc', 'Volume égalisé : chaque chanson est ramenée au même niveau sonore (sur l\'iPhone et sur l\'enceinte)', 'Plus de message AirPlay d\'iOS à l\'ouverture : DJMix ne propose plus rien tout seul']],
   ['3.2.1', ['La barre du haut (DJMix, i, ♫, ⚙️) reste figée en haut quand tu fais défiler', 'Mix IA : Groq répond de nouveau (Gemini prend le relais s\'il bloque)']],
@@ -644,7 +645,9 @@ function bpmMatch(a, b) {
 }
 function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
-  const aiSt = aiMix.on && aiMix.styles[b.key || b.name];
+  // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
+  const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/');
+  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12, 16].includes(+aiP[1]) ? +aiP[1] : 0, aiFx = FX[aiP[2]] ? aiP[2] : '';
   const chosen = aiSt || $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
@@ -678,12 +681,13 @@ function plan(L, N, quick, keep) {
     }
   }
   if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut'].includes(style)) style = 'echo';
-  // Mix IA : tempos calés → long enchaînement de DJ (16 mesures), sauf grosse montée d'énergie (roll / montée gardés)
-  const longAi = aiSt && canSync && !quick && !(['roll', 'riser'].includes(style) && dE > 1.25);
-  if (longAi && style !== 'fade' && style !== 'filter') style = style === 'echo' || style === 'cut' ? 'filter' : 'fade';
+  // Mix IA, tempos calés : l'IA choisit la technique et la durée (8, 12 ou 16 mesures pour un mélange)
+  const longAi = aiSt && canSync && !quick;
   // longueur : en mesures
   let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1 }[style];
-  if (longAi) bars = Math.min(maxBars, 16);
+  // 8, 12 ou 16 mesures (16 plus rare), toujours le même choix pour un même enchaînement
+  if (longAi && (style === 'fade' || style === 'filter')) { let h = 0; for (const ch of a.name + '>' + b.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; bars = Math.min(maxBars, aiBars >= 8 ? aiBars : [8, 12, 8, 12, 16][h % 5]); }
+  if (longAi && style === 'riser' && aiBars >= 8) bars = 8;
   if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);
   const overlap = style === 'fade' || style === 'filter';
   // fin "utile" du morceau qui joue : début de l'outro (ou dernière mesure entière)
@@ -711,7 +715,7 @@ function plan(L, N, quick, keep) {
   if ((style === 'roll' || style === 'riser' || style === 'cut') && b.intro >= 4 && b.drop) inAt = b.drop;
   else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
   if (aiSt && !keep) why = '🧠 choix du Mix IA' + (why ? ' · ' + why : '');
-  return { style, bars, at, inAt, why, canSync, key: (a.key || a.name) + '>' + (b.key || b.name) + chosen + maxBars };
+  return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars };
 }
 
 function peaks(buf, bins = 800) {
@@ -1333,6 +1337,8 @@ async function doMix(L, N, p) {
   const t0 = L.playing ? ctx.currentTime + Math.max(0, (p.at - L.pos()) / L.rate) : ctx.currentTime + 0.05;
   const pre = p.style === 'fade' || p.style === 'filter' ? 0 : p.bars;
   const entry = t0 + pre * B;
+  // effet choisi par l'IA : sur le drop, ou au moment où les basses s'échangent
+  if (p.fx && FX[p.fx]) setTimeout(() => { if (auto && !radio.on) FX[p.fx](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
   const nameT = TECH[style] || 'Enchaînement';
   status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
   const startN = when => N.start(when, p.inAt);

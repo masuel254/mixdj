@@ -353,7 +353,7 @@ TECH = {'fade': 'Mix EQ', 'filter': 'Mix au filtre', 'echo': 'Sortie en écho', 
         'riser': 'Montée + drop', 'cut': 'Cut sur le temps', 'brake': 'Arrêt vinyle', 'spin': 'Backspin'}
 
 
-def plan(a, b, now, quick, chosen, max_bars, last_style, ai=False):
+def plan(a, b, now, quick, chosen, max_bars, last_style, ai='', ai_bars=0):
     """Le cerveau : technique, nombre de mesures, moment (secondes dans le morceau en cours), point d'entrée du suivant."""
     T = 60 / a['bpm'] if a['bpm'] else 0.5
     B = 4 * T
@@ -388,14 +388,17 @@ def plan(a, b, now, quick, chosen, max_bars, last_style, ai=False):
                  'riser': 'roll', 'cut': 'echo', 'brake': 'echo', 'spin': 'echo'}[style]
     if not can_sync and style in ('fade', 'filter', 'roll', 'riser', 'cut'):
         style = 'echo' if style != 'filter' else 'filter'
-    # Mix IA : tempos calés -> long enchaînement de DJ (16 mesures), sauf grosse montée d'énergie
-    long_ai = ai and can_sync and not quick and not (style in ('roll', 'riser') and dE > 1.25)
-    if long_ai and style not in ('fade', 'filter'):
-        style = 'filter' if style in ('echo', 'cut') else 'fade'
+    # Mix IA, tempos calés : l'IA choisit la technique et la durée (8, 12 ou 16 mesures pour un mélange)
+    long_ai = ai and can_sync and not quick
     bars = {'fade': min(max_bars, b['intro'] // 4 * 4) if b['intro'] >= 8 else min(max_bars, 8),
             'filter': min(max_bars, 8), 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'brake': 1, 'spin': 1}[style]
-    if long_ai:
-        bars = min(max_bars, 16)
+    if long_ai and style in ('fade', 'filter'):  # 8, 12 ou 16 mesures, toujours le même choix pour un même enchaînement
+        h = 0
+        for ch in str(ai):
+            h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+        bars = min(max_bars, ai_bars if ai_bars >= 8 else [8, 12, 8, 12, 16][h % 5])
+    if long_ai and style == 'riser' and ai_bars >= 8:
+        bars = 8
     if quick:
         bars = min(bars, 2)
     overlap = style in ('fade', 'filter')
@@ -667,8 +670,10 @@ class Session:
                     if pl is None or self.skip:
                         quick = quick or self.skip
                         self.skip = False
-                        chosen = self.ai_styles.get(nt.name) or self.style
-                        pl = plan(cur.info, nt.info, p / SR, quick, chosen, max_bars, last_style, nt.name in self.ai_styles)
+                        tp = (self.ai_styles.get(nt.name) or '').split('/')
+                        chosen = tp[0] if tp[0] in TECH else self.style
+                        ai_bars = int(tp[1]) if len(tp) > 1 and tp[1].isdigit() else 0
+                        pl = plan(cur.info, nt.info, p / SR, quick, chosen, max_bars, last_style, (cur.name + '>' + nt.name) if nt.name in self.ai_styles else '', ai_bars)
                         if nt.name in self.ai_styles:
                             pl['why'] = 'choix du Mix IA'
                         self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + (f" ({pl['why']})" if pl['why'] else '')
@@ -884,14 +889,18 @@ def ask_ai(tr, order, journal=None):
              'intro': t['info']['intro'], 'fin': t['info']['outro']} for i, t in enumerate(tr)]
     n = len(tr)
     prompt = (
-        "Tu es un DJ de club professionnel. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
+        "Tu es un DJ de club professionnel, inventif. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
         "tempos proches, tonalités compatibles sur la roue de Camelot (même numéro, ±1, ou A/B du même numéro), "
-        "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis une technique parmi : "
-        "fade (mix EQ long, quand le suivant a une intro), filter (mix long au filtre), echo, roll (montée en boucle + drop, quand ça monte), riser, cut, "
-        "brake ou spin (seulement si les tempos diffèrent de plus de 8 %). Mixe comme un DJ de club : quand les tempos sont proches, "
-        "préfère des enchaînements longs (fade ou filter, joués sur 16 mesures) ; garde roll ou riser pour les vraies montées d'énergie. "
+        "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis : "
+        "une technique parmi fade (mix EQ, échange des basses), filter (mix au filtre), echo (sortie en écho), "
+        "roll (boucle qui accélère puis drop, quand l'énergie monte), riser (montée puis drop), cut (coupe nette sur le temps), "
+        "brake ou spin (arrêt vinyle ou backspin, surtout si les tempos diffèrent de plus de 8 %) ; "
+        "une durée en mesures pour fade et filter : 8, 12 ou 16 (16 plus rare) ; "
+        "et un effet sonore parmi horn (corne), siren (sirène), laser, drop, ou \"\" pour aucun (au plus un enchaînement sur trois). "
+        "Varie au maximum : jamais deux fois de suite la même technique, ni la même combinaison technique et durée sur trois enchaînements, "
+        "environ la moitié de mélanges longs (fade ou filter) et l'autre moitié d'effets variés. "
         f"Ordre calculé de départ : {order}. L'ordre doit contenir les {n} numéros de 0 à {n - 1}, chacun une seule fois. "
-        "Réponds UNIQUEMENT en JSON : {\"ordre\": [...], \"transitions\": [une technique par enchaînement], "
+        "Réponds UNIQUEMENT en JSON : {\"ordre\": [...], \"transitions\": [{\"technique\": \"fade\", \"mesures\": 12, \"effet\": \"\"}, ... un objet par enchaînement], "
         "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + json.dumps(rows, ensure_ascii=False))
     for name, fn in ai_providers():
         try:
@@ -913,7 +922,8 @@ def ask_ai(tr, order, journal=None):
                     prev = next((order[j] for j in range(pos - 1, -1, -1) if order[j] in seen), None)
                     o.insert(o.index(prev) + 1 if prev is not None else 0, v)
                     seen.add(v)
-            tx = [x if x in TECH else '' for x in (out.get('transitions') or [])][:n - 1]
+            tx = [ai_trans(x) for x in (out.get('transitions') or [])][:n - 1]
+            tx = vary(tx + [''] * (n - 1 - len(tx)), [tr[k]['info']['bpm'] for k in o], name)
             journal.append(f'{name} : OK')
             log('IA', name, 'OK', len(raw), 'numéros rendus')
             return dict(order=o, trans=tx + [''] * (n - 1 - len(tx)), story=str(out.get('histoire', ''))[:200], by=name)
@@ -921,6 +931,58 @@ def ask_ai(tr, order, journal=None):
             journal.append(f'{name} : {str(e)[:160]}')
             log('IA', name, 'indisponible :', e)
     return None
+
+
+FXS = ('horn', 'siren', 'laser', 'drop')
+
+
+def ai_trans(x):
+    """Une transition de l'IA -> « technique/mesures/effet » (ex. « fade/12/laser »)."""
+    if isinstance(x, dict):
+        t = str(x.get('technique') or x.get('tech') or '').strip().lower()
+        try:
+            m = int(x.get('mesures') or 0)
+        except (TypeError, ValueError):
+            m = 0
+        fx = str(x.get('effet') or '').strip().lower()
+    else:
+        t, m, fx = str(x).strip().lower(), 0, ''
+    if t not in TECH:
+        return ''
+    return f"{t}/{m if m in (4, 8, 12, 16) else 0}/{fx if fx in FXS else ''}"
+
+
+def vary(tx, bpms, seed=''):
+    """Anti-répétition : jamais deux fois la même technique de suite, ni la même technique + durée sur 3 enchaînements,
+    durées des mélanges variées (8, 12, 16 ; 16 plus rare), pas le même effet deux fois de suite, effets pas trop souvent."""
+    rnd = random.Random(seed + str(len(tx)))
+    out, hist = [], []
+    for j, x in enumerate(tx):
+        t, m, fx = (x.split('/') + ['', '', ''])[:3] if x else ('', '0', '')
+        m = int(m or 0)
+        sync = j + 1 < len(bpms) and bpm_match(bpms[j], bpms[j + 1]) <= 0.08
+        ok = ['fade', 'filter', 'echo', 'roll', 'riser', 'cut', 'fade', 'filter'] if sync else ['echo', 'filter', 'brake', 'spin']
+        if t not in ok:
+            t = rnd.choice(ok)
+        if out and t == out[-1][0]:
+            t = rnd.choice([v for v in ok if v != t])
+        if t in ('fade', 'filter'):
+            if m not in (8, 12, 16):
+                m = rnd.choice([8, 12, 8, 12, 16])
+            recent = [h for h in hist[-3:] if h[0] == t]
+            if any(h[1] == m for h in recent):
+                m = rnd.choice([v for v in (8, 12, 16) if all(h[1] != v for h in recent)] or [8])
+            if m == 16 and any(h[1] == 16 for h in hist[-3:]):  # 16 mesures : plus rare
+                m = rnd.choice([v for v in (8, 12) if all(h != (t, v) for h in hist[-3:])] or [12])
+        else:
+            m = 0
+        if fx and out and fx == out[-1][2]:
+            fx = rnd.choice([f for f in FXS if f != fx])
+        if fx and sum(1 for h in out[-2:] if h[2]) >= 1:
+            fx = ''
+        out.append((t, m, fx))
+        hist.append((t, m))
+    return [f'{t}/{m}/{fx}' for t, m, fx in out]
 
 
 def ai_job(key, share, folder):
@@ -956,7 +1018,7 @@ def ai_job(key, share, folder):
             order, trans, story, by = ai['order'], ai['trans'], ai['story'], 'ia'
             job['ia_name'] = ai['by']
         else:
-            trans, by = [''] * (len(order) - 1), 'calcul'
+            trans, by = vary([''] * (len(order) - 1), [tr[k]['info']['bpm'] for k in order], 'calcul'), 'calcul'
             story = 'Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte puis redescend.'
         tracks = [dict(name=tr[k]['name'], bpm=round(tr[k]['info']['bpm'], 1), key=tr[k]['info'].get('key'),
                        camelot=tr[k]['info'].get('camelot'), dur=round(tr[k]['info']['dur'], 1),
@@ -1035,7 +1097,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 6, 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 7, 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
