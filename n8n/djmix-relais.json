@@ -22,20 +22,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Laisse passer uniquement les liens de partage Freebox (https://xxx.freeboxos.fr:port/share/...)\nconst q = $input.first().json.query || {};\nconst raw = String(q.url || '');\nlet u;\ntry { u = new URL(raw); } catch (e) { throw new Error('Lien invalide'); }\nif (u.protocol !== 'https:' || !u.hostname.endsWith('.freeboxos.fr') || !u.pathname.startsWith('/share/')) {\n  throw new Error('Lien refusé');\n}\nreturn [{ json: { url: u.href } }];"
-      },
-      "id": "a1f0c1de-0002-4c1a-9d01-000000000002",
-      "name": "Verifier le lien",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        220,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "url": "={{ $json.url }}",
+        "url": "={{ /^(?!.*\\.\\.)https:\\/\\/[a-z0-9-]+\\.freeboxos\\.fr(:\\d+)?\\/share\\/[^?#\\s]*$/i.test(String($json.query.url || '')) ? $json.query.url : 'https://lien-refuse.invalid/' }}",
         "options": {
           "response": {
             "response": {
@@ -50,7 +37,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
+        260,
         0
       ]
     },
@@ -77,24 +64,13 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        660,
+        520,
         0
       ]
     }
   ],
   "connections": {
     "Webhook DJMix": {
-      "main": [
-        [
-          {
-            "node": "Verifier le lien",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Verifier le lien": {
       "main": [
         [
           {
