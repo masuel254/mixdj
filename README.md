@@ -1,17 +1,20 @@
-# MixDJ
+# DJMix
 
-Une appli web pour mixer ses propres MP3 comme un DJ de boîte de nuit.
+Une appli web pour mixer ses propres MP3 comme un DJ de boîte de nuit, directement dans le navigateur (iPhone compris).
 
-## L'idée
+## Ce qu'elle fait
 
-Charger ses morceaux, les enchaîner proprement et faire tourner la soirée sans blanc entre deux titres, directement dans le navigateur.
+- **Deux platines** A et B avec forme d'onde, tempo (±12 %), SYNC (calage du tempo et des temps), nudge, retour au début.
+- **Égaliseur 3 bandes** avec KILL, **filtre** passe-bas / passe-haut, volume, **crossfader**.
+- **Pads d'effets** par platine : boucle 1 et 4 temps, roll ¼, écho calé sur le tempo, flanger, gate, arrêt vinyle, backspin.
+- **Effets de club** : corne, sirène, montée (riser), laser, drop.
+- **Analyse des BPM** de chaque morceau et repérage des temps.
+- **Mode auto** : enchaîne la playlist tout seul, cale le tempo, et choisit une transition (fondu avec échange des basses, filtre, écho, arrêt vinyle, montée + drop, backspin).
 
-## Ce qui reste à décider
+## Utiliser les MP3 de la Freebox
 
-- **Façon de mixer** : deux platines avec un crossfader (mix à la main) ou un mix automatique qui enchaîne les titres tout seul.
-- **Où sont les MP3** : sur la Freebox, sur l'ordinateur ou sur le téléphone.
-- **Sur quel appareil on mixe** : ordinateur, téléphone ou tablette.
+Dans l'app Fichiers de l'iPhone : « … » > « Se connecter au serveur » > `smb://mafreebox.freebox.fr`. Ensuite, dans DJMix, « + Ajouter des MP3 » > Parcourir > Freebox > ton dossier.
 
-## État
+## Mise en ligne
 
-Projet au tout début : aucun code pour l'instant, juste ce README.
+Fichiers statiques (`index.html`, `manifest.webmanifest`, `icons/`) : GitHub Pages depuis la branche `main`, dossier racine. L'icône d'écran d'accueil est `icons/icon-180.png`.
