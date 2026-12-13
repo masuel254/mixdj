@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Installe le serveur de mix DJMix (Docker) derrière le Caddy existant, sur /djmix/.
+# Usage : bash install-serveur.sh 'https://ton-serveur' ['lien de partage Freebox pour le test']
+set -e
+HOST="${1:?adresse du serveur manquante (ex. https://xxx.vps.ovh.net)}"; HOST="${HOST%/}"
+D=docker; $D ps >/dev/null 2>&1 || D="sudo docker"
+RAW="https://raw.githubusercontent.com/masuel254/mixdj/main"
+CADDY=$($D ps --format '{{.Names}} {{.Image}}' | awk 'tolower($0) ~ /caddy/ {print $1; exit}')
+[ -n "$CADDY" ] || { echo "❌ Conteneur Caddy introuvable. Envoie à Claude : $D ps"; exit 1; }
+NET=$($D inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$CADDY" | awk '{print $1}')
+CF=$($D inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy/Caddyfile"}}{{.Source}}{{end}}{{end}}' "$CADDY")
+if [ -z "$CF" ]; then DIR=$($D inspect -f '{{range .Mounts}}{{if eq .Destination "/etc/caddy"}}{{.Source}}{{end}}{{end}}' "$CADDY"); [ -n "$DIR" ] && CF="$DIR/Caddyfile"; fi
+[ -n "$CF" ] && sudo test -f "$CF" || { echo "❌ Caddyfile introuvable. Envoie à Claude : $D inspect $CADDY | grep -A3 Mounts"; exit 1; }
+echo "➡ Caddy : $CADDY  réseau : $NET  config : $CF"
+
+echo "➡ Construction du serveur DJMix (1 à 3 minutes la première fois)…"
+W=$(mktemp -d)
+curl -fsSL "$RAW/server/Dockerfile?t=$(date +%s)" -o "$W/Dockerfile"
+curl -fsSL "$RAW/server/djmix_server.py?t=$(date +%s)" -o "$W/djmix_server.py"
+$D build -q -t djmix-server "$W" >/dev/null
+$D rm -f djmix >/dev/null 2>&1 || true
+$D run -d --name djmix --restart unless-stopped --network "$NET" djmix-server >/dev/null
+echo "✅ Serveur DJMix lancé"
+
+if ! sudo grep -q 'handle_path /djmix/\*' "$CF"; then
+  sudo cp "$CF" "$CF.avant-djmix"
+  sudo python3 - "$CF" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read(); lines = s.split('\n')
+for i, l in enumerate(lines):
+    if re.match(r'^\S.*\{\s*$', l) and l.strip() != '{':
+        lines.insert(i + 1, '\thandle_path /djmix/* {\n\t\treverse_proxy djmix:8080\n\t}')
+        break
+else:
+    sys.exit('bloc du site introuvable')
+f = open(p, 'r+'); f.seek(0); f.write('\n'.join(lines)); f.truncate(); f.close()
+PY
+  if ! $D exec "$CADDY" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+    sudo sh -c "cat '$CF.avant-djmix' > '$CF'"; echo "❌ Config Caddy refusée, remise en état. Envoie à Claude : sudo cat $CF"; exit 1
+  fi
+  $D exec -w /etc/caddy "$CADDY" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1
+  echo "✅ Caddy : /djmix/ ajouté (sauvegarde : $CF.avant-djmix)"
+else
+  echo "✅ Caddy : /djmix/ déjà en place"
+fi
+
+sleep 3
+H=$(curl -s -m 10 "$HOST/djmix/api/health")
+echo "➡ Santé : $H"
+echo "$H" | grep -q '"ok": true' || { echo "❌ Le serveur ne répond pas sur $HOST/djmix/"; $D logs --tail 20 djmix; exit 1; }
+if [ -n "$2" ]; then
+  echo "➡ Test d'un vrai mix (40 secondes)…"
+  S=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$2")
+  curl -s -m 20 "$HOST/djmix/api/start?share=$S&beats=16" >/dev/null
+  for i in $(seq 1 40); do sleep 1; ST=$(curl -s -m 10 "$HOST/djmix/api/status"); echo "$ST" | grep -q '"ready": true' && break; echo "$ST" | grep -q '"erreur"' && break; done
+  echo "➡ État : $ST"
+  ID=$(echo "$ST" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))')
+  M=$(curl -s -m 10 "$HOST/djmix/live/$ID/index.m3u8")
+  N=$(echo "$M" | grep -c '\.ts' || true)
+  curl -s -m 10 "$HOST/djmix/api/stop" >/dev/null
+  if [ "$N" -gt 0 ]; then echo "✅ SERVEUR OK : le flux audio est produit ($N morceaux de 2 s)"; else echo "❌ pas de flux produit"; $D logs --tail 20 djmix; exit 1; fi
+fi

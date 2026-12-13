@@ -39,7 +39,7 @@ main{max-width:900px;margin:auto;padding:0 8px 40px;display:grid;gap:10px}
 .knobs input{display:none}
 .platw{position:relative;display:flex;gap:4px;align-items:stretch}
 .deck[data-d=B] .platw{flex-direction:row-reverse}
-canvas.plat{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;flex:1}
+canvas.plat{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab}
 .fad{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--dim);width:30px}
 .fad input{writing-mode:vertical-lr;direction:rtl;flex:1;width:30px;accent-color:var(--c);min-height:90px}
 .fad output{font-size:10px}
@@ -97,15 +97,37 @@ details ol{padding-left:22px}
 .small{color:var(--dim);font-size:14px}
 input[type=file]{display:none}
 @media(min-width:700px){.grid{grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);gap:14px}.knob{width:44px;height:44px}.knob::after{height:14px;transform-origin:50% 19px}.pads button{min-height:50px;font-size:14px}.ttl{font-size:14px}}
+.round{width:40px;padding:0;border-radius:50%;font:700 17px Georgia,serif}
+.deck .play{width:100%;min-height:44px;font-size:18px}
+.adv{display:none;gap:6px;flex-direction:column;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+body.pro .adv{display:flex}
+body.pro #advBtn{background:var(--hot);color:#000}
+.sl{display:grid;gap:2px}
+.sl label{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
+.sl input{width:100%;height:28px;accent-color:var(--c)}
+.sl output{font-size:10px;min-width:28px;text-align:right}
+.hl{position:relative}
+span.hl{display:inline-block}
+.center span.hl{display:block;width:100%}
+body.help .hl{outline:2px dashed var(--hot);outline-offset:2px;border-radius:10px}
+body.help .hl::after{content:attr(data-n);position:absolute;top:-9px;left:-9px;z-index:5;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#000;font:700 13px/22px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #000}
+#radioBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border-radius:12px;background:#2b1d00;color:var(--hot);font-size:13px}
+#radioBar[hidden]{display:none}
+#radioBar span{flex:1 1 100%}
+body.radio #radioBtn{background:var(--hot);color:#000}
+.fx{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+button.on,button.act{position:relative}
+button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:#2bff6a;box-shadow:0 0 0 2px #0008,0 0 8px #2bff6a}
 </style>
 </head>
 <body>
 <header>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="sp"></div>
-  <button id="helpBtn" aria-expanded="false" style="width:40px;padding:0;border-radius:50%;font:700 18px Georgia,serif">i</button>
-  <button id="listBtn">♫ Titres</button>
-  <button id="setBtn" aria-expanded="false">⚙️</button>
+  <span class="hl" data-n="9"><button id="radioBtn">📡 AirPlay</button></span>
+  <button id="helpBtn" aria-expanded="false" class="round">i</button>
+  <span class="hl" data-n="8"><button id="listBtn">♫</button></span>
+  <button id="setBtn" aria-expanded="false" class="round">⚙️</button>
 </header>
 <main>
   <section class="box set" id="settings" hidden>
@@ -114,26 +136,29 @@ input[type=file]{display:none}
     <div class="row"><button id="upd">Rechercher une nouvelle version</button></div>
     <p id="updMsg" class="msg"></p>
     <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
-    <h3 style="margin-top:14px">Son et AirPlay</h3>
-    <label><input type="checkbox" id="airMode"> Essai : passer le son par le lecteur de l'iPhone</label>
-    <p class="small">L'iPhone n'envoie pas en AirPlay le son fabriqué en direct par une page web (c'est une limite d'Apple). Pour ton enceinte, connecte-la en <b>Bluetooth</b> : là, tout le son de l'iPhone y va, DJMix compris.</p>
+    <h3 style="margin-top:14px">Serveur DJMix (AirPlay)</h3>
+    <label>Adresse du serveur<input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/djmix/"></label>
+    <p class="small">Trouvée toute seule à partir du relais. Le mode AirPlay fait mixer ton serveur, qui envoie le résultat comme une radio : l'iPhone peut alors le diffuser sur ton enceinte.</p>
     <h3 style="margin-top:14px">Mode auto</h3>
     <label>Transitions
       <select id="tStyle">
+        <option value="smart" selected>Intelligent : choisies par l'analyse (conseillé)</option>
         <option value="mix">Toutes, au hasard</option>
-        <option value="fade">Fondu + basses</option>
+        <option value="fade">Mix EQ (échange des basses)</option>
         <option value="filter">Filtre</option>
         <option value="echo">Écho</option>
         <option value="brake">Arrêt vinyle</option>
+        <option value="roll">Loop roll + drop</option>
         <option value="riser">Montée + drop</option>
+        <option value="cut">Cut sur le temps</option>
         <option value="spin">Backspin</option>
       </select>
     </label>
     <label>Durée
       <select id="tLen">
-        <option value="16">Courte (16 temps)</option>
-        <option value="32" selected>Moyenne (32 temps)</option>
-        <option value="64">Longue (64 temps)</option>
+        <option value="16">Courte (4 mesures max)</option>
+        <option value="32">Moyenne (8 mesures max)</option>
+        <option value="64" selected>Longue (16 mesures max)</option>
       </select>
     </label>
     <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
@@ -151,51 +176,54 @@ input[type=file]{display:none}
 
   <section class="box help" id="help" hidden>
     <h2>Mode d'emploi</h2>
+    <p class="small">Les numéros jaunes sont posés sur la console. Retouche « i » pour les enlever.</p>
     <dl>
-      <dt>Platine (le disque)</dt><dd>Touche-la pour lancer ou arrêter le titre. Fais-la tourner du doigt : en lecture, ça accélère ou freine un instant pour caler les deux titres ; à l'arrêt, ça avance ou recule dans le morceau.</dd>
-      <dt>Barre sous le titre</dt><dd>Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
-      <dt>AUTO</dt><dd>DJMix enchaîne toute la playlist (ou le dossier choisi) tout seul, en calant les tempos et en changeant d'effet de transition à chaque titre.</dd>
-      <dt>SUIVANT ⏭</dt><dd>Passe tout de suite au titre suivant avec une transition DJ, sans attendre la fin.</dd>
-      <dt>Crossfader (barre A–B)</dt><dd>Glisse vers A ou B pour choisir quelle platine on entend. Au milieu, les deux jouent.</dd>
-      <dt>VOL</dt><dd>Volume de chaque platine.</dd>
-      <dt>Aigus, Médium, Basses</dt><dd>Fais glisser le bouton vers le haut ou le bas. Tout en bas, la bande est coupée. Double‑touche pour revenir au milieu.</dd>
-      <dt>Filtre</dt><dd>Vers le bas : le son devient étouffé. Vers le haut : il ne reste que les aigus. Au milieu : pas de filtre.</dd>
-      <dt>Tempo et SYNC</dt><dd>Tempo change la vitesse. SYNC met la platine à la même vitesse que l'autre et cale les temps.</dd>
-      <dt>⏮</dt><dd>Revient au début du morceau.</dd>
-      <dt>Pads de couleur</dt><dd>Écho : répète le son en rythme. Boucle : rejoue 4 temps en boucle (retouche pour sortir). Roll : bégaiement rapide. Flanger : son qui ondule. Arrêt : la platine freine comme un vinyle. Backspin : le disque repart en arrière.</dd>
-      <dt>Corne, Sirène, Laser, Montée, Drop</dt><dd>Bruitages de club joués par‑dessus le mix.</dd>
-      <dt>VU‑mètres (au centre)</dt><dd>Le niveau sonore de chaque platine.</dd>
-      <dt>Enceinte</dt><dd>Connecte ton enceinte en Bluetooth : l'AirPlay ne marche pas pour une page web qui mixe en direct.</dd>
-      <dt>♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. → A ou → B charge un titre sur une platine. 📱 = déjà sur le téléphone.</dd>
-      <dt>⚙️</dt><dd>Version et mises à jour, lien Freebox, place prise sur le téléphone, réglages du mode auto.</dd>
+      <dt>1 · Platine</dt><dd>Le disque tourne quand la musique joue. Touche-le pour lancer ou arrêter. Fais-le tourner avec le doigt : ça accélère ou freine un instant le morceau (à l'arrêt, ça avance ou recule).</dd>
+      <dt>2 · Lecture</dt><dd>Lance ou met en pause la platine.</dd>
+      <dt>3 · Barre du morceau</dt><dd>Montre où tu en es. Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
+      <dt>4 · AUTO</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
+      <dt>5 · SUIVANT</dt><dd>Passe tout de suite au titre suivant, avec une transition courte calée sur la mesure en cours au lieu d'une coupure.</dd>
+      <dt>6 · Crossfader (barre A–B)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
+      <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
+      <dt>8 · ♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. « → A » ou « → B » met un titre sur une platine.</dd>
+      <dt>9 · AirPlay</dt><dd>Fait mixer ton serveur, qui envoie le mix comme une radio : tu peux alors l'écouter sur ton enceinte Devialet. Les transitions sont automatiques, SUIVANT réagit en une dizaine de secondes.</dd>
+      <dt>10 · Mode avancé</dt><dd>Montre les réglages de DJ ci‑dessous. Tu n'en as pas besoin pour mixer.</dd>
+      <dt>11 · Aigu, Méd., Bass</dt><dd>L'égaliseur : plus ou moins d'aigus (cymbales, voix aiguës), de médiums (voix, guitares) ou de basses (grosse caisse). Astuce de DJ : couper les basses du morceau qui arrive, puis les échanger au moment du passage.</dd>
+      <dt>12 · Filtre</dt><dd>À gauche, le son devient sourd comme à travers un mur. À droite, il ne reste que les aigus, comme une radio. Au milieu, rien ne change. On s'en sert pour faire monter la tension avant un passage.</dd>
+      <dt>13 · Tempo</dt><dd>La vitesse du morceau, en battements par minute (BPM). Plus vite à droite, plus lent à gauche.</dd>
+      <dt>14 · SYNC</dt><dd>Met cette platine exactement à la même vitesse que l'autre et cale les temps ensemble, pour que les deux grosses caisses tapent au même moment. Indispensable avant de mélanger deux morceaux.</dd>
+      <dt>15 · VOL</dt><dd>Le volume de la platine.</dd>
+      <dt>16 · Pads</dt><dd>Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
+      <dt>⏮ Début</dt><dd>Revient au premier temps du morceau.</dd>
     </dl>
   </section>
 
   <section class="console">
     <canvas id="viz"></canvas>
+    <div id="radioBar" hidden><b>📡 Mode AirPlay</b> <span id="radioNow">…</span><button id="radioPick">Choisir l'enceinte</button><button id="radioStop">Arrêter</button></div>
     <div class="grid">
       <div id="slotA"></div>
       <div class="center">
         <canvas id="vu"></canvas>
-        <button id="autoBtn">AUTO</button>
-        <button id="nextBtn">SUIVANT ⏭</button>
+        <span class="hl" data-n="4"><button id="autoBtn">AUTO</button></span>
+        <span class="hl" data-n="5"><button id="nextBtn">SUIVANT ⏭</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
     </div>
-    <div class="xrow">
+    <div class="xrow hl" data-n="6">
       <b style="color:var(--a)">A</b>
       <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
       <b style="color:var(--b)">B</b>
     </div>
-    <div class="fx">
+    <div class="fx hl" data-n="7">
       <button data-fx="horn" style="--pc:#ff9f1c">Corne</button>
       <button data-fx="siren" style="--pc:#ff4d4d">Sirène</button>
       <button data-fx="laser" style="--pc:#4dd2ff">Laser</button>
-      <button data-fx="riser" style="--pc:#b388ff">Montée</button>
       <button data-fx="drop" style="--pc:#7CFC00">Drop</button>
     </div>
     <div id="status"></div>
+    <div style="text-align:center;margin-top:8px"><span class="hl" data-n="10"><button id="advBtn">🎛 Mode avancé</button></span></div>
   </section>
 
   <section class="box lib" id="lib">
@@ -215,40 +243,39 @@ input[type=file]{display:none}
 
 <template id="deckT">
   <div class="deck">
-    <div class="knobs">
-      <div><div class="knob"></div>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></div>
-      <div><div class="knob"></div>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></div>
-      <div><div class="knob"></div>Bass<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"></div>
-      <div><div class="knob"></div>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output hidden></output></div>
-    </div>
-    <div class="platw">
-      <canvas class="plat"></canvas>
-      <div class="fad">VOL<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></div>
-    </div>
+    <div class="hl" data-n="1"><canvas class="plat"></canvas></div>
     <div class="info"><span class="ttl">Platine vide</span><span class="bpm"><span class="bv">--</span> <small>BPM</small></span></div>
-    <canvas class="wave"></canvas>
+    <div class="hl" data-n="3"><canvas class="wave"></canvas></div>
     <div class="times"><span class="pos">0:00</span><span class="rate">+0.0 %</span><span class="rem">-0:00</span></div>
-    <div class="tp">Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></div>
-    <div class="row">
-      <button class="play">▶</button>
-      <button class="cue">⏮</button>
-      <button class="sync">SYNC</button>
-    </div>
-    <div class="pads">
-      <button data-p="echo" style="--pc:#2f8cff">Écho</button>
-      <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
-      <button data-p="roll" style="--pc:#ff8c42">Roll</button>
-      <button data-p="flanger" style="--pc:#c86bfa">Flanger</button>
-      <button data-p="brake" style="--pc:#ff4d6d">Arrêt</button>
-      <button data-p="spin" style="--pc:#3ddc84">Backspin</button>
+    <div class="hl" data-n="2"><button class="play">▶</button></div>
+    <div class="adv">
+      <div class="sl hl" data-n="11">
+        <label>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></label>
+        <label>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></label>
+        <label>Bass<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"></label>
+      </div>
+      <div class="sl hl" data-n="12"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
+      <div class="sl hl" data-n="13"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
+      <div class="sl hl" data-n="15"><label>VOL<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></label></div>
+      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="14" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
+      <div class="pads hl" data-n="16">
+        <button data-p="echo" style="--pc:#2f8cff">Écho</button>
+        <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
+        <button data-p="roll" style="--pc:#ff8c42">Roll</button>
+        <button data-p="flanger" style="--pc:#c86bfa">Flanger</button>
+        <button data-p="brake" style="--pc:#ff4d6d">Arrêt</button>
+        <button data-p="spin" style="--pc:#3ddc84">Backspin</button>
+      </div>
     </div>
   </div>
 </template>
 
 <script>
 {
-const VERSION = '2.0.1';
+const VERSION = '3.0.0';
+const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.0.0', ['Mode AUTO de DJ pro : analyse de chaque morceau (tempo au centième, 1er temps des mesures, intro, drop, pauses, fin, énergie) et choix de la technique selon les morceaux : mix EQ avec échange des basses, filtre, écho, loop roll + drop, montée, cut sur le temps, arrêt vinyle, backspin', 'Les transitions démarrent pile sur le 1er temps d\'une mesure, et le drop du nouveau morceau tombe à la fin du mélange', 'La ligne du bas explique la technique choisie et pourquoi ; repères de couleur sous chaque morceau (intro, pause, fin, drop)', 'Mode AirPlay : ton serveur fait le mix et l\'envoie comme une radio, que l\'iPhone peut diffuser sur ton enceinte', 'Console allégée : platines, lecture, barre, AUTO, SUIVANT, crossfader et 4 effets', 'Mode avancé (bouton 🎛) pour l\'égaliseur, le filtre, le tempo, SYNC et les pads, avec des curseurs au lieu des boutons rotatifs', 'Aide i : numéros posés sur la console et explications simples de chaque fonction', 'Petit point vert sur chaque bouton actif (AUTO, SYNC quand AUTO tourne, SUIVANT pendant la transition, lecture, effets)']],
   ['2.0.1', ['Son : retour à la sortie directe (plus fiable). Pour l\'enceinte Devialet, passer par le Bluetooth', 'Les copies en double de la Freebox (« Titre 2 », « Titre (1) ») sont ignorées, seul l\'original reste dans la liste']],
   ['2.0.0', ['Nouvelle console : deux platines qui tournent, boutons rotatifs, VU-mètres, gros pads d\'effets colorés', 'Touche une platine pour lancer ou arrêter, fais-la tourner du doigt pour caler ou chercher', 'Bouton SUIVANT : enchaîne tout de suite sur le titre suivant avec une transition DJ calée sur le tempo', 'Son envoyé par le lecteur de l\'iPhone pour AirPlay (enceinte Devialet), bouton AirPlay au centre', 'Bouton i : le mode d\'emploi de chaque fonction', 'La barre sous le titre se fait glisser pour avancer ou reculer', 'Les enchaînements ignorent les blancs et les fondus de fin de morceau', 'Réglages du mode auto rangés dans ⚙️', 'Correction des titres en double ou coupés (C&, d&) dans la liste Freebox']],
   ['1.5.0', ['Freebox : seule la liste des titres est gardée, chaque MP3 se télécharge juste avant de jouer', 'Seulement 4 morceaux gardés sur le téléphone (📱 dans la liste), bouton Libérer la place', 'Le morceau suivant et celui d\'après sont préchargés pendant que le titre en cours joue, pour rester fluide même en 3G']],
@@ -279,7 +306,7 @@ function route() {
     if (player.srcObject !== streamDest.stream) player.srcObject = streamDest.stream;
     analyser.connect(streamDest);
     player.play().catch(() => { try { analyser.disconnect(); } catch (e) {} analyser.connect(ctx.destination); routed = 'direct'; });
-  } else { player.pause(); analyser.connect(ctx.destination); }
+  } else { if (player.srcObject) player.pause(); analyser.connect(ctx.destination); }
   routed = want;
 }
 function audio() {
@@ -324,7 +351,7 @@ function analyse(buf) {
   const a0 = Math.max(start, Math.min(end - 60, start + (end - start) / 2 - 45));
   const from = Math.floor(Math.max(start, a0) * sr), to = Math.min(s1, from + Math.floor(90 * sr));
   const frames = Math.floor((to - from) / hop);
-  if (frames < fr * 8) return { bpm: 0, start, end, beat: start, av: 2 };
+  if (frames < fr * 8) return { bpm: 0, start, end, beat: start, av: 3, db: start, intro: 0, outro: 0, outroAt: end, drop: start, breaks: [], energy: 0 };
   const env = new Float32Array(frames);
   let lp = 0; const k = 1 - Math.exp(-2 * Math.PI * 150 / sr);
   for (let f = 0; f < frames; f++) {
@@ -360,10 +387,149 @@ function analyse(buf) {
     let s = 0; for (let f = ph; f < frames; f += per) s += on[Math.round(f)] || 0;
     if (s > bs) { bs = s; bp = ph; }
   }
-  const T = 60 / bpm; let beat = from / sr + bp / fr;
+  // affinage sur tout le morceau (trames de 5 ms) : tempo au centième et temps calés pile sur l'attaque,
+  // sinon le décalage s'accumule pendant un long mélange
+  let beat = from / sr + bp / fr;
+  { const h2 = Math.max(1, Math.round(sr * 0.005)), f0 = Math.floor(start * sr), nf = Math.floor((Math.min(n, end * sr) - f0) / h2);
+    const ev = new Float32Array(nf), od = new Float32Array(nf);
+    for (let f = 0; f < nf; f++) { let e = 0; const o = f0 + f * h2; for (let i = 0; i < h2; i += 2) { const x = L[o + i] + R[o + i]; e += x * x; } ev[f] = Math.log(1e-6 + e); }
+    for (let f = 2; f < nf; f++) od[f] = Math.max(0, ev[f] - ev[f - 2]);
+    let best2 = -1, bb = bpm, bph = 0;
+    for (let cand = bpm - 0.8; cand <= bpm + 0.8; cand += 0.02) {
+      const per = 60 / cand / (h2 / sr);
+      const nbt = Math.floor(nf / per);
+      for (let ph = 0; ph < per; ph += 1) {
+        let sc = 0; for (let kb = 0; kb < nbt; kb++) sc += od[Math.round(ph + kb * per)] || 0;
+        if (sc > best2) { best2 = sc; bb = cand; bph = ph; }
+      }
+    }
+    if (best2 > 0) { bpm = Math.round(bb * 100) / 100; beat = start + bph * h2 / sr; }
+  }
+  const T = 60 / bpm;
   beat -= Math.floor((beat - start) / T) * T; // premier temps après le début
-  return { bpm, start, end, beat, av: 2 };
+  return Object.assign({ bpm, start, end, beat, av: 3 }, structure(buf, bpm, beat, start, end));
 }
+/* ---------- analyse de la structure (comme un DJ qui écoute le morceau) ----------
+   1er temps de chaque mesure, phrases de 4/8 mesures, intro (avant que la basse entre),
+   pauses (breakdown), drop (retour de la basse), outro, énergie. */
+function structure(buf, bpm, beat, start, end) {
+  const none = { db: beat, nbar: 0, intro: 0, outro: 0, outroAt: end, drop: beat, breaks: [], energy: 0 };
+  if (!bpm) return none;
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+  const T = 60 / bpm, nb = Math.floor((end - beat) / T);
+  if (nb < 32) return none;
+  const lowE = new Float32Array(nb), fullE = new Float32Array(nb);
+  const k = 1 - Math.exp(-2 * Math.PI * 120 / (sr / 2)); let lp = 0;
+  for (let b = 0; b < nb; b++) {
+    const s0 = Math.floor((beat + b * T) * sr), s1 = Math.min(L.length, Math.floor((beat + (b + 1) * T) * sr));
+    // basse "tenue" : on mesure la 2e moitié du temps, quand le coup de grosse caisse est retombé
+    let el = 0, ef = 0, c = 0, cl = 0; const sm = s0 + Math.floor((s1 - s0) * 0.45);
+    for (let i = s0; i < s1; i += 2) { const x = (L[i] + R[i]) * 0.5; lp += k * (x - lp); if (i >= sm) { el += lp * lp; cl++; } ef += x * x; c++; }
+    lowE[b] = Math.sqrt(el / Math.max(1, cl)); fullE[b] = Math.sqrt(ef / Math.max(1, c));
+  }
+  // 1er temps de la mesure : là où les changements (entrée de la basse, des sections) tombent le plus
+  const lg = a => Math.log(1e-4 + a); let d = 0, ds = -1;
+  for (let o = 0; o < 4; o++) {
+    let s = 0;
+    for (let b = o + 4; b < nb; b += 4) { const x = Math.abs(lg(lowE[b]) - lg(lowE[b - 1])) + 0.5 * Math.abs(lg(fullE[b]) - lg(fullE[b - 1])); s += x * x; }
+    if (s > ds) { ds = s; d = o; }
+  }
+  const nbar = Math.floor((nb - d) / 4), bl = new Float32Array(nbar), bf = new Float32Array(nbar);
+  for (let i = 0; i < nbar; i++) { let a = 0, f = 0; for (let j = 0; j < 4; j++) { a += lowE[d + i * 4 + j]; f += fullE[d + i * 4 + j]; } bl[i] = a / 4; bf[i] = f / 4; }
+  const pct = (arr, q) => { const s = Array.from(arr).sort((x, y) => x - y); return s[Math.floor((s.length - 1) * q)] || 0; };
+  const refL = pct(bl, 0.85), refF = pct(bf, 0.85);
+  const full = i => bl[i] >= refL * 0.45;
+  let first = 0; while (first < nbar && !full(first)) first++;
+  let last = nbar - 1; while (last > 0 && !full(last)) last--;
+  if (first >= last) return Object.assign(none, { db: beat + d * T, nbar, energy: refF });
+  const intro = Math.min(64, first);
+  const oBar = last + 1;
+  const breaks = [];
+  for (let i = first; i <= last; i++) {
+    if (bl[i] < refL * 0.35) { let j = i; while (j <= last && bl[j] < refL * 0.45) j++; if (j - i >= 4) breaks.push([i, j]); i = j; }
+  }
+  const db = beat + d * T, B = 4 * T;
+  return { db, nbar, intro, outro: nbar - oBar, outroAt: db + oBar * B, drop: db + intro * B,
+    breaks: breaks.map(([a, b]) => [db + a * B, db + b * B]), energy: refF };
+}
+
+/* ---------- le cerveau du mode auto : quelle technique, quand, combien de mesures ---------- */
+const TECH = {
+  fade: 'Mix EQ (échange des basses)', filter: 'Mix au filtre', echo: 'Sortie en écho', roll: 'Loop roll + drop',
+  riser: 'Montée + drop', cut: 'Cut sur le temps', brake: 'Arrêt vinyle', spin: 'Backspin'
+};
+let lastStyle = '';
+const pick = arr => arr[Math.random() * arr.length | 0];
+function bpmMatch(a, b) {
+  if (!a || !b) return 9;
+  let r = a / b; if (r > 1.5) r /= 2; else if (r < 0.67) r *= 2;
+  return Math.abs(r - 1);
+}
+function plan(L, N, quick, keep) {
+  const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
+  const chosen = $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
+  const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
+  const dE = a.energy && b.energy ? b.energy / a.energy : 1;
+  const bA = Math.round(L.bpmNow), bB = Math.round(b.bpm || 0);
+  let style = keep && keep.style, why = keep ? keep.why : '';
+  if (!style) {
+    if (chosen === 'mix') style = pick(Object.keys(TECH));
+    else if (chosen !== 'smart') style = chosen;
+    else if (!canSync) {
+      style = pick(['echo', 'echo', 'filter', 'brake', 'spin']);
+      why = 'tempos trop différents (' + bA + ' → ' + (bB || '?') + ' BPM), pas de calage possible';
+    } else if (quick) {
+      style = dE > 1.1 ? 'roll' : pick(['echo', 'cut', 'filter', 'roll']);
+      why = 'enchaînement rapide, calé sur le temps (' + bA + ' → ' + bB + ' BPM)';
+    } else if (b.intro >= 8) {
+      style = dE > 1.25 && Math.random() < 0.35 ? 'roll' : 'fade';
+      why = 'le suivant a une intro de ' + b.intro + ' mesures' + (a.outro >= 4 ? ', celui-ci une outro de ' + a.outro : '') + ' (' + bA + ' → ' + bB + ' BPM)';
+    } else if (dE > 1.15) {
+      style = pick(['roll', 'roll', 'riser', 'cut']);
+      why = 'le suivant démarre fort et a plus d\'énergie : on fait monter puis on lâche le drop';
+    } else if (dE < 0.8) {
+      style = pick(['echo', 'filter']);
+      why = 'le suivant est plus calme : on laisse partir celui-ci en douceur';
+    } else {
+      style = pick(['filter', 'fade', 'cut', 'echo']);
+      why = 'énergies proches, tempos calés (' + bA + ' → ' + bB + ' BPM)';
+    }
+    if (chosen === 'smart' && style === lastStyle) {
+      const alt = { fade: 'filter', filter: 'fade', echo: canSync ? 'filter' : 'brake', roll: 'riser', riser: 'roll', cut: 'echo', brake: 'echo', spin: 'echo' }[style];
+      if (alt) style = alt;
+    }
+  }
+  // longueur : en mesures
+  let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1 }[style];
+  if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);
+  const overlap = style === 'fade' || style === 'filter';
+  // fin "utile" du morceau qui joue : début de l'outro (ou dernière mesure entière)
+  const db = a.db || a.beat || 0, lastBar = Math.floor((L.end - db) / B - 0.001);
+  const outroBar = a.outroAt ? Math.round((a.outroAt - db) / B) : lastBar;
+  let entryBar;
+  if (overlap) {
+    // le mélange se fait pendant l'outro, ou se termine à la fin
+    entryBar = a.outro >= bars ? outroBar : lastBar - bars;
+  } else entryBar = a.outro >= 1 ? Math.min(outroBar, lastBar) : lastBar;
+  const pre = overlap ? 0 : bars;
+  let at = db + (entryBar - pre) * B;
+  // déjà dépassé (SUIVANT, ou avance manuelle) : prochaine mesure qui laisse le temps de bien faire
+  const margin = quick ? 0.15 : 0.3;
+  if (quick || at < now + margin * L.rate) {
+    let k = Math.ceil((now + margin * L.rate - db) / B);
+    at = db + k * B;
+    if (quick && (at - now) / L.rate > 2.2) { k = Math.ceil((now + margin * L.rate - db) / T); at = db + k * T; }
+    const room = Math.floor((L.end - at) / B);
+    if (overlap) bars = Math.max(1, Math.min(bars, room));
+  }
+  // le nouveau : soit il tombe directement sur son drop, soit son intro est placée pour que le drop arrive pile à la fin du mélange
+  const bdb = b.db || b.beat || 0, BT = 4 * 60 / (b.bpm || 120);
+  let inAt = bdb;
+  if ((style === 'roll' || style === 'riser' || style === 'cut') && b.intro >= 4 && b.drop) inAt = b.drop;
+  else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
+  return { style, bars, at, inAt, why, canSync, key: (a.key || a.name) + '>' + (b.key || b.name) + chosen + maxBars };
+}
+
 function peaks(buf, bins = 800) {
   const d = buf.getChannelData(0), step = Math.floor(d.length / bins), out = new Float32Array(bins);
   for (let b = 0; b < bins; b++) { let m = 0; for (let i = b * step, e = i + step; i < e; i += 16) { const v = Math.abs(d[i]); if (v > m) m = v; } out[b] = m; }
@@ -429,7 +595,7 @@ class Deck {
       const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
       if (this.track !== track) return false;
       this.buf = buf;
-      if (!track.bpm || track.av !== 2) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
+      if (!track.bpm || track.av !== 3) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
       track.dur = buf.duration;
       this.peaks = peaks(buf);
       this.offset = 0; this.setTempo(0);
@@ -458,7 +624,7 @@ class Deck {
   }
   kill() { if (this.src) { const s = this.src; this.src = null; s.onended = null; try { s.stop(); } catch (e) {} } }
   stop() { if (this.playing) this.offset = this.pos(); this.kill(); this.playing = false; this.ui(); }
-  toggle() { if (!this.buf) return; this.playing ? this.stop() : this.start(); }
+  toggle() { if (!this.buf || document.body.classList.contains('radio')) return; this.playing ? this.stop() : this.start(); }
   seek(p) { p = clamp(p, 0, this.dur - 0.05); if (this.playing) this.start(0, p); else { this.offset = p; this.draw(); } }
   setRate(r) {
     if (this.playing) { this.offset = this.pos(); this.t0 = ctx.currentTime; }
@@ -568,7 +734,7 @@ class Deck {
     const e = this.el;
     $('.play', e).onclick = () => this.toggle();
     $('.cue', e).onclick = () => { this.loop = null; this.seek(this.track && this.track.bpm ? this.track.beat : 0); };
-    $('.sync', e).onclick = () => { if (!this.sync(other(this))) status('SYNC : il faut un morceau avec BPM sur chaque platine.'); };
+    $('.sync', e).onclick = () => { const sb = $('.sync', e), ok = this.sync(other(this)); if (ok && !auto) { sb.classList.add('act'); setTimeout(() => { if (!auto) sb.classList.remove('act'); }, 2000); } if (!ok) status('SYNC : il faut un morceau avec BPM sur chaque platine.'); };
     e.querySelectorAll('.nudge').forEach(b => {
       const n = +b.dataset.n;
       const down = ev => { ev.preventDefault(); this.setRate((1 + this.tempo) * (1 + n * 0.04)); };
@@ -596,7 +762,7 @@ class Deck {
     const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
     this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
-  ui() { $('.play', this.el).textContent = this.playing ? '❚❚' : '▶'; }
+  ui() { const b = $('.play', this.el); b.textContent = this.playing ? '❚❚' : '▶'; b.classList.toggle('act', this.playing); }
   draw() {
     const c = this.wave, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -608,6 +774,16 @@ class Deck {
         const v = p[Math.floor(x / w * p.length)] * h * 0.48;
         g.fillStyle = x / w < pos ? col : '#4a3f8f';
         g.fillRect(x, h / 2 - v, 1, Math.max(1, v * 2));
+      }
+      const tk = this.track, D = this.dur;
+      if (tk && tk.nbar && D) {
+        const band = (t0, t1, c) => { g.fillStyle = c; g.fillRect(t0 / D * w, h - 4, Math.max(1, (t1 - t0) / D * w), 4); };
+        if (tk.intro) band(tk.db, tk.drop, '#3fa9ff');
+        (tk.breaks || []).forEach(([x, y]) => band(x, y, '#9aa0b4'));
+        if (tk.outro) band(tk.outroAt, this.end, '#c56bff');
+        if (tk.drop && tk.intro) { g.fillStyle = '#ff3d6e'; g.fillRect(tk.drop / D * w - 1, h - 9, 2, 9); }
+        const cp = curPlan && auto && this === liveDeck() && this.playing ? curPlan : null;
+        if (cp) { g.fillStyle = '#ffe14d'; g.fillRect(cp.at / D * w - 1, 0, 2, h); }
       }
       if (this.loop) { g.fillStyle = 'rgba(255,230,0,.25)'; g.fillRect(this.loop.s / this.dur * w, 0, (this.loop.e - this.loop.s) / this.dur * w, h); }
       g.fillStyle = '#fff'; g.fillRect(pos * w - 1, 0, 2, h);
@@ -683,7 +859,7 @@ const FX = {
   },
   center() { tween(xfv, 0.5, 1.5, setXf); }
 };
-$$('[data-fx]').forEach(b => b.onclick = () => { audio(); FX[b.dataset.fx](); });
+$$('[data-fx]').forEach(b => b.onclick = () => { audio(); FX[b.dataset.fx](); b.classList.add('act'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('act'), 1500); });
 
 /* ---------- animations (pilotage des boutons pendant les enchaînements) ---------- */
 const tweens = new Set();
@@ -754,7 +930,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -789,15 +965,15 @@ const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
-  auto = true; $('#autoBtn').classList.add('on'); $('#autoBtn').textContent = 'AUTO ●';
+  auto = true; $('#autoBtn').classList.add('on'); $('#autoBtn').textContent = 'AUTO'; $$('.sync').forEach(b => b.classList.add('act'));
   let L = liveDeck();
   if (!L.buf) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
   if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
   status('Mix auto en route : ' + L.track.name);
   prepNext();
 }
-function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = 'AUTO'; }
-$('#autoBtn').onclick = () => auto ? (stopAuto(), status('Mix auto en pause. Les platines restent à toi.')) : startAuto();
+function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = 'AUTO'; $$('.sync').forEach(b => b.classList.remove('act')); }
+$('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix auto en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
   const L = liveDeck(), N = other(L);
   if (prepping || !L.track) return; prepping = true;
@@ -808,65 +984,78 @@ async function prepNext() {
   // précharge aussi le morceau d'après (téléchargé seulement, pas décodé)
   const t2 = t && nextTrack(t); if (t2 && !t2.file) ensureFile(t2).catch(() => {});
 }
-const STYLES = ['fade', 'filter', 'echo', 'brake', 'riser', 'spin'];
+let curPlan = null;
+function getPlan(L, N) {
+  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + $('#tStyle').value + (Math.max(4, +$('#tLen').value / 4));
+  if (!curPlan || curPlan.key !== k) curPlan = plan(L, N, false);
+  else if (L.pos() > curPlan.at + 0.2) curPlan = plan(L, N, false, curPlan); // avance manuelle : on recale sur la mesure suivante
+  return curPlan;
+}
 setInterval(async () => {
   if (!ctx) return;
   decks.forEach(d => d.draw());
   if (!auto || mixing || prepping) return;
   const L = liveDeck(), N = other(L);
-  if (!L.playing) { if (N.buf) { mixing = true; await doMix(L, N, 'cut'); mixing = false; } return; }
+  if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } return; }
   if (!N.buf || N.playing) { if (!N.buf) prepNext(); return; }
-  const beats = +$('#tLen').value;
-  let style = $('#tStyle').value; if (style === 'mix') style = STYLES[Math.random() * STYLES.length | 0];
-  const need = transLen(style, L, beats);
-  if (L.remaining() <= need + 0.3) { mixing = true; try { await doMix(L, N, style, beats); } catch (e) { console.error(e); } mixing = false; }
+  const p = getPlan(L, N);
+  if (L.pos() >= p.at - 0.25 * L.rate) { mixing = true; curPlan = null; try { await doMix(L, N, p); } catch (e) { console.error(e); } mixing = false; }
 }, 100);
-function transLen(style, L, beats) {
-  const T = L.T / L.rate;
-  return { fade: beats * T, filter: beats * T, echo: 4 * T, brake: 4 * T, riser: Math.min(16, beats) * T, spin: 2 * T, cut: 0 }[style];
-}
-async function doMix(L, N, style, beats = 32) {
-  const name = { fade: 'Fondu + échange des basses', filter: 'Filtre', echo: 'Écho', brake: 'Arrêt vinyle', riser: 'Montée + drop', spin: 'Backspin', cut: 'Enchaînement' }[style];
-  status('Transition « ' + name + ' » vers ' + N.track.name);
-  const toN = N === decks[1] ? 1 : 0, T = L.T / L.rate;
+const waitUntil = t => wait(Math.max(0, t - ctx.currentTime));
+async function doMix(L, N, p) {
+  if (typeof p === 'string') p = { style: p, bars: 0, at: L.pos(), inAt: N.track.db || N.track.beat || 0, why: '' };
+  const style = p.style; lastStyle = style;
+  const toN = N === decks[1] ? 1 : 0, fromX = xfv;
   // synchro du tempo si les BPM sont proches
   let synced = false;
-  if (L.bpmNow && N.track.bpm) { const r = L.bpmNow / N.track.bpm; if (Math.abs(r - 1) < 0.1 || Math.abs(r / 2 - 1) < 0.1 || Math.abs(r * 2 - 1) < 0.1) synced = N.sync(L); }
+  if (style !== 'cut' || L.playing) { if (L.bpmNow && N.track.bpm && bpmMatch(L.bpmNow, N.track.bpm) <= 0.1) synced = N.sync(L); }
   if (!synced) N.setTempo(0);
-  // départ calé sur le prochain temps de la platine qui joue
-  const nextBeat = () => { if (!L.playing || !L.track.bpm) return ctx.currentTime + 0.05; const ph = L.phase(); return ctx.currentTime + (1 - ph) * T + (ph > 0.9 ? T : 0); };
-  const startN = (when) => N.start(when, N.track.start ? N.track.beat : 0);
-
-  if (style === 'fade' || style === 'cut' && L.playing) {
-    N.setEq('low', -1); startN(nextBeat());
-    const len = beats * T;
-    await tween(xfv, toN, len * 0.5, setXf, x => x);
-    await tween(-1, 0, T, v => { N.setEq('low', v); L.setEq('low', -1 - v); });
-    await tween(1, 0, len * 0.5 - T, v => L.setVol(v));
+  const Tr = L.T / L.rate, B = 4 * Tr;
+  // instant exact (horloge audio) où la transition commence : sur le 1er temps d'une mesure
+  const t0 = L.playing ? ctx.currentTime + Math.max(0, (p.at - L.pos()) / L.rate) : ctx.currentTime + 0.05;
+  const pre = p.style === 'fade' || p.style === 'filter' ? 0 : p.bars;
+  const entry = t0 + pre * B;
+  const nameT = TECH[style] || 'Enchaînement';
+  status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
+  const startN = when => N.start(when, p.inAt);
+  const len = p.bars * B;
+  if (!L.playing) { startN(ctx.currentTime + 0.02); setXf(toN); }
+  else if (style === 'fade') {
+    // EQ mixing : le nouveau entre sans basses, échange des basses au milieu (sur une mesure), puis l'ancien sort
+    N.setEq('low', -1); N.setEq('high', -0.3); startN(t0); await waitUntil(t0);
+    await Promise.all([tween(fromX, 0.5, len * 0.5, setXf), tween(-0.3, 0, len * 0.5, v => N.setEq('high', v))]);
+    await tween(0, 1, Tr, v => { N.setEq('low', -1 + v); L.setEq('low', -v); });
+    await Promise.all([tween(0.5, toN, len * 0.5 - Tr, setXf), tween(0, -0.5, len * 0.5 - Tr, v => L.setEq('high', v))]);
   } else if (style === 'filter') {
-    const len = beats * T; N.setFilter(0.85); startN(nextBeat());
-    await Promise.all([tween(0, -0.9, len * 0.75, v => L.setFilter(v)), tween(xfv, 0.5, len * 0.5, setXf)]);
+    // l'ancien se ferme (passe-bas) pendant que le nouveau s'ouvre (passe-haut qui redescend)
+    N.setFilter(0.85); startN(t0); await waitUntil(t0);
+    await Promise.all([tween(0, -0.9, len * 0.75, v => L.setFilter(v)), tween(fromX, 0.5, len * 0.5, setXf)]);
     await Promise.all([tween(0.85, 0, len * 0.25, v => N.setFilter(v)), tween(0.5, toN, len * 0.25, setXf), tween(1, 0, len * 0.25, v => L.setVol(v))]);
   } else if (style === 'echo') {
-    L.echo(true); await wait(2 * T);
-    setP(L.dry.gain, 0, 0.01); setP(L.send.gain, 0, 0.01);
-    startN(nextBeat()); setXf(0.5);
-    await tween(0.5, toN, 4 * T, setXf);
+    // écho sur le dernier temps, l'ancien se coupe, l'écho s'éteint pendant que le nouveau tombe sur le 1er temps
+    startN(entry); await waitUntil(entry - 2 * Tr); L.echo(true);
+    await waitUntil(entry - Tr); setP(L.dry.gain, 0, 0.01); setP(L.flG.gain, 0, 0.01);
+    await waitUntil(entry); setP(L.send.gain, 0, 0.02); setXf(0.5);
+    await tween(0.5, toN, 2 * B, setXf);
+  } else if (style === 'roll' || style === 'riser') {
+    // montée : boucle de plus en plus courte (roll) ou filtre + souffle, puis drop du nouveau sur le temps
+    startN(entry); await waitUntil(t0);
+    FX.riser(pre * B);
+    tween(0, 0.55, pre * B, v => L.setFilter(v), x => x * x);
+    if (style === 'roll') {
+      const s0 = L.pos(), beats = pre * 4, steps = [[0, 1], [0.5, 0.5], [0.75, 0.25], [0.875, 0.125]];
+      for (const [f, lb] of steps) { await waitUntil(t0 + f * beats * Tr); if (!L.playing) break; L.loop = { s: s0, e: s0 + lb * L.T }; L.start(0, s0); }
+    }
+    await waitUntil(entry); L.loop = null; L.stop(); FX.drop(); setXf(toN);
+  } else if (style === 'cut') {
+    startN(t0); if (L.src) L.src.stop(t0); await waitUntil(t0); setXf(toN);
   } else if (style === 'brake') {
-    await wait((1 - L.phase()) * T);
-    L.brake(T * 2); await wait(T * 2);
-    FX.horn(); startN(ctx.currentTime + 0.02); setXf(toN);
-  } else if (style === 'riser') {
-    const len = Math.min(16, beats) * T; FX.riser(len);
-    await tween(0, 0.8, len, v => L.setFilter(v), x => x * x);
-    FX.drop(); L.stop(); startN(ctx.currentTime + 0.01); setXf(toN);
+    startN(entry + (synced ? 0 : 0.05)); await waitUntil(entry - 2 * Tr); L.brake(Tr * 2); await waitUntil(entry); setXf(toN);
   } else if (style === 'spin') {
-    await wait((1 - L.phase()) * T);
-    L.spin(T * 1.5); await wait(T * 1.5);
-    startN(ctx.currentTime + 0.01); setXf(toN); FX.laser();
+    startN(entry); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); FX.laser(); await waitUntil(entry); setXf(toN);
   } else { startN(ctx.currentTime + 0.01); setXf(toN); }
 
-  L.stop(); L.reset(); setXf(toN);
+  L.loop = null; L.stop(); L.reset(); N.setEq('low', 0); N.setEq('high', 0); setXf(toN);
   // rend au morceau son tempo d'origine doucement
   if (synced && Math.abs(N.tempo) > 0.001) tween(N.tempo, 0, 30, v => N.setTempo(v));
   status('En cours : ' + N.track.name + (N.track.bpm ? ' (' + N.track.bpm.toFixed(0) + ' BPM)' : ''));
@@ -937,7 +1126,7 @@ function drawPlat(d, c) {
   g.strokeStyle = col; g.lineWidth = live ? 3 : 1.5; g.shadowColor = col; g.shadowBlur = live ? 12 : 4;
   g.beginPath(); g.arc(0, 0, R * 0.93, 0, 7); g.stroke(); g.shadowBlur = 0;
   // disque à 33 tours : 1,8 s par tour
-  g.rotate(d.buf ? d.pos() / 1.8 * 2 * Math.PI : 0);
+  g.rotate((radio.on ? (d.id === 'A' && !player.paused ? player.currentTime : 0) : d.buf ? d.pos() : 0) / 1.8 * 2 * Math.PI);
   g.fillStyle = '#0b0b0f'; g.beginPath(); g.arc(0, 0, R * 0.86, 0, 7); g.fill();
   g.strokeStyle = '#ffffff12'; g.lineWidth = 1;
   for (let r = R * 0.42; r < R * 0.84; r += R * 0.035) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
@@ -970,16 +1159,90 @@ function drawVu() {
   });
 }
 (function frame() { decks.forEach((d, i) => drawPlat(d, plats[i])); drawKnobs(); drawVu(); requestAnimationFrame(frame); })();
-$('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
+$('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; document.body.classList.toggle('help', !h.hidden); $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
+const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
+try { advSet(localStorage.getItem('djmix-adv') === '1'); } catch (e) {}
+$('#advBtn').onclick = () => advSet(!document.body.classList.contains('pro'));
 $('#listBtn').onclick = () => $('#lib').scrollIntoView({ behavior: 'smooth' });
-$('#airMode').checked = airOn();
-$('#airMode').onchange = e => { try { localStorage.setItem('djmix-air2', e.target.checked ? '1' : '0'); } catch (x) {} audio(); route(); };
+/* ---------- mode AirPlay : le serveur mixe et diffuse une « radio » ---------- */
+const LSS = 'djmix-srv';
+function srvBase() {
+  let v = ($('#srvUrl').value || '').trim();
+  if (!v) { try { const r = relayUrl(); if (r) v = new URL(r).origin + '/djmix/'; } catch (e) {} }
+  if (v && !v.endsWith('/')) v += '/';
+  return v;
+}
+try { $('#srvUrl').value = localStorage.getItem(LSS) || ''; } catch (e) {}
+$('#srvUrl').onchange = () => { try { localStorage.setItem(LSS, $('#srvUrl').value.trim()); } catch (e) {} };
+const radioMsg = t => { $('#radioNow').textContent = t; status(t); };
+async function radioApi(path) {
+  const r = await fetch(srvBase() + 'api/' + path, { cache: 'no-store' });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j;
+}
+function radioShow(j) {
+  if (!j || !j.now) return;
+  $('.ttl', decks[0].el).textContent = j.now; $('.ttl', decks[1].el).textContent = j.next ? 'Ensuite : ' + j.next : '';
+  $('.bv', decks[0].el).textContent = '♪'; $('.bv', decks[1].el).textContent = '';
+  radioMsg('En cours : ' + j.now + (j.next ? '  ·  ensuite : ' + j.next : '') + (j.plan ? '  ·  🎧 ' + j.plan : ''));
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: j.now, artist: 'DJMix', album: 'Mix AirPlay', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+}
+function radioPlay() {
+  const p = player.play();
+  if (p && p.catch) p.catch(() => { radioMsg('Touche « Écouter » pour lancer le son.'); $('#radioPick').textContent = '▶ Écouter'; $('#radioPick').dataset.play = '1'; });
+}
+async function radioStart() {
+  const share = lsGet();
+  if (!share) { status('Mets d\'abord ton lien Freebox dans ⚙️ Réglages.'); $('#settings').hidden = false; return; }
+  if (!srvBase()) { status('Il manque l\'adresse du serveur dans ⚙️ Réglages.'); $('#settings').hidden = false; return; }
+  stopAuto(); decks.forEach(d => d.stop());
+  radio.on = true; document.body.classList.add('radio'); $('#radioBtn').classList.add('act'); $('#radioBar').hidden = false;
+  // débloque le lecteur pendant le geste (exigence de l'iPhone)
+  player.srcObject = null; player.src = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; player.play().catch(() => {});
+  radioMsg('Le serveur prépare le mix…');
+  try {
+    const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: $('#tStyle').value, beats: $('#tLen').value });
+    let j = await radioApi('start?' + q);
+    for (let i = 0; i < 60 && radio.on && !j.ready; i++) {
+      if (j.state === 'erreur') throw new Error(j.error);
+      await new Promise(r => setTimeout(r, 1000)); j = await radioApi('status');
+    }
+    if (!radio.on) return;
+    if (!j.ready) throw new Error('le serveur met trop de temps');
+    await new Promise(r => setTimeout(r, 4000)); // quelques segments d'avance
+    player.src = srvBase() + j.stream; radioPlay(); radioShow(await radioApi('status'));
+    clearInterval(radio.poll);
+    radio.poll = setInterval(async () => { try { radioShow(await radioApi('status')); } catch (e) {} }, 4000);
+  } catch (e) {
+    radioMsg('Le serveur DJMix ne répond pas (' + e.message + '). Vérifie qu\'il est installé.');
+  }
+}
+async function radioNext() {
+  radioMsg('Transition vers le titre suivant… (une dizaine de secondes)');
+  const b = $('#nextBtn'); b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 15000);
+  try { await radioApi('next'); } catch (e) { radioMsg('Le serveur ne répond pas.'); b.classList.remove('on'); }
+}
+async function radioStop() {
+  radio.on = false; clearInterval(radio.poll);
+  document.body.classList.remove('radio'); $('#radioBtn').classList.remove('act'); $('#radioBar').hidden = true;
+  player.pause(); player.removeAttribute('src'); player.load();
+  decks.forEach(d => { $('.ttl', d.el).textContent = d.track ? d.track.name : 'Platine vide'; $('.bv', d.el).textContent = d.track && d.track.bpm ? d.bpmNow.toFixed(1) : '--'; });
+  status('Mode AirPlay arrêté.');
+  try { await radioApi('stop'); } catch (e) {}
+}
+$('#radioBtn').onclick = () => radio.on ? radioStop() : radioStart();
+$('#radioStop').onclick = radioStop;
+$('#radioPick').onclick = () => {
+  if ($('#radioPick').dataset.play) { delete $('#radioPick').dataset.play; $('#radioPick').textContent = 'Choisir l\'enceinte'; radioPlay(); return; }
+  try { player.webkitShowPlaybackTargetPicker(); } catch (e) { radioMsg('Ouvre le Centre de contrôle de l\'iPhone et choisis ton enceinte dans AirPlay.'); }
+};
+
 if (window.WebKitPlaybackTargetAvailabilityEvent) {
   player.addEventListener('webkitplaybacktargetavailabilitychanged', e => { $('#airBtn').hidden = !airOn() || e.availability !== 'available'; });
   $('#airBtn').onclick = () => { audio(); route(); try { player.webkitShowPlaybackTargetPicker(); } catch (e) {} };
 }
 /* bouton SUIVANT : transition tout de suite vers le titre suivant */
 async function skipNext() {
+  if (radio.on) return radioNext();
   audio();
   if (mixing) return;
   const L = liveDeck(), N = other(L);
@@ -989,10 +1252,8 @@ async function skipNext() {
     const t = L.track ? nextTrack(L.track) : tracks[order[0]];
     if (t && (N.track !== t || !N.buf || N.playing)) { N.stop(); status('Préparation de ' + t.name + '…'); if (!(await N.load(t))) return; }
     N.reset();
-    let st = $('#tStyle').value; if (st === 'mix') st = STYLES[Math.random() * STYLES.length | 0];
-    if (!L.playing) st = 'cut';
-    const beats = Math.min(16, +$('#tLen').value);
-    await doMix(L, N, st, beats);
+    curPlan = null;
+    await doMix(L, N, L.playing && L.track ? plan(L, N, true) : 'cut');
   } catch (e) { console.error(e); }
   finally { mixing = false; $('#nextBtn').classList.remove('on'); }
 }
@@ -1159,7 +1420,7 @@ setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 
 setInterval(() => { if (pending) applyUpdate(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 $('#newsBody').innerHTML = CHANGES.map(([v, l]) => '<b>v' + v + '</b><ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('');
-window.djmix = { decks, tracks, setXf, startAuto, FX, get ctx() { return ctx; } };
+window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, get ctx() { return ctx; } };
 }
 </script>
 </body>
