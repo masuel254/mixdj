@@ -22,3 +22,9 @@ Fichiers statiques (`index.html`, `manifest.webmanifest`, `icons/`) : GitHub Pag
 ## Versions et mises à jour
 
 La version est écrite à deux endroits, toujours identiques : `VERSION` (et la liste `CHANGES`) dans `index.html`, et `version.json`. L'appli lit `version.json` au démarrage, au retour sur l'écran et toutes les 5 minutes. Si la version en ligne est plus récente, elle se recharge toute seule, dès que la musique est arrêtée. Le bouton Réglages affiche la version installée et permet de lancer la recherche à la main.
+
+## Serveur de mix (enceinte, Mix IA, Spotify)
+
+Installation ou mise à jour sur le VPS : `bash install-serveur.sh 'https://ton-serveur' 'lien de partage Freebox'`. Le test d'installation écoute 4 titres ; ajouter `test` en 3e argument pour faire écouter tout le dossier au Mix IA. Les analyses des titres sont gardées dans le volume Docker `djmix-data` : après une mise à jour, seuls les nouveaux titres sont écoutés.
+
+Playlists Spotify : le serveur lit la liste des titres d'une playlist publique (`/api/spotify?url=…`), l'appli mixe ceux qu'elle trouve dans les MP3 de la Freebox et liste les manquants.
