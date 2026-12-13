@@ -1,0 +1,127 @@
+{
+  "name": "DJMix relais",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "djmix-relay",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "a1f0c1de-0001-4c1a-9d01-000000000001",
+      "name": "Webhook DJMix",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5d3c2b1a-7e4d-4e5f-8a9b-0c1d2e3f4a5b"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Laisse passer uniquement les liens de partage Freebox (https://xxx.freeboxos.fr:port/share/...)\nconst q = $input.first().json.query || {};\nconst raw = String(q.url || '');\nlet u;\ntry { u = new URL(raw); } catch (e) { throw new Error('Lien invalide'); }\nif (u.protocol !== 'https:' || !u.hostname.endsWith('.freeboxos.fr') || !u.pathname.startsWith('/share/')) {\n  throw new Error('Lien refusé');\n}\nreturn [{ json: { url: u.href } }];"
+      },
+      "id": "a1f0c1de-0002-4c1a-9d01-000000000002",
+      "name": "Verifier le lien",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "a1f0c1de-0003-4c1a-9d01-000000000003",
+      "name": "Lire la Freebox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a1f0c1de-0004-4c1a-9d01-000000000004",
+      "name": "Renvoyer a DJMix",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook DJMix": {
+      "main": [
+        [
+          {
+            "node": "Verifier le lien",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifier le lien": {
+      "main": [
+        [
+          {
+            "node": "Lire la Freebox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la Freebox": {
+      "main": [
+        [
+          {
+            "node": "Renvoyer a DJMix",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "id": "djmixRelais00001",
+  "active": false
+}
