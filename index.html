@@ -16,142 +16,108 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0820;--panel:#151034;--line:#2a2260;--ink:#efeaff;--dim:#a49cd6;--a:#ff2e88;--b:#19e3ff;--hot:#ffe600}
+:root{color-scheme:dark;--bg:#0d0e14;--panel:#1a1c26;--line:#2c2f3d;--ink:#eef0f8;--dim:#8f94ab;--a:#ff2e88;--b:#19e3ff;--hot:#ffe600}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#2a0f5c,transparent),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2,h3,.big{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;max-width:1240px;margin:auto}
-h1{font-size:34px;line-height:1.05;letter-spacing:.5px}
-h1 span{color:var(--a)}h1 b{color:var(--b)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;max-width:900px;margin:auto}
+h1{font-size:26px;line-height:1}h1 span{color:var(--a)}h1 b{color:var(--b)}
 header .sp{flex:1}
-button,.btn{font:600 15px Inter,sans-serif;color:var(--ink);background:#221a4d;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button,.btn{font:600 14px Inter,sans-serif;color:var(--ink);background:#262938;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
 button.on{background:var(--hot);color:#000;border-color:var(--hot)}
-button:active{transform:scale(.97)}
+button:active{transform:scale(.96)}
 .btn{display:inline-flex;align-items:center}
-main{max-width:1240px;margin:auto;padding:0 16px 40px;display:grid;gap:14px}
-.decks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.ver{color:var(--dim);font-size:13px;align-self:flex-end;padding-bottom:4px}
-.ver button{min-height:0;padding:2px 8px;font-size:13px;color:var(--dim);background:none;border:0;text-decoration:underline}
-#news ul{margin:6px 0 0;padding-left:20px;color:var(--dim)}
-
-.deck,.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-.deck{--c:var(--a)}.deck[data-d=B]{--c:var(--b)}
-.deck.live{box-shadow:0 0 0 2px var(--c),0 0 40px -10px var(--c)}
-.top{display:flex;align-items:center;gap:10px}
-.letter{font:700 30px "Chakra Petch";color:var(--c);width:30px}
-.ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-.bpm{font:700 22px "Chakra Petch";color:var(--c);text-align:right;white-space:nowrap}
-.bpm small{font-size:12px;color:var(--dim);display:block;font-family:Inter}
-canvas.wave{display:block;width:100%;height:72px;margin:10px 0 4px;border-radius:8px;background:#0c0828;cursor:pointer;touch-action:none}
-.times{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.row button{flex:1 1 auto}
-.play{background:var(--c);color:#000;border-color:var(--c);font-size:17px;min-width:90px}
-.ctrls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
-.k{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--dim)}
-.k input[type=range]{writing-mode:vertical-lr;direction:rtl;height:110px;width:44px;accent-color:var(--c)}
-.k output{font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px}
-.k button{min-height:30px;padding:0 6px;font-size:12px;border-radius:7px}
-.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.pads button{min-height:46px;font-size:14px}
-.pads button.on{background:var(--c);border-color:var(--c)}
-.mixer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
-.mixer .lab{font:700 22px "Chakra Petch"}
-#xf{width:100%;height:44px;accent-color:var(--hot)}
-.fx{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
-.fx button{min-height:54px;font-size:15px}
-.auto{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.auto h2{font-size:22px;margin-right:auto}
-select{font:16px Inter;color:var(--ink);background:#221a4d;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
-#autoBtn{font-size:17px;min-width:170px}
+main{max-width:900px;margin:auto;padding:0 8px 40px;display:grid;gap:10px}
+.console{background:linear-gradient(#20222e,#14151d);border:1px solid var(--line);border-radius:22px;padding:10px 8px 12px;box-shadow:inset 0 1px 0 #ffffff14}
+#viz{display:block;width:100%;height:64px;border-radius:12px;background:#08090e}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:6px;margin-top:8px}
+.deck{--c:var(--a);display:grid;gap:6px;align-content:start}.deck[data-d=B]{--c:var(--b)}
+.knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;text-align:center;font-size:10px;color:var(--dim)}
+.knob{width:34px;height:34px;margin:0 auto 2px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4e62,#14151c 70%);border:2px solid #000;position:relative;touch-action:none;cursor:ns-resize;box-shadow:0 2px 4px #000}
+.knob::after{content:"";position:absolute;left:50%;top:3px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:var(--c);transform-origin:50% 14px;transform:rotate(var(--r,0deg))}
+.knobs input{display:none}
+.platw{position:relative;display:flex;gap:4px;align-items:stretch}
+.deck[data-d=B] .platw{flex-direction:row-reverse}
+canvas.plat{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;flex:1}
+.fad{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--dim);width:30px}
+.fad input{writing-mode:vertical-lr;direction:rtl;flex:1;width:30px;accent-color:var(--c);min-height:90px}
+.fad output{font-size:10px}
+.info{display:flex;align-items:baseline;gap:6px}
+.ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
+.bpm{font:700 16px "Chakra Petch";color:var(--c)}
+.bpm small{font:10px Inter;color:var(--dim)}
+canvas.wave{display:block;width:100%;height:34px;border-radius:6px;background:#08090e;cursor:pointer;touch-action:none}
+.times{display:flex;justify-content:space-between;color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
+.tp{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--dim)}
+.tp input{flex:1;accent-color:var(--c);height:24px}
+.row{display:flex;gap:4px}
+.row button{flex:1;min-height:36px;padding:0 4px;font-size:12px}
+.play{background:var(--c);color:#000;border-color:var(--c);font-size:16px}
+.pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.pads button{min-height:42px;padding:0 1px;font-size:11px;letter-spacing:-.2px;border:0;color:#111;font-weight:700;box-shadow:inset 0 -3px 0 #0004,0 0 10px -2px var(--pc);background:var(--pc)}
+.pads button.on{outline:3px solid #fff;filter:brightness(1.25)}
+.center{display:flex;flex-direction:column;align-items:center;gap:6px}
+#vu{width:100%;height:150px;display:block}
+#autoBtn{width:100%;min-height:54px;font:700 14px "Chakra Petch";padding:0;border-radius:12px}
 #autoBtn.on{animation:pulse 1s infinite alternate}
-@keyframes pulse{to{box-shadow:0 0 30px var(--hot)}}
+@keyframes pulse{to{box-shadow:0 0 24px var(--hot)}}
 @media(prefers-reduced-motion:reduce){#autoBtn.on{animation:none}}
-#status{color:var(--hot);font-size:15px;min-height:1.5em;width:100%}
-#viz{display:block;width:100%;height:90px;border-radius:12px;background:#0c0828}
-.lib h2{font-size:22px}
-.lib .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#airBtn{width:100%;padding:0;font-size:11px}
+#nextBtn{width:100%;min-height:54px;font:700 12px "Chakra Petch";padding:0;border-radius:12px;background:#fff;color:#000;border-color:#fff}
+.xrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}
+.xrow b{font:700 18px "Chakra Petch"}
+#xf{width:100%;height:40px;accent-color:#fff}
+.fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:8px}
+.fx button{min-height:40px;font-size:12px;padding:0 2px;border:0;color:#111;font-weight:700;background:var(--pc);box-shadow:inset 0 -3px 0 #0004}
+#status{color:var(--hot);font-size:13px;min-height:1.4em;margin-top:6px;text-align:center}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.box h2{font-size:20px}
+.lib .head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .lib .head h2{margin-right:auto}
-ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-#list li{display:flex;align-items:center;gap:8px;background:#0f0b2a;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+select{font:16px Inter;color:var(--ink);background:#262938;border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px;max-width:100%}
+#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+#list li{display:flex;align-items:center;gap:6px;background:#12131a;border:1px solid var(--line);border-radius:10px;padding:5px 7px}
 #list li.cur{border-color:var(--hot)}
-#list li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#list li .t{color:var(--dim);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#list li button{min-height:38px;padding:0 10px;font-size:13px}
+#list li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#list li .t{color:var(--dim);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#list li button{min-height:36px;padding:0 9px;font-size:12px}
 #list li .la{color:var(--a)}#list li .lb{color:var(--b)}
 .empty{color:var(--dim);margin:10px 0 0}
 details{margin-top:10px;color:var(--dim)}
-details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
-details ol{list-style:decimal;padding-left:22px;display:block}
-details li{display:list-item;background:none;border:0;padding:3px 0}
+details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:40px;display:flex;align-items:center}
+details ol{padding-left:22px}
+.set label{display:block;margin-top:8px;color:var(--dim);font-size:14px}
+.set input[type=url]{width:100%;font:16px Inter;color:var(--ink);background:#12131a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;margin-top:4px}
+.set .row{max-width:520px;margin-top:8px}
+.set .row button{min-height:44px;font-size:14px}
+.set p{margin:6px 0}
+.msg{color:var(--hot);min-height:1.4em}
+.help dt{font-weight:700;color:var(--hot);margin-top:10px}.help dd{margin:2px 0 0;color:var(--ink);font-size:15px}.help dl{margin:6px 0 0}
+.small{color:var(--dim);font-size:14px}
 input[type=file]{display:none}
-@media(max-width:700px){
- main{padding:0 6px 30px;gap:8px}header{padding:10px 8px}h1{font-size:28px}
- .decks{gap:6px}.deck{padding:8px;border-radius:12px}
- .letter{font-size:22px;width:18px}.ttl{font-size:13px}.bpm{font-size:16px}.bpm small{font-size:10px}
- .top{flex-wrap:wrap;gap:4px}.ttl{order:3;flex-basis:100%}
- canvas.wave{height:54px;margin:6px 0 2px}.times{font-size:11px}.times .rate{display:none}
- .row{gap:4px;margin-top:6px}.row button{min-height:40px;padding:0 4px;font-size:13px;flex:1 1 40%}.play{min-width:0;flex-basis:100%!important}
- .ctrls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
- .k{font-size:11px}.k input[type=range]{height:80px;width:36px}.k output{font-size:11px}.k button{font-size:10px;min-height:26px}
- .pads{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}.pads button{min-height:40px;font-size:12px;padding:0 4px}
- .fx button{min-height:46px;font-size:14px}.fx{grid-template-columns:repeat(3,minmax(0,1fr))}
- .btn{font-size:14px;padding:0 10px}
-}</style>
+@media(min-width:700px){.grid{grid-template-columns:minmax(0,1fr) 90px minmax(0,1fr);gap:14px}.knob{width:44px;height:44px}.knob::after{height:14px;transform-origin:50% 19px}.pads button{min-height:50px;font-size:14px}.ttl{font-size:14px}}
+</style>
 </head>
 <body>
 <header>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="sp"></div>
-  <button id="setBtn" aria-expanded="false">⚙️ Réglages</button>
-  <label class="btn" for="dir" style="background:var(--hot);color:#000;border-color:var(--hot)">📁 Importer un dossier</label>
-  <label class="btn" for="files">+ Fichiers</label>
-  <input type="file" id="dir" webkitdirectory multiple>
-  <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
+  <button id="helpBtn" aria-expanded="false" style="width:40px;padding:0;border-radius:50%;font:700 18px Georgia,serif">i</button>
+  <button id="listBtn">♫ Titres</button>
+  <button id="setBtn" aria-expanded="false">⚙️</button>
 </header>
 <main>
-  <section class="box" id="settings" hidden>
-    <h2 style="font-size:22px">Réglages</h2>
-    <p style="margin:6px 0">Version installée : <b id="ver"></b></p>
-    <div class="row" style="max-width:520px"><button id="upd">Rechercher une nouvelle version</button></div>
-    <p id="updMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
-    <p style="color:var(--dim);font-size:14px;margin:0">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
-    <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
-    <p style="color:var(--dim);font-size:14px;margin:4px 0 8px">Colle le lien de partage de ton dossier (Freebox OS ou Freebox Files > Partager). DJMix y va tout seul à chaque ouverture et importe les nouveaux MP3. Le lien reste uniquement sur ton iPhone.</p>
-    <input id="shareUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://….freeboxos.fr:…/share/…/" style="width:100%;font:16px Inter;color:var(--ink);background:#0f0b2a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px">
-    <div class="row" style="max-width:520px"><button id="shareGo">Importer depuis la Freebox</button><button id="shareDel">Oublier le lien</button></div>
-    <label style="display:block;margin-top:8px;color:var(--dim);font-size:14px">Adresse du relais (serveur)
-      <input id="relayUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/webhook/djmix-relay" style="width:100%;font:16px Inter;color:var(--ink);background:#0f0b2a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;margin-top:4px">
-    </label>
-    <p id="cacheInfo" style="color:var(--dim);font-size:14px;margin:8px 0 0"></p>
-    <div class="row" style="max-width:520px"><button id="cacheClear">Libérer la place</button></div>
-    <p id="shareMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
-    <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
-    <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
-  </section>
-
-  <div class="decks" id="decks"></div>
-
-  <section class="box">
-    <div class="mixer">
-      <span class="lab" style="color:var(--a)">A</span>
-      <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
-      <span class="lab" style="color:var(--b)">B</span>
-    </div>
-    <div class="fx">
-      <button data-fx="horn">📯 Corne</button>
-      <button data-fx="siren">🚨 Sirène</button>
-      <button data-fx="riser">⬆ Montée</button>
-      <button data-fx="laser">⚡ Laser</button>
-      <button data-fx="drop">💥 Drop</button>
-      <button data-fx="center">⇆ Centre</button>
-    </div>
-    <canvas id="viz" style="margin-top:12px"></canvas>
-  </section>
-
-  <section class="box auto">
-    <h2>Mode auto</h2>
+  <section class="box set" id="settings" hidden>
+    <h2>Réglages</h2>
+    <p>Version installée : <b id="ver"></b></p>
+    <div class="row"><button id="upd">Rechercher une nouvelle version</button></div>
+    <p id="updMsg" class="msg"></p>
+    <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
+    <h3 style="margin-top:14px">Son et AirPlay</h3>
+    <label><input type="checkbox" id="airMode" checked> Passer le son par le lecteur de l'iPhone (pour AirPlay et l'écran verrouillé)</label>
+    <p class="small">Si le son ne sort pas sur ton enceinte, touche le bouton AirPlay au centre de la console et choisis-la. Si le son coupe, décoche cette case.</p>
+    <h3 style="margin-top:14px">Mode auto</h3>
     <label>Transitions
       <select id="tStyle">
         <option value="mix">Toutes, au hasard</option>
@@ -170,74 +136,120 @@ input[type=file]{display:none}
         <option value="64">Longue (64 temps)</option>
       </select>
     </label>
-    <label><input type="checkbox" id="shuffle"> Aléatoire</label>
-    <button id="autoBtn">▶ Lancer le mix auto</button>
+    <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
+    <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
+    <p class="small">Colle le lien de partage de ton dossier. DJMix y va tout seul à chaque ouverture et ajoute les nouveaux titres. Le lien reste uniquement sur ton iPhone.</p>
+    <label>Lien de partage<input id="shareUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://….freeboxos.fr:…/share/…/"></label>
+    <label>Adresse du relais (serveur)<input id="relayUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/webhook/djmix-relay"></label>
+    <div class="row"><button id="shareGo">Importer depuis la Freebox</button><button id="shareDel">Oublier le lien</button></div>
+    <p id="cacheInfo" class="small"></p>
+    <div class="row"><button id="cacheClear">Libérer la place</button></div>
+    <p id="shareMsg" class="msg"></p>
+    <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
+    <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
+  </section>
+
+  <section class="box help" id="help" hidden>
+    <h2>Mode d'emploi</h2>
+    <dl>
+      <dt>Platine (le disque)</dt><dd>Touche-la pour lancer ou arrêter le titre. Fais-la tourner du doigt : en lecture, ça accélère ou freine un instant pour caler les deux titres ; à l'arrêt, ça avance ou recule dans le morceau.</dd>
+      <dt>Barre sous le titre</dt><dd>Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
+      <dt>AUTO</dt><dd>DJMix enchaîne toute la playlist (ou le dossier choisi) tout seul, en calant les tempos et en changeant d'effet de transition à chaque titre.</dd>
+      <dt>SUIVANT ⏭</dt><dd>Passe tout de suite au titre suivant avec une transition DJ, sans attendre la fin.</dd>
+      <dt>Crossfader (barre A–B)</dt><dd>Glisse vers A ou B pour choisir quelle platine on entend. Au milieu, les deux jouent.</dd>
+      <dt>VOL</dt><dd>Volume de chaque platine.</dd>
+      <dt>Aigus, Médium, Basses</dt><dd>Fais glisser le bouton vers le haut ou le bas. Tout en bas, la bande est coupée. Double‑touche pour revenir au milieu.</dd>
+      <dt>Filtre</dt><dd>Vers le bas : le son devient étouffé. Vers le haut : il ne reste que les aigus. Au milieu : pas de filtre.</dd>
+      <dt>Tempo et SYNC</dt><dd>Tempo change la vitesse. SYNC met la platine à la même vitesse que l'autre et cale les temps.</dd>
+      <dt>⏮</dt><dd>Revient au début du morceau.</dd>
+      <dt>Pads de couleur</dt><dd>Écho : répète le son en rythme. Boucle : rejoue 4 temps en boucle (retouche pour sortir). Roll : bégaiement rapide. Flanger : son qui ondule. Arrêt : la platine freine comme un vinyle. Backspin : le disque repart en arrière.</dd>
+      <dt>Corne, Sirène, Laser, Montée, Drop</dt><dd>Bruitages de club joués par‑dessus le mix.</dd>
+      <dt>VU‑mètres (au centre)</dt><dd>Le niveau sonore de chaque platine.</dd>
+      <dt>AirPlay</dt><dd>Envoie le son sur ton enceinte (Devialet). Le réglage est dans ⚙️ Son et AirPlay.</dd>
+      <dt>♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. → A ou → B charge un titre sur une platine. 📱 = déjà sur le téléphone.</dd>
+      <dt>⚙️</dt><dd>Version et mises à jour, lien Freebox, place prise sur le téléphone, réglages du mode auto.</dd>
+    </dl>
+  </section>
+
+  <section class="console">
+    <canvas id="viz"></canvas>
+    <div class="grid">
+      <div id="slotA"></div>
+      <div class="center">
+        <canvas id="vu"></canvas>
+        <button id="autoBtn">AUTO</button>
+        <button id="nextBtn">SUIVANT ⏭</button>
+        <button id="airBtn" hidden>AirPlay</button>
+      </div>
+      <div id="slotB"></div>
+    </div>
+    <div class="xrow">
+      <b style="color:var(--a)">A</b>
+      <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
+      <b style="color:var(--b)">B</b>
+    </div>
+    <div class="fx">
+      <button data-fx="horn" style="--pc:#ff9f1c">Corne</button>
+      <button data-fx="siren" style="--pc:#ff4d4d">Sirène</button>
+      <button data-fx="laser" style="--pc:#4dd2ff">Laser</button>
+      <button data-fx="riser" style="--pc:#b388ff">Montée</button>
+      <button data-fx="drop" style="--pc:#7CFC00">Drop</button>
+    </div>
     <div id="status"></div>
   </section>
 
-  <section class="box lib">
+  <section class="box lib" id="lib">
     <div class="head">
-      <h2>Ma playlist</h2>
+      <h2>Titres</h2>
       <select id="folderSel" aria-label="Dossier"><option value="">Tous les dossiers</option></select>
+      <label class="btn" for="dir">📁 Dossier</label>
+      <label class="btn" for="files">+ Fichiers</label>
       <button id="clear">Vider</button>
+      <input type="file" id="dir" webkitdirectory multiple>
+      <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
     </div>
     <ol id="list"></ol>
-    <p class="empty" id="empty">Aucun morceau. Touche « 📁 Importer un dossier » et choisis ton dossier de MP3 (sur la Freebox, voir ci-dessous). L'appli garde ensuite les morceaux en mémoire.</p>
-    <details>
-      <summary>Prendre mes MP3 sur la Freebox (iPhone)</summary>
-      <ol>
-        <li>Une seule fois : ouvre l'app <b>Fichiers</b>, touche les <b>…</b> en haut à droite, puis <b>Se connecter au serveur</b>.</li>
-        <li>Tape <b>smb://mafreebox.freebox.fr</b> et touche <b>Se connecter</b>. Choisis <b>Invité</b> (ou ton identifiant si tu en as mis un dans Freebox OS).</li>
-        <li>La Freebox apparaît dans Fichiers, rubrique <b>Partagés</b>. Tu y retrouves le disque et ton dossier de MP3.</li>
-        <li>Ici, touche <b>📁 Importer un dossier</b>, va sur la Freebox et touche ton dossier (sans l'ouvrir), puis <b>Ouvrir</b>. Tous les MP3 du dossier arrivent d'un coup.</li>
-        <li>DJMix garde les morceaux dans sa mémoire : la prochaine fois, ils sont déjà là. Pour ajouter les nouveaux, réimporte le dossier : les doublons sont ignorés.</li>
-      </ol>
-      <p>Si la Freebox apparaît en gris (app Freebox Files), c'est normal : elle ne permet pas de choisir un dossier. Utilise alors <b>+ Fichiers</b>, ouvre le dossier, touche <b>Sélectionner</b> puis <b>Tout sélectionner</b>. Ou connecte la Freebox en réseau (étapes 1 et 2) : là, le dossier peut être choisi. Le bouton dossier demande iOS 18.4 ou plus récent. Il faut être chez toi sur le Wi‑Fi de la Freebox. Garde l'écran allumé pendant le mix : l'iPhone coupe le son des pages web quand il se verrouille.</p>
-    </details>
+    <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans ⚙️ Réglages, ou touche « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
   </section>
 </main>
 
 <template id="deckT">
   <div class="deck">
-    <div class="top">
-      <span class="letter"></span>
-      <span class="ttl">Platine vide</span>
-      <span class="bpm"><span class="bv">--</span><small>BPM</small></span>
+    <div class="knobs">
+      <div><div class="knob"></div>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></div>
+      <div><div class="knob"></div>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></div>
+      <div><div class="knob"></div>Bass<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"></div>
+      <div><div class="knob"></div>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output hidden></output></div>
     </div>
+    <div class="platw">
+      <canvas class="plat"></canvas>
+      <div class="fad">VOL<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></div>
+    </div>
+    <div class="info"><span class="ttl">Platine vide</span><span class="bpm"><span class="bv">--</span> <small>BPM</small></span></div>
     <canvas class="wave"></canvas>
-    <div class="times"><span class="pos">0:00</span><span class="rate">±0.0 %</span><span class="rem">-0:00</span></div>
+    <div class="times"><span class="pos">0:00</span><span class="rate">+0.0 %</span><span class="rem">-0:00</span></div>
+    <div class="tp">Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></div>
     <div class="row">
       <button class="play">▶</button>
-      <button class="cue">⏮ Début</button>
+      <button class="cue">⏮</button>
       <button class="sync">SYNC</button>
-      <button class="nudge" data-n="-1">◀◀</button>
-      <button class="nudge" data-n="1">▶▶</button>
-    </div>
-    <div class="ctrls">
-      <div class="k">Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></div>
-      <div class="k">Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></div>
-      <div class="k">Volume<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></div>
-      <div class="k">Aigus<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="high">KILL</button></div>
-      <div class="k">Médiums<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="mid">KILL</button></div>
-      <div class="k">Basses<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="low">KILL</button></div>
     </div>
     <div class="pads">
-      <button data-p="loop1">Boucle 1</button>
-      <button data-p="loop4">Boucle 4</button>
-      <button data-p="roll">Roll ¼</button>
-      <button data-p="echo">Écho</button>
-      <button data-p="flanger">Flanger</button>
-      <button data-p="brake">Arrêt</button>
-      <button data-p="spin">Backspin</button>
-      <button data-p="gate">Gate</button>
+      <button data-p="echo" style="--pc:#2f8cff">Écho</button>
+      <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
+      <button data-p="roll" style="--pc:#ff8c42">Roll</button>
+      <button data-p="flanger" style="--pc:#c86bfa">Flanger</button>
+      <button data-p="brake" style="--pc:#ff4d6d">Arrêt</button>
+      <button data-p="spin" style="--pc:#3ddc84">Backspin</button>
     </div>
   </div>
 </template>
 
 <script>
 {
-const VERSION = '1.5.0';
+const VERSION = '2.0.0';
 const CHANGES = [
+  ['2.0.0', ['Nouvelle console : deux platines qui tournent, boutons rotatifs, VU-mètres, gros pads d\'effets colorés', 'Touche une platine pour lancer ou arrêter, fais-la tourner du doigt pour caler ou chercher', 'Bouton SUIVANT : enchaîne tout de suite sur le titre suivant avec une transition DJ calée sur le tempo', 'Son envoyé par le lecteur de l\'iPhone pour AirPlay (enceinte Devialet), bouton AirPlay au centre', 'Bouton i : le mode d\'emploi de chaque fonction', 'La barre sous le titre se fait glisser pour avancer ou reculer', 'Les enchaînements ignorent les blancs et les fondus de fin de morceau', 'Réglages du mode auto rangés dans ⚙️', 'Correction des titres en double ou coupés (C&, d&) dans la liste Freebox']],
   ['1.5.0', ['Freebox : seule la liste des titres est gardée, chaque MP3 se télécharge juste avant de jouer', 'Seulement 4 morceaux gardés sur le téléphone (📱 dans la liste), bouton Libérer la place', 'Le morceau suivant et celui d\'après sont préchargés pendant que le titre en cours joue, pour rester fluide même en 3G']],
   ['1.4.0', ['Lien Freebox : DJMix parcourt aussi les sous-dossiers', 'Chaque dossier devient une playlist : choisis-le au-dessus de la liste, le mode auto ne joue que ce dossier']],
   ['1.3.0', ['Lien Freebox : passage automatique par le relais DJMix installé sur ton serveur']],
@@ -251,9 +263,26 @@ const fmt = s => { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + Str
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const status = t => { $('#status').textContent = t; };
 
-let ctx = null, master, comp, analyser;
+let ctx = null, master, comp, analyser, streamDest = null, routed = null;
+// sortie : directe, ou via un élément audio (AirPlay, écran verrouillé)
+const player = document.createElement('audio');
+player.setAttribute('x-webkit-airplay', 'allow'); player.setAttribute('playsinline', ''); player.autoplay = true;
+document.body.append(player);
+const airOn = () => { try { return localStorage.getItem('djmix-air') !== '0'; } catch (e) { return true; } };
+function route() {
+  if (!ctx) return;
+  const want = airOn() && streamDest ? 'stream' : 'direct';
+  if (want === routed) { if (want === 'stream' && player.paused) player.play().catch(() => {}); return; }
+  try { analyser.disconnect(); } catch (e) {}
+  if (want === 'stream') {
+    if (player.srcObject !== streamDest.stream) player.srcObject = streamDest.stream;
+    analyser.connect(streamDest);
+    player.play().catch(() => { try { analyser.disconnect(); } catch (e) {} analyser.connect(ctx.destination); routed = 'direct'; });
+  } else { player.pause(); analyser.connect(ctx.destination); }
+  routed = want;
+}
 function audio() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume(); return ctx; }
+  if (ctx) { if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -261,7 +290,9 @@ function audio() {
   comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -6; comp.knee.value = 4; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.15;
   analyser = ctx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.75;
-  master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+  master.connect(comp); comp.connect(analyser);
+  try { streamDest = ctx.createMediaStreamDestination(); } catch (e) { streamDest = null; }
+  route();
   decks.forEach(d => d.build()); applyXf();
   drawViz();
   return ctx;
@@ -276,13 +307,23 @@ function analyse(buf) {
   const th = 0.02; let s0 = 0, s1 = n - 1;
   while (s0 < n && Math.abs(L[s0]) < th && Math.abs(R[s0]) < th) s0++;
   while (s1 > s0 && Math.abs(L[s1]) < th && Math.abs(R[s1]) < th) s1--;
-  const start = s0 / sr, end = (s1 + 1) / sr;
+  let start = s0 / sr, end = (s1 + 1) / sr;
+  // fins et débuts très calmes (fondus, blancs) : on les ignore pour les enchaînements
+  { const win = Math.floor(sr * 0.25), nw = Math.floor(n / win), rms = new Float32Array(nw);
+    for (let w = 0; w < nw; w++) { let e = 0; for (let i = w * win, j = i + win; i < j; i += 4) { const x = L[i] + R[i]; e += x * x; } rms[w] = Math.sqrt(e / (win / 4)); }
+    const sorted = Array.from(rms).sort((a, b) => a - b), loud = sorted[Math.floor(nw * 0.9)] || 0;
+    if (loud > 0) {
+      let we = nw - 1; while (we > 0 && rms[we] < loud * 0.12) we--;
+      let ws = 0; while (ws < nw - 1 && rms[ws] < loud * 0.05) ws++;
+      end = Math.min(end, (we + 1) * win / sr); start = Math.max(start, ws * win / sr);
+      if (end - start < 20) { start = s0 / sr; end = (s1 + 1) / sr; }
+    } }
   // enveloppe des basses (passe-bas simple) par trames de 512
   const hop = 512, fr = sr / hop;
   const a0 = Math.max(start, Math.min(end - 60, start + (end - start) / 2 - 45));
   const from = Math.floor(Math.max(start, a0) * sr), to = Math.min(s1, from + Math.floor(90 * sr));
   const frames = Math.floor((to - from) / hop);
-  if (frames < fr * 8) return { bpm: 0, start, end, beat: start };
+  if (frames < fr * 8) return { bpm: 0, start, end, beat: start, av: 2 };
   const env = new Float32Array(frames);
   let lp = 0; const k = 1 - Math.exp(-2 * Math.PI * 150 / sr);
   for (let f = 0; f < frames; f++) {
@@ -320,7 +361,7 @@ function analyse(buf) {
   }
   const T = 60 / bpm; let beat = from / sr + bp / fr;
   beat -= Math.floor((beat - start) / T) * T; // premier temps après le début
-  return { bpm, start, end, beat };
+  return { bpm, start, end, beat, av: 2 };
 }
 function peaks(buf, bins = 800) {
   const d = buf.getChannelData(0), step = Math.floor(d.length / bins), out = new Float32Array(bins);
@@ -332,7 +373,7 @@ function peaks(buf, bins = 800) {
 class Deck {
   constructor(id) {
     this.id = id; this.el = $('#deckT').content.firstElementChild.cloneNode(true);
-    this.el.dataset.d = id; $('.letter', this.el).textContent = id; $('#decks').append(this.el);
+    this.el.dataset.d = id; $('#slot' + id).append(this.el);
     this.track = null; this.buf = null; this.src = null; this.playing = false;
     this.offset = 0; this.t0 = 0; this.rate = 1; this.tempo = 0; this.loop = null;
     this.eqv = { low: 0, mid: 0, high: 0 }; this.kills = {}; this.fv = 0; this.vol = 1;
@@ -387,7 +428,7 @@ class Deck {
       const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
       if (this.track !== track) return false;
       this.buf = buf;
-      if (!track.bpm) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
+      if (!track.bpm || track.av !== 2) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
       track.dur = buf.duration;
       this.peaks = peaks(buf);
       this.offset = 0; this.setTempo(0);
@@ -412,6 +453,7 @@ class Deck {
     s.connect(this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01));
     s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.offset = this.dur; this.ui(); } };
     this.src = s; this.t0 = t; this.playing = true; this.ui();
+    try { if ('mediaSession' in navigator && this.track) navigator.mediaSession.metadata = new MediaMetadata({ title: this.track.name, artist: 'DJMix', album: this.track.folder || '', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
   }
   kill() { if (this.src) { const s = this.src; this.src = null; s.onended = null; try { s.stop(); } catch (e) {} } }
   stop() { if (this.playing) this.offset = this.pos(); this.kill(); this.playing = false; this.ui(); }
@@ -547,7 +589,11 @@ class Deck {
       if (p === 'roll') this.roll(on); else if (p === 'echo') this.echo(on); else if (p === 'flanger') this.flanger(on); else if (p === 'gate') this.gateFx(on);
     });
     const seekAt = ev => { if (!this.buf) return; const r = this.wave.getBoundingClientRect(); this.loop = null; this.seek((ev.clientX - r.left) / r.width * this.dur); };
-    this.wave.addEventListener('pointerdown', seekAt);
+    let seeking = false;
+    this.wave.addEventListener('pointerdown', ev => { ev.preventDefault(); seeking = true; try { this.wave.setPointerCapture(ev.pointerId); } catch (e) {} seekAt(ev); });
+    this.wave.addEventListener('pointermove', ev => { if (seeking && (!this._st || Date.now() - this._st > 120)) { this._st = Date.now(); seekAt(ev); } });
+    const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
+    this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
   ui() { $('.play', this.el).textContent = this.playing ? '❚❚' : '▶'; }
   draw() {
@@ -707,9 +753,10 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
   all() { return this.tx('readonly', s => s.getAll()); },
-  clear() { return this.tx('readwrite', s => s.clear()); }
+  clear() { return this.tx('readwrite', s => s.clear()); },
+  del(key) { return this.tx('readwrite', s => s.delete(key)); }
 };
 (async () => {
   const saved = await db.all();
@@ -741,14 +788,14 @@ const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
-  auto = true; $('#autoBtn').classList.add('on'); $('#autoBtn').textContent = '■ Arrêter le mix auto';
+  auto = true; $('#autoBtn').classList.add('on'); $('#autoBtn').textContent = 'AUTO ●';
   let L = liveDeck();
   if (!L.buf) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
   if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
   status('Mix auto en route : ' + L.track.name);
   prepNext();
 }
-function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = '▶ Lancer le mix auto'; }
+function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $('#autoBtn').textContent = 'AUTO'; }
 $('#autoBtn').onclick = () => auto ? (stopAuto(), status('Mix auto en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
   const L = liveDeck(), N = other(L);
@@ -836,7 +883,7 @@ function drawViz() {
     const n = 64, bw = w / n;
     for (let i = 0; i < n; i++) {
       const v = data[Math.floor(i * data.length / n * 0.8)] / 255, bh = v * h;
-      g.fillStyle = `hsl(${320 - i * 2.2},100%,${45 + v * 20}%)`;
+      g.fillStyle = `hsl(${i * 300 / n},100%,${45 + v * 20}%)`;
       g.fillRect(i * bw + 1, h - bh, bw - 2, bh);
     }
     requestAnimationFrame(loop);
@@ -849,16 +896,123 @@ let wl = null;
 document.addEventListener('click', async () => { try { if (!wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (e) {} });
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'q') decks[0].toggle(); if (e.key === 'p') decks[1].toggle(); });
 renderList(); liveMark();
+/* ---------- console : boutons rotatifs, platines, VU-mètres ---------- */
+const knobs = [];
+$$('.knob').forEach(k => {
+  const inp = k.parentElement.querySelector('input'), min = +inp.min, max = +inp.max;
+  knobs.push([k, inp]);
+  let y0 = 0, v0 = 0, lastTap = 0;
+  k.addEventListener('pointerdown', e => {
+    e.preventDefault(); audio(); k.setPointerCapture(e.pointerId); y0 = e.clientY; v0 = +inp.value;
+    const now = Date.now(); if (now - lastTap < 300) { inp.value = 0; inp.dispatchEvent(new Event('input')); } lastTap = now;
+  });
+  k.addEventListener('pointermove', e => { if (!k.hasPointerCapture(e.pointerId)) return; inp.value = clamp(v0 + (y0 - e.clientY) / 140 * (max - min), min, max); inp.dispatchEvent(new Event('input')); });
+});
+function drawKnobs() { for (const [k, inp] of knobs) { const r = ((+inp.value - inp.min) / (inp.max - inp.min) - 0.5) * 270; k.style.setProperty('--r', r.toFixed(1) + 'deg'); } }
+const plats = decks.map(d => {
+  const c = $('.plat', d.el); let drag = null;
+  const ang = e => { const r = c.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); audio(); c.setPointerCapture(e.pointerId); drag = { a: ang(e), moved: 0, t: Date.now(), base: 1 + d.tempo, last: Date.now() }; });
+  c.addEventListener('pointermove', e => {
+    if (!drag || !d.buf) return;
+    let da = ang(e) - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    drag.a = ang(e); drag.moved += Math.abs(da);
+    if (d.playing) { const now = Date.now(), dt = Math.max(8, now - drag.last); drag.last = now; d.setRate(clamp(drag.base * (1 + da / dt * 40), 0.3, 2)); }
+    else d.seek(d.pos() + da / (2 * Math.PI) * 1.8);
+  });
+  const up = () => { if (!drag) return; if (drag.moved < 0.15 && Date.now() - drag.t < 400) d.toggle(); else if (d.playing) d.setRate(drag.base); drag = null; };
+  c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  return c;
+});
+function drawPlat(d, c) {
+  const w = c.clientWidth, dpr = window.devicePixelRatio || 1;
+  if (!w) return;
+  if (c.width !== Math.round(w * dpr)) { c.width = c.height = Math.round(w * dpr); }
+  const g = c.getContext('2d'), R = w / 2, col = d.id === 'A' ? '#ff2e88' : '#19e3ff', live = d.el.classList.contains('live');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, w); g.translate(R, R);
+  const gr = g.createRadialGradient(0, -R * 0.3, R * 0.2, 0, 0, R);
+  gr.addColorStop(0, '#5a5e70'); gr.addColorStop(1, '#202230');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.strokeStyle = col; g.lineWidth = live ? 3 : 1.5; g.shadowColor = col; g.shadowBlur = live ? 12 : 4;
+  g.beginPath(); g.arc(0, 0, R * 0.93, 0, 7); g.stroke(); g.shadowBlur = 0;
+  // disque à 33 tours : 1,8 s par tour
+  g.rotate(d.buf ? d.pos() / 1.8 * 2 * Math.PI : 0);
+  g.fillStyle = '#0b0b0f'; g.beginPath(); g.arc(0, 0, R * 0.86, 0, 7); g.fill();
+  g.strokeStyle = '#ffffff12'; g.lineWidth = 1;
+  for (let r = R * 0.42; r < R * 0.84; r += R * 0.035) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, R * 0.7, -0.5, 0.3); g.stroke();
+  g.fillStyle = col; g.beginPath(); g.arc(0, 0, R * 0.36, 0, 7); g.fill();
+  g.fillStyle = '#0b0b0f'; g.font = '700 ' + Math.round(R * 0.26) + 'px "Chakra Petch",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(d.id, 0, -R * 0.08);
+  g.font = '600 ' + Math.max(8, Math.round(R * 0.1)) + 'px Inter,sans-serif'; g.fillText('DJMix', 0, R * 0.17);
+  g.fillStyle = '#fff'; g.fillRect(-1.5, -R * 0.86, 3, R * 0.2);
+  g.fillStyle = '#ddd'; g.beginPath(); g.arc(0, 0, R * 0.04, 0, 7); g.fill();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+}
+const vu = $('#vu'), vbuf = new Float32Array(512), lvl = [0, 0];
+function drawVu() {
+  const w = vu.clientWidth, h = vu.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w) return;
+  if (vu.width !== Math.round(w * dpr)) { vu.width = Math.round(w * dpr); vu.height = Math.round(h * dpr); }
+  const g = vu.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const n = 14, seg = h / n, bw = w / 2 - 8;
+  decks.forEach((d, i) => {
+    let v = 0;
+    if (ctx && d.meter) { d.meter.getFloatTimeDomainData(vbuf); let s = 0; for (const x of vbuf) s += x * x; v = Math.sqrt(s / vbuf.length) * (i ? Math.sin(xfv * Math.PI / 2) : Math.cos(xfv * Math.PI / 2)); }
+    lvl[i] = Math.max(clamp(v * 3.2, 0, 1), lvl[i] * 0.9);
+    const on = Math.round(lvl[i] * n);
+    for (let k = 0; k < n; k++) {
+      const hue = k > n - 3 ? 0 : k > n - 6 ? 50 : 140 - k * 4;
+      g.fillStyle = k < on ? `hsl(${hue},100%,55%)` : '#262938';
+      g.fillRect(4 + i * (w / 2), h - (k + 1) * seg + 2, bw, seg - 3);
+    }
+  });
+}
+(function frame() { decks.forEach((d, i) => drawPlat(d, plats[i])); drawKnobs(); drawVu(); requestAnimationFrame(frame); })();
+$('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
+$('#listBtn').onclick = () => $('#lib').scrollIntoView({ behavior: 'smooth' });
+$('#airMode').checked = airOn();
+$('#airMode').onchange = e => { try { localStorage.setItem('djmix-air', e.target.checked ? '1' : '0'); } catch (x) {} audio(); route(); };
+if (window.WebKitPlaybackTargetAvailabilityEvent) {
+  player.addEventListener('webkitplaybacktargetavailabilitychanged', e => { $('#airBtn').hidden = e.availability !== 'available'; });
+  $('#airBtn').onclick = () => { audio(); route(); try { player.webkitShowPlaybackTargetPicker(); } catch (e) {} };
+}
+/* bouton SUIVANT : transition tout de suite vers le titre suivant */
+async function skipNext() {
+  audio();
+  if (mixing) return;
+  const L = liveDeck(), N = other(L);
+  if (!L.track && !tracks.length) { status('Ajoute d\'abord des titres.'); return; }
+  mixing = true; $('#nextBtn').classList.add('on');
+  try {
+    const t = L.track ? nextTrack(L.track) : tracks[order[0]];
+    if (t && (N.track !== t || !N.buf || N.playing)) { N.stop(); status('Préparation de ' + t.name + '…'); if (!(await N.load(t))) return; }
+    N.reset();
+    let st = $('#tStyle').value; if (st === 'mix') st = STYLES[Math.random() * STYLES.length | 0];
+    if (!L.playing) st = 'cut';
+    const beats = Math.min(16, +$('#tLen').value);
+    await doMix(L, N, st, beats);
+  } catch (e) { console.error(e); }
+  finally { mixing = false; $('#nextBtn').classList.remove('on'); }
+}
+$('#nextBtn').onclick = skipNext;
+try {
+  navigator.mediaSession.setActionHandler('play', () => { const d = liveDeck(); if (!d.playing) d.toggle(); });
+  navigator.mediaSession.setActionHandler('pause', () => { decks.forEach(d => d.playing && d.stop()); stopAuto(); });
+  navigator.mediaSession.setActionHandler('nexttrack', skipNext);
+} catch (e) {}
 /* ---------- import depuis un lien de partage Freebox ---------- */
 const LS = 'djmix-share';
 // relais (webhook n8n) : ajoute l'autorisation CORS que la Freebox ne donne pas. Adresse gardée sur l'appareil.
 const LSR = 'djmix-relay';
 const relayUrl = () => { try { return localStorage.getItem(LSR) || ''; } catch (e) { return ''; } };
 const viaRelay = u => relayUrl() + (relayUrl().includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(u);
+let noDirect = false;
 async function getShare(u, asBlob) {
   let r;
-  try { r = await fetch(u, { cache: 'no-store' }); }
+  try { if (noDirect && relayUrl()) throw new Error('relais direct'); r = await fetch(u, { cache: 'no-store' }); }
   catch (e) {
+    noDirect = true;
     shareLog('direct: ' + e.message + ' -> relais');
     if (!relayUrl()) throw new Error('norelay');
     try { r = await fetch(viaRelay(u), { cache: 'no-store' }); }
@@ -887,7 +1041,7 @@ function audioLinks(base, text, type, dirs = []) {
     if (u.origin === root.origin && u.pathname.startsWith(root.pathname) && u.pathname.length > root.pathname.length && !/\.[a-z0-9]{2,4}$/i.test(u.pathname) && !u.search) { const d = u.origin + u.pathname.replace(/\/?$/, '/'); if (!dirs.includes(d)) dirs.push(d); continue; }
     if (AUDIO.test(name) || AUDIO.test(a.textContent.trim())) out.set(AUDIO.test(name) ? name : a.textContent.trim(), u.href);
   }
-  for (const m of text.matchAll(/["'(]([^"'()<>\s]+\.(?:mp3|m4a|aac|wav|ogg|flac))["')]/gi)) {
+  if (!out.size && !dirs.length) for (const m of text.matchAll(/["'(]([^"'()<>\s]+\.(?:mp3|m4a|aac|wav|ogg|flac))["')]/gi)) {
     try { const u = new URL(m[1], base); const n = decodeURIComponent(u.pathname.split('/').pop()); if (!out.has(n)) out.set(n, u.href); } catch (e) {}
   }
   return out;
@@ -932,6 +1086,11 @@ async function shareImport(manual) {
     if (old) { if (old.href !== href || old.folder !== folder) { old.href = href; old.folder = folder; await db.put(old); } continue; }
     const t = { key, href, folder, name: name.replace(/\.[^.]+$/, '') };
     tracks.push(t); await db.put(t); ok++;
+  }
+  // retire les titres de la Freebox qui n'y sont plus (et les doublons des versions précédentes)
+  if (links.size) {
+    const valid = new Set([...links.keys()].map(n => 'share|' + n));
+    for (let i = tracks.length - 1; i >= 0; i--) { const t = tracks[i]; if (t.key.startsWith('share|') && !valid.has(t.key) && !decks.some(d => d.track === t)) { tracks.splice(i, 1); await db.del(t.key); } }
   }
   await evictCache();
   renderList(); makeOrder(); fillDecks();
