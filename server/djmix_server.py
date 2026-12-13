@@ -474,7 +474,7 @@ def render(style, A, B, T, bars):
 
 # ---------------------------------------------------------------- session de mix
 class Session:
-    def __init__(self, share, folder, shuffle, style, beats):
+    def __init__(self, share, folder, shuffle, style, beats, first='', first_at=0.0, gain=1.0):
         self.id = uuid.uuid4().hex[:10]
         self.dir = os.path.join(ROOT, self.id)
         os.makedirs(self.dir, exist_ok=True)
@@ -486,7 +486,9 @@ class Session:
         self.error = ''
         self.played = 0.0
         self.plan = ''
-        self.gain = self.gain_now = 1.0
+        self.first, self.first_at = first, first_at
+        self.gain = self.gain_now = gain
+        self.ai_styles = {}
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
@@ -514,6 +516,22 @@ class Session:
             rest.sort(key=lambda it: it[0].lower())
         items[k:] = rest
 
+    def apply_ai(self, tracks):
+        """Suit l'ordre du Mix IA à partir du titre suivant, avec la transition choisie pour chaque titre."""
+        self.ai_styles = {t['name']: t['style'] for t in tracks if t.get('style')}
+        log('Mix IA appliqué à la session', self.id)
+        items = getattr(self, 'items', None)
+        k = getattr(self, 'pos', 0) + 2
+        if not items or k >= len(items):
+            return
+        names = [t['name'] for t in tracks]
+        fixed = {it[0] for it in items[:k]}
+        anchor = items[k - 1][0]
+        seq = names[names.index(anchor) + 1:] + names[:names.index(anchor)] if anchor in names else names
+        by = {it[0]: it for it in items[k:]}
+        rest = [by.pop(n) for n in seq if n in by and n not in fixed]
+        items[k:] = rest + sorted(by.values(), key=lambda it: it[0].lower())
+
     def run(self):
         enc = None
         try:
@@ -523,6 +541,11 @@ class Session:
                 raise RuntimeError('aucun MP3 trouvé dans ce partage')
             if self.shuffle:
                 random.shuffle(items)
+            # on reprend le titre qui jouait sur l'iPhone, là où il en était
+            names = [it[0] for it in items]
+            if self.first in names:
+                k = names.index(self.first)
+                items[:] = items[k:] + items[:k]
             log('session', self.id, len(items), 'titres')
             enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', 'pipe:0',
                                     '-c:a', 'aac', '-b:a', '192k', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '40',
@@ -582,6 +605,8 @@ class Session:
                 written += len(block)
 
         p = int(cur.info['start'] * SR)
+        if cur.name == self.first and self.first_at > 0:
+            p = max(p, min(int(self.first_at * SR), int(cur.info['end'] * SR) - 30 * SR))
         self.state = 'lecture'
         max_bars = max(4, self.beats // 4)
         try:
@@ -619,7 +644,10 @@ class Session:
                     if pl is None or self.skip:
                         quick = quick or self.skip
                         self.skip = False
-                        pl = plan(cur.info, nt.info, p / SR, quick, self.style, max_bars, last_style)
+                        chosen = self.ai_styles.get(nt.name) or self.style
+                        pl = plan(cur.info, nt.info, p / SR, quick, chosen, max_bars, last_style)
+                        if nt.name in self.ai_styles:
+                            pl['why'] = 'choix du Mix IA'
                         self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + (f" ({pl['why']})" if pl['why'] else '')
                     ap = int(pl['at'] * SR)
                     if p >= ap:
@@ -671,6 +699,188 @@ def durations(share):
     return {n: round(DUR[u], 1) for n, u, _ in items if u in DUR}
 
 
+# ---------------------------------------------------------------- Mix IA
+NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B']
+# roue de Camelot : majeur = B, mineur = A
+CAM_MAJ = {0: 8, 7: 9, 2: 10, 9: 11, 4: 12, 11: 1, 6: 2, 1: 3, 8: 4, 3: 5, 10: 6, 5: 7}
+CAM_MIN = {9: 8, 4: 9, 11: 10, 6: 11, 1: 12, 8: 1, 3: 2, 10: 3, 5: 4, 0: 5, 7: 6, 2: 7}
+PROF_MAJ = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88])
+PROF_MIN = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17])
+
+
+def detect_key(x, info):
+    """Tonalité (Krumhansl) sur 60 s du milieu du morceau -> (nom, code Camelot ex. '8A')."""
+    mono = x.mean(axis=1)
+    a = int(max(info['start'], (info['start'] + info['end']) / 2 - 30) * SR)
+    seg = mono[a:a + 60 * SR][::4]  # 11 025 Hz
+    sr = SR / 4
+    n = 8192
+    if len(seg) < n * 4:
+        return '', ''
+    win = np.hanning(n)
+    freqs = np.fft.rfftfreq(n, 1 / sr)
+    ok = (freqs > 55) & (freqs < 2000)
+    pc = (np.round(12 * np.log2(freqs[ok] / 440)) + 9) % 12
+    chroma = np.zeros(12)
+    for s in range(0, len(seg) - n, n // 2):
+        mag = np.abs(np.fft.rfft(seg[s:s + n] * win))[ok]
+        chroma += np.bincount(pc.astype(int), weights=mag, minlength=12)
+    if not chroma.any():
+        return '', ''
+    best, key = -2.0, (0, True)
+    for r in range(12):
+        for maj, prof in ((True, PROF_MAJ), (False, PROF_MIN)):
+            c = np.corrcoef(chroma, np.roll(prof, r))[0, 1]
+            if c > best:
+                best, key = c, (r, maj)
+    r, maj = key
+    return NOTES[r] + ('' if maj else 'm'), f"{(CAM_MAJ if maj else CAM_MIN)[r]}{'B' if maj else 'A'}"
+
+
+def cam_dist(a, b):
+    """0 = même tonalité, 1 = voisine (±1 ou relative), plus = moins compatible."""
+    if not a or not b:
+        return 2
+    na, la, nb, lb = int(a[:-1]), a[-1], int(b[:-1]), b[-1]
+    d = min((na - nb) % 12, (nb - na) % 12)
+    return d + (0 if la == lb else (0 if d == 0 else 1)) + (0.5 if la != lb and d == 0 else 0)
+
+
+INFO = {}  # url -> analyse (sans l'audio), gardée tant que le serveur tourne
+JOBS = {}
+AI_KEY = os.environ.get('DJMIX_GROQ_KEY', '').strip()
+AI_MODEL = os.environ.get('DJMIX_GROQ_MODEL', 'openai/gpt-oss-20b')
+
+
+def analyse_url(name, url, tmpdir):
+    if url in INFO:
+        return INFO[url]
+    path = os.path.join(tmpdir, uuid.uuid4().hex + os.path.splitext(name)[1])
+    with open(path, 'wb') as f:
+        f.write(fetch(url, 180))
+    try:
+        x = decode(path)
+    finally:
+        os.remove(path)
+    info = analyse(x)
+    info['key'], info['camelot'] = detect_key(x, info)
+    info['dur'] = len(x) / SR
+    INFO[url] = info
+    return info
+
+
+def cost(a, b):
+    bd = bpm_match(a['bpm'], b['bpm']) if a['bpm'] and b['bpm'] else 0.2
+    return min(bd, 0.3) * 10 + cam_dist(a.get('camelot'), b.get('camelot')) * 0.6
+
+
+def best_order(tr, first=None):
+    """Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte jusqu'aux 2/3 puis redescend un peu."""
+    n = len(tr)
+    if n < 3:
+        return list(range(n))
+    en = np.array([t['info']['energy'] or 0 for t in tr])
+    rank = en.argsort().argsort() / max(1, n - 1)  # 0 = plus calme, 1 = plus fort
+    target = lambda k: 0.25 + 0.75 * min(1, k / (0.7 * (n - 1))) - 0.3 * max(0, (k - 0.7 * (n - 1)) / (0.3 * (n - 1) + 1e-9))
+    start = first if first is not None else int(np.argmin(np.abs(rank - 0.25)))
+    order, left = [start], set(range(n)) - {start}
+    while left:
+        k = len(order)
+        cur = tr[order[-1]]['info']
+        nxt = min(left, key=lambda j: cost(cur, tr[j]['info']) + 2.5 * abs(rank[j] - target(k)))
+        order.append(nxt)
+        left.remove(nxt)
+    return order
+
+
+def ask_ai(tr, order):
+    """Demande à l'IA gratuite (Groq) d'affiner l'ordre et de choisir les transitions. None si indisponible."""
+    if not AI_KEY:
+        return None
+    rows = [{'i': i, 'titre': t['name'].rsplit('.', 1)[0], 'bpm': round(t['info']['bpm']), 'cle': t['info'].get('camelot'),
+             'energie': round(10 * t['info']['energy'] / max(1e-9, max(x['info']['energy'] for x in tr)), 1),
+             'intro_mesures': t['info']['intro'], 'fin_mesures': t['info']['outro']} for i, t in enumerate(tr)]
+    prompt = (
+        "Tu es un DJ de club professionnel. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
+        "tempos proches, tonalités compatibles sur la roue de Camelot (même numéro, ±1, ou A/B du même numéro), "
+        "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis une technique parmi : "
+        "fade (mix EQ long, quand le suivant a une intro), filter, echo, roll (montée en boucle + drop, quand ça monte), riser, cut, "
+        "brake ou spin (seulement si les tempos diffèrent de plus de 8 %). "
+        f"Ordre calculé de départ : {order}. "
+        "Réponds UNIQUEMENT en JSON : {\"ordre\": [tous les i, chacun une fois], \"transitions\": [une technique par enchaînement], "
+        "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + json.dumps(rows, ensure_ascii=False))
+    body = json.dumps({'model': AI_MODEL, 'messages': [{'role': 'user', 'content': prompt}],
+                       'response_format': {'type': 'json_object'}, 'temperature': 0.4}).encode()
+    req = urllib.request.Request('https://api.groq.com/openai/v1/chat/completions', data=body, method='POST',
+                                 headers={'Authorization': 'Bearer ' + AI_KEY, 'Content-Type': 'application/json',
+                                          'User-Agent': 'DJMix'})
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            out = json.loads(json.loads(r.read())['choices'][0]['message']['content'])
+        o = [int(v) for v in out.get('ordre', [])]
+        if sorted(o) != list(range(len(tr))):
+            log('IA : ordre invalide, on garde le calcul')
+            return None
+        tx = [s if s in TECH else '' for s in (out.get('transitions') or [])][:len(o) - 1]
+        return dict(order=o, trans=tx + [''] * (len(o) - 1 - len(tx)), story=str(out.get('histoire', ''))[:200])
+    except Exception as e:  # noqa
+        log('IA indisponible :', e)
+        return None
+
+
+def ai_job(key, share, folder):
+    job = JOBS[key]
+    tmp = os.path.join(ROOT, 'ia-' + uuid.uuid4().hex[:6])
+    os.makedirs(tmp, exist_ok=True)
+    try:
+        items = list_share(share, folder)
+        job['total'] = len(items)
+        tr = []
+        from concurrent.futures import ThreadPoolExecutor
+
+        def one(it):
+            try:
+                return dict(name=it[0], url=it[1], info=analyse_url(it[0], it[1], tmp))
+            except Exception as e:  # noqa
+                log('analyse impossible', it[0], e)
+                return None
+
+        with ThreadPoolExecutor(3) as ex:
+            for r in ex.map(one, items):
+                job['done'] += 1
+                if r:
+                    tr.append(r)
+        if not tr:
+            raise RuntimeError('aucun titre lisible')
+        order = best_order(tr)
+        job['state'] = 'ia'
+        ai = ask_ai(tr, order)
+        if ai:
+            order, trans, story, by = ai['order'], ai['trans'], ai['story'], 'ia'
+        else:
+            trans, by = [''] * (len(order) - 1), 'calcul'
+            story = 'Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte puis redescend.'
+        tracks = [dict(name=tr[k]['name'], bpm=round(tr[k]['info']['bpm'], 1), key=tr[k]['info'].get('key'),
+                       camelot=tr[k]['info'].get('camelot'), dur=round(tr[k]['info']['dur'], 1),
+                       style=(trans[j - 1] if j else '')) for j, k in enumerate(order)]
+        job.update(state='prêt', by=by, story=story, tracks=tracks)
+        log('Mix IA prêt', len(tracks), 'titres, par', by)
+    except Exception as e:  # noqa
+        job.update(state='erreur', error=str(e))
+        log('Mix IA erreur', e)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def ai_mix(share, folder):
+    key = share + '|' + folder
+    job = JOBS.get(key)
+    if not job or job['state'] == 'erreur' or (job['state'] == 'prêt' and time.time() - job['t'] > 600):
+        job = JOBS[key] = dict(state='analyse', done=0, total=0, t=time.time(), ai=bool(AI_KEY))
+        threading.Thread(target=ai_job, args=(key, share, folder), daemon=True).start()
+    return {k: v for k, v in job.items() if k != 't'}
+
+
 SESSION = {'s': None}
 LAST = {'t': time.time()}  # dernière visite de l'appli (arrêt auto après 15 min sans écoute)
 LOCK = threading.Lock()
@@ -685,13 +895,15 @@ def start_session(q):
         if old:
             old.stop_ev.set()
             threading.Timer(30, lambda: shutil.rmtree(old.dir, ignore_errors=True)).start()
+        def num(k, d):
+            try:
+                return float(q.get(k, d))
+            except ValueError:
+                return float(d)
+        vol = max(0.0, min(1.0, num('vol', 1)))
         s = Session(share, q.get('folder', ''), q.get('shuffle') == '1', q.get('style', 'smart'),
-                    int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32)
-        try:
-            v = max(0.0, min(1.0, float(q.get('vol', '1'))))
-            s.gain = s.gain_now = v * v
-        except ValueError:
-            pass
+                    int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32,
+                    q.get('first', ''), max(0.0, num('at', 0)), vol * vol)
         SESSION['s'] = s
         return s
 
@@ -725,7 +937,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 3})
+                return self.send(200, {'ok': True, 'version': 4, 'ia': bool(AI_KEY)})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -750,6 +962,16 @@ class H(BaseHTTPRequestHandler):
                 if s:
                     s.set_shuffle(q.get('on') == '1')
                 return self.send(200, s.status() if s else {'state': 'arrêt'})
+            if path == '/api/aimix':
+                share = q.get('share', '')
+                if not share_ok(share):
+                    raise ValueError('lien de partage refusé')
+                j = ai_mix(share, q.get('folder', ''))
+                if q.get('apply') == '1' and s and j.get('state') == 'prêt':
+                    s.apply_ai(j['tracks'])
+                if q.get('apply') == '0' and s:
+                    s.ai_styles = {}
+                return self.send(200, j)
             if path == '/api/durations':
                 share = q.get('share', '')
                 if not share_ok(share):

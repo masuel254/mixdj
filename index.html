@@ -64,6 +64,7 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:6px;background:#0
 @keyframes pulse{to{box-shadow:0 0 24px var(--hot)}}
 @media(prefers-reduced-motion:reduce){#autoBtn.on{animation:none}}
 #airBtn{width:100%;padding:0;font-size:11px}
+#aiBtn{width:100%;min-height:36px;font:700 12px "Chakra Petch";padding:0;border-radius:12px;background:linear-gradient(135deg,#5b2bff,#ff2d95);color:#fff;border-color:transparent}
 #shufBtn{width:100%;min-height:36px;font:700 12px "Chakra Petch";padding:0;border-radius:12px}
 #shufBtn.on{background:#2b2350;border-color:#7d6bff;color:#fff}
 #listInfo{margin:2px 0 8px;color:#b9b3e6;font-size:14px}
@@ -114,9 +115,13 @@ span.hl{display:inline-block}
 .center span.hl{display:block;width:100%}
 body.help .hl{outline:2px dashed var(--hot);outline-offset:2px;border-radius:10px}
 body.help .hl::after{content:attr(data-n);position:absolute;top:-9px;left:-9px;z-index:5;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#000;font:700 13px/22px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #000}
-#radioBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;border-radius:12px;background:#2b1d00;color:var(--hot);font-size:13px}
+#radioBar{margin-top:8px;padding:6px 10px;border-radius:12px;background:#2b1d00;color:var(--hot);font-size:13px}
 #radioBar[hidden]{display:none}
-#radioBar span{flex:1 1 100%}
+#radioBar summary{display:block;min-height:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none}
+#radioBar summary::-webkit-details-marker{display:none}
+#radioBar summary::after{content:' ▾';color:#fff}
+#radioBar[open] summary::after{content:' ▴'}
+#radioBar .rb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 #radioVolL{flex:1 1 100%;display:flex;align-items:center;gap:8px;color:#fff}
 #radioVolL input{flex:1}
 body.radio #radioBtn{background:var(--hot);color:#000}
@@ -129,7 +134,6 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 <header>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="sp"></div>
-  <span class="hl" data-n="9"><button id="radioBtn">📡 AirPlay</button></span>
   <button id="helpBtn" aria-expanded="false" class="round">i</button>
   <span class="hl" data-n="8"><button id="listBtn">♫</button></span>
   <button id="setBtn" aria-expanded="false" class="round">⚙️</button>
@@ -143,7 +147,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
     <h3 style="margin-top:14px">Serveur DJMix (AirPlay)</h3>
     <label>Adresse du serveur<input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/djmix/"></label>
-    <p class="small">Trouvée toute seule à partir du relais. Le mode AirPlay fait mixer ton serveur, qui envoie le résultat comme une radio : l'iPhone peut alors le diffuser sur ton enceinte.</p>
+    <p class="small">Trouvée toute seule à partir du relais. Pour écouter sur ton enceinte, choisis-la dans le Centre de contrôle de l'iPhone (AirPlay) : DJMix le voit, fait mixer ton serveur et envoie le mix comme une radio. Choisis « iPhone » pour revenir, la chanson continue.</p>
+    <div class="row"><button id="radioBtn">📡 Envoyer le mix sur l'enceinte (si le Centre de contrôle ne bascule pas)</button></div>
     <h3 style="margin-top:14px">Mode auto</h3>
     <label>Transitions
       <select id="tStyle">
@@ -191,7 +196,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>6 · Crossfader (barre A–B)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
       <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
       <dt>8 · ♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. « → A » ou « → B » met un titre sur une platine.</dd>
-      <dt>9 · AirPlay</dt><dd>Fait mixer ton serveur, qui envoie le mix comme une radio : tu peux alors l'écouter sur ton enceinte Devialet. Les transitions sont automatiques, SUIVANT et le curseur 🔊 Volume réagissent en une dizaine de secondes. « Arrêter » rend le son à l'iPhone et le mix continue sur les platines.</dd>
+      <dt>9 · Enceinte (AirPlay)</dt><dd>Choisis ton enceinte Devialet dans le Centre de contrôle de l'iPhone (AirPlay). DJMix le voit tout seul : ton serveur reprend le titre en cours et envoie le mix comme une radio. La musique continue sur l'iPhone le temps que ça démarre (une vingtaine de secondes). Pour revenir, choisis « iPhone » dans le Centre de contrôle : la chanson continue sur les platines. La petite barre 📡 se déplie pour le volume de l'enceinte (il change en une dizaine de secondes).</dd>
       <dt>10 · Mode avancé</dt><dd>Montre les réglages de DJ ci‑dessous. Tu n'en as pas besoin pour mixer.</dd>
       <dt>11 · Aigu, Méd., Bass</dt><dd>L'égaliseur : plus ou moins d'aigus (cymbales, voix aiguës), de médiums (voix, guitares) ou de basses (grosse caisse). Astuce de DJ : couper les basses du morceau qui arrive, puis les échanger au moment du passage.</dd>
       <dt>12 · Filtre</dt><dd>À gauche, le son devient sourd comme à travers un mur. À droite, il ne reste que les aigus, comme une radio. Au milieu, rien ne change. On s'en sert pour faire monter la tension avant un passage.</dd>
@@ -200,13 +205,14 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>15 · VOL</dt><dd>Le volume de la platine.</dd>
       <dt>16 · Pads</dt><dd>Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
       <dt>17 · 🔀 ALÉA</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
+      <dt>18 · 🧠 MIX IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
       <dt>⏮ Début</dt><dd>Revient au premier temps du morceau.</dd>
     </dl>
   </section>
 
   <section class="console">
     <canvas id="viz"></canvas>
-    <div id="radioBar" hidden><b>📡 Mode AirPlay</b> <span id="radioNow">…</span><button id="radioPick">Choisir l'enceinte</button><button id="radioStop">Arrêter</button><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div>
+    <details id="radioBar" class="hl" data-n="9" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
     <div class="grid">
       <div id="slotA"></div>
       <div class="center">
@@ -214,6 +220,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <span class="hl" data-n="4"><button id="autoBtn">AUTO</button></span>
         <span class="hl" data-n="5"><button id="nextBtn">SUIVANT ⏭</button></span>
         <span class="hl" data-n="17"><button id="shufBtn" aria-pressed="false">🔀 ALÉA</button></span>
+        <span class="hl" data-n="18"><button id="aiBtn" aria-pressed="false">🧠 MIX IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
@@ -280,9 +287,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.2.0', ['Plus de bouton AirPlay : choisis ton enceinte dans le Centre de contrôle de l\'iPhone, DJMix bascule tout seul sur le mix du serveur ; choisis « iPhone » pour revenir', 'Passage iPhone ↔ enceinte sans couper la chanson : le même titre continue au même endroit', 'La barre AirPlay reste repliée (touche-la pour le volume)', 'Bouton 🧠 MIX IA : le serveur écoute tous les titres du dossier (tempo, tonalité, énergie, intro, fin), calcule le meilleur ordre et une IA gratuite choisit la transition de chaque enchaînement', 'La musique démarre tout de suite pendant l\'analyse ; si l\'IA ne répond pas, l\'ordre calculé ou le mode AUTO prend le relais sans couper le son', 'Marche sur les platines et en AirPlay']],
   ['3.1.0', ['Bouton 🔀 ALÉA sur la console : les titres passent dans le désordre, sans répétition avant d\'avoir tout joué (aussi en AirPlay)', 'Durée totale du dossier choisi, au-dessus de la liste et dans le choix du dossier (ex. « Rap (29 · 1 h 42) »)', 'AirPlay : « Arrêter » rend le son à l\'iPhone et le mix continue sur les platines avec le titre qui passait', 'AirPlay : curseur 🔊 Volume qui règle le son de l\'enceinte (il change en une dizaine de secondes)']],
   ['3.0.0', ['Mode AUTO de DJ pro : analyse de chaque morceau (tempo au centième, 1er temps des mesures, intro, drop, pauses, fin, énergie) et choix de la technique selon les morceaux : mix EQ avec échange des basses, filtre, écho, loop roll + drop, montée, cut sur le temps, arrêt vinyle, backspin', 'Les transitions démarrent pile sur le 1er temps d\'une mesure, et le drop du nouveau morceau tombe à la fin du mélange', 'La ligne du bas explique la technique choisie et pourquoi ; repères de couleur sous chaque morceau (intro, pause, fin, drop)', 'Mode AirPlay : ton serveur fait le mix et l\'envoie comme une radio, que l\'iPhone peut diffuser sur ton enceinte', 'Console allégée : platines, lecture, barre, AUTO, SUIVANT, crossfader et 4 effets', 'Mode avancé (bouton 🎛) pour l\'égaliseur, le filtre, le tempo, SYNC et les pads, avec des curseurs au lieu des boutons rotatifs', 'Aide i : numéros posés sur la console et explications simples de chaque fonction', 'Petit point vert sur chaque bouton actif (AUTO, SYNC quand AUTO tourne, SUIVANT pendant la transition, lecture, effets)']],
   ['2.0.1', ['Son : retour à la sortie directe (plus fiable). Pour l\'enceinte Devialet, passer par le Bluetooth', 'Les copies en double de la Freebox (« Titre 2 », « Titre (1) ») sont ignorées, seul l\'original reste dans la liste']],
@@ -315,10 +323,18 @@ function route() {
     if (player.srcObject !== streamDest.stream) player.srcObject = streamDest.stream;
     analyser.connect(streamDest);
     player.play().catch(() => { try { analyser.disconnect(); } catch (e) {} analyser.connect(ctx.destination); routed = 'direct'; });
-  } else { if (player.srcObject) player.pause(); analyser.connect(ctx.destination); }
+  } else { if (player.srcObject) { player.pause(); player.srcObject = null; } analyser.connect(ctx.destination); }
   routed = want;
 }
+// lecteur discret qui joue du silence en boucle : l'iPhone voit DJMix comme « en lecture »,
+// donc le choix de l'enceinte dans le Centre de contrôle (AirPlay) arrive jusqu'à l'appli
+function keepAlive() {
+  if (radio.on || routed === 'stream') return;
+  if (player.getAttribute('src') !== SILENT) { player.srcObject = null; player.loop = true; player.src = SILENT; }
+  if (player.paused) player.play().catch(() => {});
+}
 function audio() {
+  keepAlive();
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
@@ -476,7 +492,8 @@ function bpmMatch(a, b) {
 }
 function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
-  const chosen = $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
+  const aiSt = aiMix.on && aiMix.styles[b.key || b.name];
+  const chosen = aiSt || $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
   const bA = Math.round(L.bpmNow), bB = Math.round(b.bpm || 0);
@@ -508,6 +525,7 @@ function plan(L, N, quick, keep) {
       if (alt) style = alt;
     }
   }
+  if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut'].includes(style)) style = 'echo';
   // longueur : en mesures
   let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1 }[style];
   if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);
@@ -536,6 +554,7 @@ function plan(L, N, quick, keep) {
   let inAt = bdb;
   if ((style === 'roll' || style === 'riser' || style === 'cut') && b.intro >= 4 && b.drop) inAt = b.drop;
   else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
+  if (aiSt && !keep) why = '🧠 choix du Mix IA' + (why ? ' · ' + why : '');
   return { style, bars, at, inAt, why, canSync, key: (a.key || a.name) + '>' + (b.key || b.name) + chosen + maxBars };
 }
 
@@ -976,12 +995,14 @@ const db = {
 $('#clear').onclick = () => { stopAuto(); db.clear(); decks.forEach(d => { d.stop(); d.track = null; d.buf = null; d.peaks = null; $('.ttl', d.el).textContent = 'Platine vide'; $('.bv', d.el).textContent = '--'; d.draw(); }); tracks.length = 0; renderList(); };
 const inFolder = t => !$('#folderSel').value || t.folder === $('#folderSel').value;
 const played = new Set();
+const aiMix = { on: false, poll: 0, styles: {}, ready: false };
 function makeOrder() {
   order = tracks.map((_, i) => i).filter(i => inFolder(tracks[i]));
   if (!order.length) order = tracks.map((_, i) => i);
   if ($('#shuffle').checked) for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
 }
 function setShuffle(on) {
+  if (on && aiMix.on) aiStop();
   $('#shuffle').checked = on; try { localStorage.setItem('djmix-shuf', on ? '1' : '0'); } catch (e) {}
   const b = $('#shufBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   makeOrder(); renderList();
@@ -989,14 +1010,53 @@ function setShuffle(on) {
   if (radio.on) radioApi('shuffle?on=' + (on ? 1 : 0)).catch(() => {});
 }
 $('#shuffle').onchange = () => setShuffle($('#shuffle').checked);
+async function aiStart() {
+  audio();
+  const share = lsGet(), base = srvBase();
+  aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
+  if ($('#shuffle').checked) setShuffle(false);
+  if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
+  if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le mode AUTO continue.'); return; }
+  const folder = $('#folderSel').value || '';
+  const ask = async apply => { const r = await fetch(base + 'api/aimix?' + new URLSearchParams({ share, folder, apply: apply ? '1' : '' }), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  clearInterval(aiMix.poll);
+  const tick = async () => {
+    if (!aiMix.on) return clearInterval(aiMix.poll);
+    let j; try { j = await ask(false); } catch (e) { clearInterval(aiMix.poll); aiStop(); status('Le serveur ne répond pas pour le Mix IA : le mode AUTO continue.'); return; }
+    if (j.state === 'analyse') status('🧠 Le Mix IA écoute tes titres : ' + j.done + ' / ' + (j.total || '…') + ' (la musique continue)');
+    else if (j.state === 'ia') status('🧠 L\'IA choisit l\'ordre et les transitions…');
+    else if (j.state === 'erreur') { clearInterval(aiMix.poll); aiStop(); status('Mix IA impossible (' + (j.error || 'erreur') + ') : le mode AUTO continue.'); }
+    else if (j.state === 'prêt') {
+      clearInterval(aiMix.poll); if (aiMix.ready) return; aiMix.ready = true;
+      const byKey = new Map(tracks.map((t, i) => [t.key, i])), idx = [];
+      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; }
+      for (const i of order) if (!idx.includes(i)) idx.push(i);
+      // on part du titre qui joue
+      const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;
+      order = c > 0 ? idx.slice(c).concat(idx.slice(0, c)) : idx;
+      if (radio.on) { try { await ask(true); } catch (e) {} }
+      else if (auto) { const L = liveDeck(), N = other(L); if (N.track && !N.playing && !mixing) { N.track = null; N.buf = null; curPlan = null; prepNext(); } }
+      renderList();
+      status('🧠 Mix IA prêt (' + (j.by === 'ia' ? 'choisi par l\'IA' : 'ordre calculé, IA indisponible') + ') : ' + (j.story || ''));
+    }
+  };
+  aiMix.poll = setInterval(tick, 3000); tick();
+}
+function aiStop() {
+  aiMix.on = false; aiMix.styles = {}; clearInterval(aiMix.poll);
+  $('#aiBtn').classList.remove('on'); $('#aiBtn').setAttribute('aria-pressed', false);
+  makeOrder();
+  if (radio.on) { const share = lsGet(); fetch(srvBase() + 'api/aimix?' + new URLSearchParams({ share, folder: $('#folderSel').value || '', apply: '0' })).catch(() => {}); }
+}
+$('#aiBtn').onclick = () => { if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au mode AUTO normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
-$('#folderSel').onchange = () => { played.clear(); makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
+$('#folderSel').onchange = () => { played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 function nextTrack(current) {
   if (!tracks.length) return null;
   const i = order.indexOf(tracks.indexOf(current));
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
-  if ($('#shuffle').checked && order.length > 1) {
+  if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
     if (current) played.add(current);
     let c = order.map(k => tracks[k]).filter(t => !played.has(t));
     if (!c.length) { played.clear(); makeOrder(); c = order.map(k => tracks[k]).filter(t => t !== current); }
@@ -1227,8 +1287,7 @@ async function radioApi(path) {
 }
 function radioShow(j) {
   if (!j || !j.now) return;
-  if (j.now !== radio.now) { radio.now = j.now; radio.since = player.currentTime || 0; radio.t0 = j.pos || 0; }
-  radio.pos = (j.pos || 0);
+  radio.now = j.now; radio.pos = j.pos || 0; radio.posAt = performance.now();
   $('.ttl', decks[0].el).textContent = j.now; $('.ttl', decks[1].el).textContent = j.next ? 'Ensuite : ' + j.next : '';
   $('.bv', decks[0].el).textContent = '♪'; $('.bv', decks[1].el).textContent = '';
   radioMsg('En cours : ' + j.now + (j.next ? '  ·  ensuite : ' + j.next : '') + (j.plan ? '  ·  🎧 ' + j.plan : ''));
@@ -1236,20 +1295,26 @@ function radioShow(j) {
 }
 function radioPlay() {
   const p = player.play();
-  if (p && p.catch) p.catch(() => { radioMsg('Touche « Écouter » pour lancer le son.'); $('#radioPick').textContent = '▶ Écouter'; $('#radioPick').dataset.play = '1'; });
+  if (p && p.catch) p.catch(() => { radioMsg('Touche l\'écran (n\'importe où) pour lancer le son sur l\'enceinte.'); document.addEventListener('pointerdown', () => player.play().catch(() => {}), { once: true }); });
 }
+function picker() {
+  try { player.webkitShowPlaybackTargetPicker(); return true; } catch (e) { radioMsg('Ouvre le Centre de contrôle de l\'iPhone, touche AirPlay et choisis ton enceinte.'); return false; }
+}
+const SILENT = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 async function radioStart() {
   const share = lsGet();
   if (!share) { status('Mets d\'abord ton lien Freebox dans ⚙️ Réglages.'); $('#settings').hidden = false; return; }
   if (!srvBase()) { status('Il manque l\'adresse du serveur dans ⚙️ Réglages.'); $('#settings').hidden = false; return; }
-  stopAuto(); decks.forEach(d => d.stop());
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-  radio.on = true; document.body.classList.add('radio'); $('#radioBtn').classList.add('act'); $('#radioBar').hidden = false;
-  // débloque le lecteur pendant le geste (exigence de l'iPhone)
-  player.srcObject = null; player.src = 'data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'; player.play().catch(() => {});
-  radioMsg('Le serveur prépare le mix…');
+  radio.on = true; radio.wireless = !!player.webkitCurrentPlaybackTargetIsWireless; radio.live = false;
+  $('#radioBtn').classList.add('act'); $('#radioBar').hidden = false; $('#radioBar').open = false;
+  if (player.paused) player.play().catch(() => {});
+  // le serveur reprend le titre qui joue ici, un peu plus loin (le temps de préparer le flux) ; la musique continue ici en attendant
+  const L = liveDeck(), cur = L.playing && L.track && L.track.key && L.track.key.startsWith('share|') ? L.track : null;
+  radioMsg('Le serveur prépare le mix, la musique continue ici en attendant…');
   try {
     const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: $('#tStyle').value, beats: $('#tLen').value, vol: $('#radioVol').value });
+    if (cur) { q.set('first', cur.key.slice(6)); q.set('at', (L.pos() + 16 * L.rate).toFixed(1)); }
     let j = await radioApi('start?' + q);
     for (let i = 0; i < 60 && radio.on && !j.ready; i++) {
       if (j.state === 'erreur') throw new Error(j.error);
@@ -1258,45 +1323,67 @@ async function radioStart() {
     if (!radio.on) return;
     if (!j.ready) throw new Error('le serveur met trop de temps');
     await new Promise(r => setTimeout(r, 4000)); // quelques segments d'avance
-    player.src = srvBase() + j.stream; radioPlay(); radioShow(await radioApi('status'));
+    if (!radio.on) return;
+    player.addEventListener('playing', takeover, { once: true });
+    player.loop = false; player.src = srvBase() + j.stream; radioPlay(); radioShow(await radioApi('status'));
     clearInterval(radio.poll);
     radio.poll = setInterval(async () => { try { radioShow(await radioApi('status')); } catch (e) {} }, 4000);
+    if (aiMix.on) { aiMix.ready = false; aiStart(); }
   } catch (e) {
-    radioMsg('Le serveur DJMix ne répond pas (' + e.message + '). Vérifie qu\'il est installé.');
+    radioEnd(); status('Le serveur DJMix ne répond pas (' + e.message + '). La musique continue sur l\'iPhone.');
   }
 }
+// le flux du serveur joue : les platines de l'iPhone se taisent
+function takeover() {
+  if (!radio.on) return;
+  radio.live = true; stopAuto(); decks.forEach(d => d.stop());
+  document.body.classList.add('radio');
+}
+// fin du mode AirPlay sans reprise (erreur)
+function radioEnd() {
+  radio.on = false; radio.live = false; clearInterval(radio.poll);
+  document.body.classList.remove('radio'); $('#radioBtn').classList.remove('act'); $('#radioBar').hidden = true;
+  player.removeEventListener('playing', takeover);
+  player.pause(); player.loop = true; player.src = SILENT; player.play().catch(() => {});
+  decks.forEach(d => { $('.ttl', d.el).textContent = d.track ? d.track.name : 'Platine vide'; $('.bv', d.el).textContent = d.track && d.track.bpm ? d.bpmNow.toFixed(1) : '--'; });
+  radioApi('stop').catch(() => {});
+}
+// retour sur l'iPhone : le flux continue sur le haut-parleur pendant qu'on prépare le même titre au même endroit, puis on bascule
+async function backToPhone() {
+  if (!radio.on) return;
+  if (!radio.live) { radioEnd(); status('AirPlay annulé : la musique reste sur l\'iPhone.'); return; }
+  clearInterval(radio.poll);
+  radioMsg('Retour sur l\'iPhone, la musique continue…');
+  const t = tracks.find(x => x.name === radio.now);
+  audio(); try { ctx.resume(); } catch (e) {}
+  let ok = false;
+  if (t) { decks[1].stop(); ok = decks[0].track === t && decks[0].buf ? true : await decks[0].load(t); }
+  if (ok) {
+    const at = radio.pos + (performance.now() - (radio.posAt || performance.now())) / 1000;
+    setXf(0); decks[0].reset(); decks[0].start(0, clamp(at, t.start || 0, decks[0].end - 5));
+  }
+  radioEnd();
+  if (ok) { startAuto(); status('🎧 Retour sur l\'iPhone : « ' + t.name + ' » continue sur les platines.'); }
+  else status('Retour sur l\'iPhone. Touche AUTO pour relancer le mix.');
+}
+player.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
+  const w = !!player.webkitCurrentPlaybackTargetIsWireless;
+  if (w) { radio.wireless = true; if (radio.on) radioMsg('📡 Le mix part sur ton enceinte.'); else { radioStart(); radio.wireless = true; } }
+  else if (radio.on && radio.wireless) { radio.wireless = false; backToPhone(); }
+});
 async function radioNext() {
   radioMsg('Transition vers le titre suivant… (une dizaine de secondes)');
   const b = $('#nextBtn'); b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 15000);
   try { await radioApi('next'); } catch (e) { radioMsg('Le serveur ne répond pas.'); b.classList.remove('on'); }
 }
-async function radioStop() {
-  const was = radio.now, at = player.currentTime || 0;
-  radio.on = false; clearInterval(radio.poll);
-  document.body.classList.remove('radio'); $('#radioBtn').classList.remove('act'); $('#radioBar').hidden = true;
-  player.pause(); player.removeAttribute('src'); player.load();
-  audio(); try { ctx.resume(); } catch (e) {}
-  decks.forEach(d => { $('.ttl', d.el).textContent = d.track ? d.track.name : 'Platine vide'; $('.bv', d.el).textContent = d.track && d.track.bpm ? d.bpmNow.toFixed(1) : '--'; });
-  radioApi('stop').catch(() => {});
-  // le son revient sur l'iPhone : le mix continue sur les platines, avec le titre qui passait
-  const t = tracks.find(x => x.name === was) || (tracks.length ? tracks[order[0]] : null);
-  if (!t) { status('Mode AirPlay arrêté.'); return; }
-  status('Retour sur l\'iPhone : je reprends « ' + t.name + ' »…');
-  if (decks[0].track !== t) { decks[1].stop(); if (!(await decks[0].load(t))) { status('Mode AirPlay arrêté.'); return; } }
-  setXf(0); decks[0].reset(); decks[0].start(0, Math.max(t.start || 0, Math.min(radio.pos || 0, decks[0].end - 30)));
-  startAuto();
-}
-$('#radioBtn').onclick = () => radio.on ? radioStop() : radioStart();
-$('#radioStop').onclick = radioStop;
+const radioStop = backToPhone;
+$('#radioBtn').onclick = () => { $('#settings').hidden = true; if (!radio.on) return radioStart(); if (!picker()) backToPhone(); };
 try { const v = localStorage.getItem('djmix-rvol'); if (v) $('#radioVol').value = v; } catch (e) {}
 $('#radioVol').onchange = () => {
   try { localStorage.setItem('djmix-rvol', $('#radioVol').value); } catch (e) {}
   if (radio.on) radioApi('volume?v=' + $('#radioVol').value).then(() => radioMsg('🔊 Volume ' + Math.round($('#radioVol').value * 100) + ' % : il change dans une dizaine de secondes (le temps que le son arrive à l\'enceinte).')).catch(() => {});
 };
-$('#radioPick').onclick = () => {
-  if ($('#radioPick').dataset.play) { delete $('#radioPick').dataset.play; $('#radioPick').textContent = 'Choisir l\'enceinte'; radioPlay(); return; }
-  try { player.webkitShowPlaybackTargetPicker(); } catch (e) { radioMsg('Ouvre le Centre de contrôle de l\'iPhone et choisis ton enceinte dans AirPlay.'); }
-};
+
 
 if (window.WebKitPlaybackTargetAvailabilityEvent) {
   player.addEventListener('webkitplaybacktargetavailabilitychanged', e => { $('#airBtn').hidden = !airOn() || e.availability !== 'available'; });

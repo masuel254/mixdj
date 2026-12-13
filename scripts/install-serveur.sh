@@ -19,7 +19,19 @@ curl -fsSL "$RAW/server/Dockerfile?t=$(date +%s)" -o "$W/Dockerfile"
 curl -fsSL "$RAW/server/djmix_server.py?t=$(date +%s)" -o "$W/djmix_server.py"
 $D build -q -t djmix-server "$W" >/dev/null
 $D rm -f djmix >/dev/null 2>&1 || true
-$D run -d --name djmix --restart unless-stopped --network "$NET" djmix-server >/dev/null
+# clé gratuite Groq pour le Mix IA : demandée une seule fois, saisie masquée, gardée seulement sur ce serveur
+KF="$HOME/.djmix-ia"
+if [ ! -s "$KF" ] && [ -r /dev/tty ]; then
+  echo "➡ Mix IA : colle ta clé gratuite Groq (elle ne s'affiche pas) puis Entrée. Juste Entrée pour passer :"
+  read -r -s K < /dev/tty || K=""
+  echo
+  if [ -n "$K" ]; then
+    C=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer $K" https://api.groq.com/openai/v1/models)
+    if [ "$C" = "200" ]; then (umask 077; printf 'DJMIX_GROQ_KEY=%s\n' "$K" > "$KF"); echo "✅ Clé Groq valide, gardée sur ton serveur"; else echo "⚠️ Groq refuse cette clé (code $C) : Mix IA sans IA pour l'instant (ordre calculé)"; fi
+  fi
+fi
+ENVF=""; [ -s "$KF" ] && ENVF="--env-file $KF"
+$D run -d --name djmix --restart unless-stopped --network "$NET" $ENVF djmix-server >/dev/null
 echo "✅ Serveur DJMix lancé"
 
 if ! sudo grep -q 'handle_path /djmix/\*' "$CF"; then
@@ -59,4 +71,23 @@ if [ -n "$2" ]; then
   N=$(echo "$M" | grep -c '\.ts' || true)
   curl -s -m 10 "$HOST/djmix/api/stop" >/dev/null
   if [ "$N" -gt 0 ]; then echo "✅ SERVEUR OK : le flux audio est produit ($N morceaux de 2 s)"; else echo "❌ pas de flux produit"; $D logs --tail 20 djmix; exit 1; fi
+  echo "➡ Test du Mix IA : le serveur écoute tous tes titres (2 à 4 minutes)…"
+  for i in $(seq 1 60); do
+    A=$(curl -s -m 20 "$HOST/djmix/api/aimix?share=$S")
+    echo "$A" | grep -q '"state": "prêt"' && break
+    echo "$A" | grep -q '"state": "erreur"' && break
+    [ $((i % 3)) -eq 0 ] && echo "$A" | python3 -c 'import sys,json;j=json.load(sys.stdin);print("   …", j.get("done"), "/", j.get("total"), "titres écoutés")'
+    sleep 5
+  done
+  echo "$A" | python3 -c '
+import sys, json
+j = json.load(sys.stdin)
+if j.get("state") != "prêt":
+    print("❌ Mix IA :", j.get("state"), j.get("error", "")); sys.exit(1)
+t = j["tracks"]
+print("✅ MIX IA OK :", len(t), "titres, ordre", "choisi par l IA Groq" if j.get("by") == "ia" else "calculé (sans IA)")
+print("   ", j.get("story", ""))
+for x in t[:5]:
+    print("    ", x["name"].rsplit(".", 1)[0][:40], "|", x["bpm"], "BPM |", x.get("key"), x.get("camelot"), "|", x.get("style") or "-")
+'
 fi
