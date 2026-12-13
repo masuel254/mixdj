@@ -180,7 +180,7 @@ input[type=file]{display:none}
         <li>Ici, touche <b>📁 Importer un dossier</b>, va sur la Freebox et touche ton dossier (sans l'ouvrir), puis <b>Ouvrir</b>. Tous les MP3 du dossier arrivent d'un coup.</li>
         <li>DJMix garde les morceaux dans sa mémoire : la prochaine fois, ils sont déjà là. Pour ajouter les nouveaux, réimporte le dossier : les doublons sont ignorés.</li>
       </ol>
-      <p>Le bouton dossier demande iOS 18.4 ou plus récent. Sinon, utilise <b>+ Fichiers</b> et sélectionne tout. Il faut être chez toi sur le Wi‑Fi de la Freebox. Garde l'écran allumé pendant le mix : l'iPhone coupe le son des pages web quand il se verrouille.</p>
+      <p>Si la Freebox apparaît en gris (app Freebox Files), c'est normal : elle ne permet pas de choisir un dossier. Utilise alors <b>+ Fichiers</b>, ouvre le dossier, touche <b>Sélectionner</b> puis <b>Tout sélectionner</b>. Ou connecte la Freebox en réseau (étapes 1 et 2) : là, le dossier peut être choisi. Le bouton dossier demande iOS 18.4 ou plus récent. Il faut être chez toi sur le Wi‑Fi de la Freebox. Garde l'écran allumé pendant le mix : l'iPhone coupe le son des pages web quand il se verrouille.</p>
     </details>
   </section>
 </main>
@@ -224,8 +224,9 @@ input[type=file]{display:none}
 
 <script>
 {
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const CHANGES = [
+  ['1.1.1', ['Aide : comment importer depuis Freebox Files quand le dossier est grisé']],
   ['1.1.0', ['Bouton Réglages avec la version installée, la recherche de nouvelle version et la mise à jour automatique', 'Import d\'un dossier entier de MP3 en une fois', 'Les morceaux restent en mémoire dans l\'appli d\'une fois sur l\'autre', 'Les deux platines côte à côte, même sur iPhone', 'Numéro de version et liste des nouveautés']],
   ['1.0.0', ['Deux platines, égaliseur, filtre, crossfader', 'Effets de club et pads d\'effets', 'Analyse des BPM et mode auto avec 6 transitions']]
 ];
