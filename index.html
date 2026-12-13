@@ -115,8 +115,8 @@ input[type=file]{display:none}
     <p id="updMsg" class="msg"></p>
     <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
     <h3 style="margin-top:14px">Son et AirPlay</h3>
-    <label><input type="checkbox" id="airMode" checked> Passer le son par le lecteur de l'iPhone (pour AirPlay et l'écran verrouillé)</label>
-    <p class="small">Si le son ne sort pas sur ton enceinte, touche le bouton AirPlay au centre de la console et choisis-la. Si le son coupe, décoche cette case.</p>
+    <label><input type="checkbox" id="airMode"> Essai : passer le son par le lecteur de l'iPhone</label>
+    <p class="small">L'iPhone n'envoie pas en AirPlay le son fabriqué en direct par une page web (c'est une limite d'Apple). Pour ton enceinte, connecte-la en <b>Bluetooth</b> : là, tout le son de l'iPhone y va, DJMix compris.</p>
     <h3 style="margin-top:14px">Mode auto</h3>
     <label>Transitions
       <select id="tStyle">
@@ -165,7 +165,7 @@ input[type=file]{display:none}
       <dt>Pads de couleur</dt><dd>Écho : répète le son en rythme. Boucle : rejoue 4 temps en boucle (retouche pour sortir). Roll : bégaiement rapide. Flanger : son qui ondule. Arrêt : la platine freine comme un vinyle. Backspin : le disque repart en arrière.</dd>
       <dt>Corne, Sirène, Laser, Montée, Drop</dt><dd>Bruitages de club joués par‑dessus le mix.</dd>
       <dt>VU‑mètres (au centre)</dt><dd>Le niveau sonore de chaque platine.</dd>
-      <dt>AirPlay</dt><dd>Envoie le son sur ton enceinte (Devialet). Le réglage est dans ⚙️ Son et AirPlay.</dd>
+      <dt>Enceinte</dt><dd>Connecte ton enceinte en Bluetooth : l'AirPlay ne marche pas pour une page web qui mixe en direct.</dd>
       <dt>♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. → A ou → B charge un titre sur une platine. 📱 = déjà sur le téléphone.</dd>
       <dt>⚙️</dt><dd>Version et mises à jour, lien Freebox, place prise sur le téléphone, réglages du mode auto.</dd>
     </dl>
@@ -247,8 +247,9 @@ input[type=file]{display:none}
 
 <script>
 {
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const CHANGES = [
+  ['2.0.1', ['Son : retour à la sortie directe (plus fiable). Pour l\'enceinte Devialet, passer par le Bluetooth', 'Les copies en double de la Freebox (« Titre 2 », « Titre (1) ») sont ignorées, seul l\'original reste dans la liste']],
   ['2.0.0', ['Nouvelle console : deux platines qui tournent, boutons rotatifs, VU-mètres, gros pads d\'effets colorés', 'Touche une platine pour lancer ou arrêter, fais-la tourner du doigt pour caler ou chercher', 'Bouton SUIVANT : enchaîne tout de suite sur le titre suivant avec une transition DJ calée sur le tempo', 'Son envoyé par le lecteur de l\'iPhone pour AirPlay (enceinte Devialet), bouton AirPlay au centre', 'Bouton i : le mode d\'emploi de chaque fonction', 'La barre sous le titre se fait glisser pour avancer ou reculer', 'Les enchaînements ignorent les blancs et les fondus de fin de morceau', 'Réglages du mode auto rangés dans ⚙️', 'Correction des titres en double ou coupés (C&, d&) dans la liste Freebox']],
   ['1.5.0', ['Freebox : seule la liste des titres est gardée, chaque MP3 se télécharge juste avant de jouer', 'Seulement 4 morceaux gardés sur le téléphone (📱 dans la liste), bouton Libérer la place', 'Le morceau suivant et celui d\'après sont préchargés pendant que le titre en cours joue, pour rester fluide même en 3G']],
   ['1.4.0', ['Lien Freebox : DJMix parcourt aussi les sous-dossiers', 'Chaque dossier devient une playlist : choisis-le au-dessus de la liste, le mode auto ne joue que ce dossier']],
@@ -268,7 +269,7 @@ let ctx = null, master, comp, analyser, streamDest = null, routed = null;
 const player = document.createElement('audio');
 player.setAttribute('x-webkit-airplay', 'allow'); player.setAttribute('playsinline', ''); player.autoplay = true;
 document.body.append(player);
-const airOn = () => { try { return localStorage.getItem('djmix-air') !== '0'; } catch (e) { return true; } };
+const airOn = () => { try { return localStorage.getItem('djmix-air2') === '1'; } catch (e) { return false; } };
 function route() {
   if (!ctx) return;
   const want = airOn() && streamDest ? 'stream' : 'direct';
@@ -972,9 +973,9 @@ function drawVu() {
 $('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
 $('#listBtn').onclick = () => $('#lib').scrollIntoView({ behavior: 'smooth' });
 $('#airMode').checked = airOn();
-$('#airMode').onchange = e => { try { localStorage.setItem('djmix-air', e.target.checked ? '1' : '0'); } catch (x) {} audio(); route(); };
+$('#airMode').onchange = e => { try { localStorage.setItem('djmix-air2', e.target.checked ? '1' : '0'); } catch (x) {} audio(); route(); };
 if (window.WebKitPlaybackTargetAvailabilityEvent) {
-  player.addEventListener('webkitplaybacktargetavailabilitychanged', e => { $('#airBtn').hidden = e.availability !== 'available'; });
+  player.addEventListener('webkitplaybacktargetavailabilitychanged', e => { $('#airBtn').hidden = !airOn() || e.availability !== 'available'; });
   $('#airBtn').onclick = () => { audio(); route(); try { player.webkitShowPlaybackTargetPicker(); } catch (e) {} };
 }
 /* bouton SUIVANT : transition tout de suite vers le titre suivant */
@@ -1079,6 +1080,10 @@ async function shareImport(manual) {
   };
   await crawl(url, text, r.headers.get('content-type') || '', '', 0);
   if (!links.size) { msg('Aucun MP3 trouvé à cette adresse. Envoie une capture des détails techniques ci-dessous.'); return; }
+  // copies faites par l'iPhone (« Titre 2.mp3 », « Titre (1).mp3 ») : on garde l'original
+  { const base = n => n.replace(/\.[^.]+$/, '').trim().toLowerCase();
+    const names = new Set([...links.keys()].map(base));
+    for (const n of [...links.keys()]) { const b = base(n), o = b.replace(/\s*(\(\d+\)|\d|copie|copy)$/, '').trim(); if (o !== b && names.has(o)) { links.delete(n); shareLog('copie ignorée : ' + n); } } }
   // on ne garde que la liste des titres : les MP3 sont téléchargés au moment de les jouer
   let ok = 0;
   for (const [name, { href, folder }] of links) {
