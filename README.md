@@ -13,8 +13,12 @@ Une appli web pour mixer ses propres MP3 comme un DJ de boîte de nuit, directem
 
 ## Utiliser les MP3 de la Freebox
 
-Dans l'app Fichiers de l'iPhone : « … » > « Se connecter au serveur » > `smb://mafreebox.freebox.fr`. Ensuite, dans DJMix, « + Ajouter des MP3 » > Parcourir > Freebox > ton dossier.
+Dans l'app Fichiers de l'iPhone : « … » > « Se connecter au serveur » > `smb://mafreebox.freebox.fr`. Ensuite, dans DJMix, « Importer un dossier » > Freebox > ton dossier (iOS 18.4 ou plus). Les morceaux restent ensuite en mémoire dans l’appli.
 
 ## Mise en ligne
 
 Fichiers statiques (`index.html`, `manifest.webmanifest`, `icons/`) : GitHub Pages depuis la branche `main`, dossier racine. L'icône d'écran d'accueil est `icons/icon-180.png`.
+
+## Versions et mises à jour
+
+La version est écrite à deux endroits, toujours identiques : `VERSION` (et la liste `CHANGES`) dans `index.html`, et `version.json`. L'appli lit `version.json` au démarrage, au retour sur l'écran et toutes les 5 minutes. Si la version en ligne est plus récente, elle se recharge toute seule, dès que la musique est arrêtée. Le bouton Réglages affiche la version installée et permet de lancer la recherche à la main.
