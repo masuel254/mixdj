@@ -31,7 +31,10 @@ button:active{transform:scale(.97)}
 .btn{display:inline-flex;align-items:center}
 main{max-width:1240px;margin:auto;padding:0 16px 40px;display:grid;gap:14px}
 .decks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-@media(max-width:820px){.decks{grid-template-columns:minmax(0,1fr)}}
+.ver{color:var(--dim);font-size:13px;align-self:flex-end;padding-bottom:4px}
+.ver button{min-height:0;padding:2px 8px;font-size:13px;color:var(--dim);background:none;border:0;text-decoration:underline}
+#news ul{margin:6px 0 0;padding-left:20px;color:var(--dim)}
+
 .deck,.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
 .deck{--c:var(--a)}.deck[data-d=B]{--c:var(--b)}
 .deck.live{box-shadow:0 0 0 2px var(--c),0 0 40px -10px var(--c)}
@@ -71,28 +74,71 @@ select{font:16px Inter;color:var(--ink);background:#221a4d;border:1px solid var(
 .lib .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .lib .head h2{margin-right:auto}
 ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-li{display:flex;align-items:center;gap:8px;background:#0f0b2a;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
-li.cur{border-color:var(--hot)}
-li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-li .t{color:var(--dim);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
-li button{min-height:38px;padding:0 10px;font-size:13px}
-li .la{color:var(--a)}li .lb{color:var(--b)}
+#list li{display:flex;align-items:center;gap:8px;background:#0f0b2a;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+#list li.cur{border-color:var(--hot)}
+#list li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list li .t{color:var(--dim);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#list li button{min-height:38px;padding:0 10px;font-size:13px}
+#list li .la{color:var(--a)}#list li .lb{color:var(--b)}
 .empty{color:var(--dim);margin:10px 0 0}
 details{margin-top:10px;color:var(--dim)}
 details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
 details ol{list-style:decimal;padding-left:22px;display:block}
 details li{display:list-item;background:none;border:0;padding:3px 0}
 input[type=file]{display:none}
-</style>
+@media(max-width:700px){
+ main{padding:0 6px 30px;gap:8px}header{padding:10px 8px}h1{font-size:28px}
+ .decks{gap:6px}.deck{padding:8px;border-radius:12px}
+ .letter{font-size:22px;width:18px}.ttl{font-size:13px}.bpm{font-size:16px}.bpm small{font-size:10px}
+ .top{flex-wrap:wrap;gap:4px}.ttl{order:3;flex-basis:100%}
+ canvas.wave{height:54px;margin:6px 0 2px}.times{font-size:11px}.times .rate{display:none}
+ .row{gap:4px;margin-top:6px}.row button{min-height:40px;padding:0 4px;font-size:13px;flex:1 1 40%}.play{min-width:0;flex-basis:100%!important}
+ .ctrls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
+ .k{font-size:11px}.k input[type=range]{height:80px;width:36px}.k output{font-size:11px}.k button{font-size:10px;min-height:26px}
+ .pads{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:8px}.pads button{min-height:40px;font-size:12px;padding:0 4px}
+ .fx button{min-height:46px;font-size:14px}.fx{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .btn{font-size:14px;padding:0 10px}
+}</style>
 </head>
 <body>
 <header>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="sp"></div>
-  <label class="btn" for="files" style="background:var(--hot);color:#000;border-color:var(--hot)">+ Ajouter des MP3</label>
+  <button id="setBtn" aria-expanded="false">⚙️ Réglages</button>
+  <label class="btn" for="dir" style="background:var(--hot);color:#000;border-color:var(--hot)">📁 Importer un dossier</label>
+  <label class="btn" for="files">+ Fichiers</label>
+  <input type="file" id="dir" webkitdirectory multiple>
   <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
 </header>
 <main>
+  <section class="box" id="settings" hidden>
+    <h2 style="font-size:22px">Réglages</h2>
+    <p style="margin:6px 0">Version installée : <b id="ver"></b></p>
+    <div class="row" style="max-width:520px"><button id="upd">Rechercher une nouvelle version</button></div>
+    <p id="updMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
+    <p style="color:var(--dim);font-size:14px;margin:0">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
+    <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
+  </section>
+
+  <div class="decks" id="decks"></div>
+
+  <section class="box">
+    <div class="mixer">
+      <span class="lab" style="color:var(--a)">A</span>
+      <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
+      <span class="lab" style="color:var(--b)">B</span>
+    </div>
+    <div class="fx">
+      <button data-fx="horn">📯 Corne</button>
+      <button data-fx="siren">🚨 Sirène</button>
+      <button data-fx="riser">⬆ Montée</button>
+      <button data-fx="laser">⚡ Laser</button>
+      <button data-fx="drop">💥 Drop</button>
+      <button data-fx="center">⇆ Centre</button>
+    </div>
+    <canvas id="viz" style="margin-top:12px"></canvas>
+  </section>
+
   <section class="box auto">
     <h2>Mode auto</h2>
     <label>Transitions
@@ -118,41 +164,23 @@ input[type=file]{display:none}
     <div id="status"></div>
   </section>
 
-  <div class="decks" id="decks"></div>
-
-  <section class="box">
-    <div class="mixer">
-      <span class="lab" style="color:var(--a)">A</span>
-      <input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader">
-      <span class="lab" style="color:var(--b)">B</span>
-    </div>
-    <div class="fx">
-      <button data-fx="horn">📯 Corne</button>
-      <button data-fx="siren">🚨 Sirène</button>
-      <button data-fx="riser">⬆ Montée</button>
-      <button data-fx="laser">⚡ Laser</button>
-      <button data-fx="drop">💥 Drop</button>
-      <button data-fx="center">⇆ Centre</button>
-    </div>
-    <canvas id="viz" style="margin-top:12px"></canvas>
-  </section>
-
   <section class="box lib">
     <div class="head">
       <h2>Ma playlist</h2>
       <button id="clear">Vider</button>
     </div>
     <ol id="list"></ol>
-    <p class="empty" id="empty">Aucun morceau. Touche « + Ajouter des MP3 » et choisis tes fichiers (sur la Freebox, voir ci-dessous).</p>
+    <p class="empty" id="empty">Aucun morceau. Touche « 📁 Importer un dossier » et choisis ton dossier de MP3 (sur la Freebox, voir ci-dessous). L'appli garde ensuite les morceaux en mémoire.</p>
     <details>
       <summary>Prendre mes MP3 sur la Freebox (iPhone)</summary>
       <ol>
         <li>Une seule fois : ouvre l'app <b>Fichiers</b>, touche les <b>…</b> en haut à droite, puis <b>Se connecter au serveur</b>.</li>
         <li>Tape <b>smb://mafreebox.freebox.fr</b> et touche <b>Se connecter</b>. Choisis <b>Invité</b> (ou ton identifiant si tu en as mis un dans Freebox OS).</li>
         <li>La Freebox apparaît dans Fichiers, rubrique <b>Partagés</b>. Tu y retrouves le disque et ton dossier de MP3.</li>
-        <li>Ici, touche <b>+ Ajouter des MP3</b>, puis <b>Parcourir</b>, va sur la Freebox, ouvre ton dossier, touche <b>Sélectionner</b> et prends tous les morceaux.</li>
+        <li>Ici, touche <b>📁 Importer un dossier</b>, va sur la Freebox et touche ton dossier (sans l'ouvrir), puis <b>Ouvrir</b>. Tous les MP3 du dossier arrivent d'un coup.</li>
+        <li>DJMix garde les morceaux dans sa mémoire : la prochaine fois, ils sont déjà là. Pour ajouter les nouveaux, réimporte le dossier : les doublons sont ignorés.</li>
       </ol>
-      <p>Il faut être chez toi sur le Wi‑Fi de la Freebox. Garde l'écran allumé pendant le mix : l'iPhone coupe le son des pages web quand il se verrouille.</p>
+      <p>Le bouton dossier demande iOS 18.4 ou plus récent. Sinon, utilise <b>+ Fichiers</b> et sélectionne tout. Il faut être chez toi sur le Wi‑Fi de la Freebox. Garde l'écran allumé pendant le mix : l'iPhone coupe le son des pages web quand il se verrouille.</p>
     </details>
   </section>
 </main>
@@ -175,11 +203,11 @@ input[type=file]{display:none}
     </div>
     <div class="ctrls">
       <div class="k">Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></div>
+      <div class="k">Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></div>
+      <div class="k">Volume<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></div>
       <div class="k">Aigus<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="high">KILL</button></div>
       <div class="k">Médiums<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="mid">KILL</button></div>
       <div class="k">Basses<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"><button class="kill" data-b="low">KILL</button></div>
-      <div class="k">Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></div>
-      <div class="k">Volume<input type="range" class="vol" min="0" max="1" step="0.01" value="1"><output>100</output></div>
     </div>
     <div class="pads">
       <button data-p="loop1">Boucle 1</button>
@@ -196,6 +224,11 @@ input[type=file]{display:none}
 
 <script>
 {
+const VERSION = '1.1.0';
+const CHANGES = [
+  ['1.1.0', ['Bouton Réglages avec la version installée, la recherche de nouvelle version et la mise à jour automatique', 'Import d\'un dossier entier de MP3 en une fois', 'Les morceaux restent en mémoire dans l\'appli d\'une fois sur l\'autre', 'Les deux platines côte à côte, même sur iPhone', 'Numéro de version et liste des nouveautés']],
+  ['1.0.0', ['Deux platines, égaliseur, filtre, crossfader', 'Effets de club et pads d\'effets', 'Analyse des BPM et mode auto avec 6 transitions']]
+];
 const $ = (s, r = document) => r.querySelector(s);
 const fmt = s => { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -335,7 +368,7 @@ class Deck {
       const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
       if (this.track !== track) return false;
       this.buf = buf;
-      if (!track.bpm) Object.assign(track, analyse(buf));
+      if (!track.bpm) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
       track.dur = buf.duration;
       this.peaks = peaks(buf);
       this.offset = 0; this.setTempo(0);
@@ -619,15 +652,49 @@ function renderList() {
     li.append(n, meta, a, b); ol.append(li);
   });
 }
-$('#files').onchange = e => {
+const AUDIO = /\.(mp3|m4a|aac|wav|ogg|flac)$/i;
+const keyOf = f => f.name + '|' + f.size;
+async function addFiles(list) {
   audio();
-  for (const f of e.target.files) tracks.push({ file: f, name: f.name.replace(/\.[^.]+$/, '') });
-  e.target.value = ''; renderList(); makeOrder();
-  status(tracks.length + ' morceau(x) dans la playlist.');
+  const have = new Set(tracks.map(t => t.key));
+  const files = [...list].filter(f => AUDIO.test(f.name) && !f.name.startsWith('._')).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  let added = 0;
+  for (const f of files) {
+    const key = keyOf(f); if (have.has(key)) continue; have.add(key);
+    const t = { key, file: f, name: f.name.replace(/\.[^.]+$/, '') };
+    tracks.push(t); added++;
+    status('Import… ' + added + ' / ' + files.length);
+    await db.put(t);
+  }
+  renderList(); makeOrder();
+  status(files.length ? added + ' nouveau(x) morceau(x), ' + tracks.length + ' en tout.' : 'Aucun fichier audio trouvé dans ce dossier.');
+  fillDecks();
+}
+function fillDecks() {
   if (!decks[0].track && tracks[0]) decks[0].load(tracks[0]);
   if (!decks[1].track && tracks[1]) decks[1].load(tracks[1]);
+}
+$('#files').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('#dir').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+/* mémoire de l'appli (IndexedDB) */
+const db = {
+  h: null,
+  open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
+  async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur })); },
+  all() { return this.tx('readonly', s => s.getAll()); },
+  clear() { return this.tx('readwrite', s => s.clear()); }
 };
-$('#clear').onclick = () => { stopAuto(); decks.forEach(d => { d.stop(); d.track = null; d.buf = null; d.peaks = null; $('.ttl', d.el).textContent = 'Platine vide'; $('.bv', d.el).textContent = '--'; d.draw(); }); tracks.length = 0; renderList(); };
+(async () => {
+  const saved = await db.all();
+  if (saved && saved.length) {
+    saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    for (const t of saved) tracks.push(t);
+    renderList(); makeOrder(); fillDecks(); status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+})();
+$('#clear').onclick = () => { stopAuto(); db.clear(); decks.forEach(d => { d.stop(); d.track = null; d.buf = null; d.peaks = null; $('.ttl', d.el).textContent = 'Platine vide'; $('.bv', d.el).textContent = '--'; d.draw(); }); tracks.length = 0; renderList(); };
 function makeOrder() {
   order = tracks.map((_, i) => i);
   if ($('#shuffle').checked) for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
@@ -751,6 +818,34 @@ let wl = null;
 document.addEventListener('click', async () => { try { if (!wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (e) {} });
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'q') decks[0].toggle(); if (e.key === 'p') decks[1].toggle(); });
 renderList(); liveMark();
+$('#ver').textContent = 'v' + VERSION;
+$('#setBtn').onclick = () => { const st = $('#settings'); st.hidden = !st.hidden; $('#setBtn').setAttribute('aria-expanded', !st.hidden); $('#setBtn').classList.toggle('on', !st.hidden); };
+/* mises à jour automatiques */
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+let pending = null;
+async function checkUpdate(manual) {
+  if (manual) $('#updMsg').textContent = 'Recherche…';
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const v = (await r.json()).version;
+    if (newer(v, VERSION)) { pending = v; $('#updMsg').textContent = 'Nouvelle version v' + v + ' trouvée.'; applyUpdate(); }
+    else if (manual) $('#updMsg').textContent = 'Tu as déjà la dernière version (v' + VERSION + ').';
+  } catch (e) { if (manual) $('#updMsg').textContent = 'Impossible de vérifier pour l\'instant (pas de connexion ?).'; }
+}
+function applyUpdate() {
+  if (!pending) return;
+  if (decks.some(d => d.playing)) { $('#updMsg').textContent = 'Nouvelle version v' + pending + ' prête : elle s\'installera quand la musique sera arrêtée.'; return; }
+  let n = 0; try { n = +sessionStorage.getItem('djmix-upd-' + pending) || 0; sessionStorage.setItem('djmix-upd-' + pending, n + 1); } catch (e) {}
+  if (n >= 2) { $('#updMsg').textContent = 'La v' + pending + ' arrive sur le serveur, réessaie dans quelques minutes.'; pending = null; return; }
+  $('#updMsg').textContent = 'Installation de la v' + pending + '…';
+  location.replace(location.pathname + '?v=' + pending + location.hash);
+}
+$('#upd').onclick = () => checkUpdate(true);
+checkUpdate(false);
+setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 60 * 1000);
+setInterval(() => { if (pending) applyUpdate(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
+$('#newsBody').innerHTML = CHANGES.map(([v, l]) => '<b>v' + v + '</b><ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('');
 window.djmix = { decks, tracks, setXf, startAuto, FX, get ctx() { return ctx; } };
 }
 </script>
