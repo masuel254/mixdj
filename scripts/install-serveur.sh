@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Installe le serveur de mix DJMix (Docker) derrière le Caddy existant, sur /djmix/.
-# Usage : bash install-serveur.sh 'https://ton-serveur' ['lien de partage Freebox pour le test']
+# Usage : bash install-serveur.sh 'https://ton-serveur' ['lien de partage Freebox pour le test'] [test]
+# Sans « test » : test rapide (4 titres). Avec « test » : le Mix IA écoute tout le dossier.
 set -e
 HOST="${1:?adresse du serveur manquante (ex. https://xxx.vps.ovh.net)}"; HOST="${HOST%/}"
 D=docker; $D ps >/dev/null 2>&1 || D="sudo docker"
@@ -31,7 +32,8 @@ if [ ! -s "$KF" ] && [ -r /dev/tty ]; then
   fi
 fi
 ENVF=""; [ -s "$KF" ] && ENVF="--env-file $KF"
-$D run -d --name djmix --restart unless-stopped --network "$NET" $ENVF djmix-server >/dev/null
+# les analyses des titres sont gardées dans un volume : après une mise à jour, seuls les nouveaux titres sont écoutés
+$D run -d --name djmix --restart unless-stopped --network "$NET" -v djmix-data:/data -e DJMIX_CACHE=/data $ENVF djmix-server >/dev/null
 echo "✅ Serveur DJMix lancé"
 
 if ! sudo grep -q 'handle_path /djmix/\*' "$CF"; then
@@ -71,9 +73,10 @@ if [ -n "$2" ]; then
   N=$(echo "$M" | grep -c '\.ts' || true)
   curl -s -m 10 "$HOST/djmix/api/stop" >/dev/null
   if [ "$N" -gt 0 ]; then echo "✅ SERVEUR OK : le flux audio est produit ($N morceaux de 2 s)"; else echo "❌ pas de flux produit"; $D logs --tail 20 djmix; exit 1; fi
-  echo "➡ Test du Mix IA : le serveur écoute tous tes titres (2 à 4 minutes)…"
+  if [ "$3" = "test" ]; then LIM=""; echo "➡ Test complet du Mix IA : le serveur écoute tous tes titres (déjà écoutés = immédiat)…"
+  else LIM="&limit=4"; echo "➡ Test rapide du Mix IA sur 4 titres (ajoute « test » à la fin de la commande pour tout tester)…"; fi
   for i in $(seq 1 60); do
-    A=$(curl -s -m 20 "$HOST/djmix/api/aimix?share=$S")
+    A=$(curl -s -m 20 "$HOST/djmix/api/aimix?share=$S$LIM")
     echo "$A" | grep -q '"state": "prêt"' && break
     echo "$A" | grep -q '"state": "erreur"' && break
     [ $((i % 3)) -eq 0 ] && echo "$A" | python3 -c 'import sys,json;j=json.load(sys.stdin);print("   …", j.get("done"), "/", j.get("total"), "titres écoutés")'

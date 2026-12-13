@@ -134,7 +134,10 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .chips button.sel{background:var(--a);color:#000;border-color:var(--a)}
 .sph{font-size:16px;margin-top:16px;color:#1ed760}
 .chips button.sp{border-color:#1ed76066}.chips button.sp.sel{background:#1ed760;border-color:#1ed760;color:#000}
-#spMiss summary{font-size:13px;color:var(--hot);min-height:32px}
+#spMiss{margin:6px 0 8px}
+#spMiss summary{display:inline-flex;font-size:14px;color:#000;background:var(--hot);border-radius:20px;padding:0 14px;min-height:38px;list-style:none}
+#spMiss summary::-webkit-details-marker{display:none}
+#spMiss summary::after{content:' ▾'}#spMiss[open] summary::after{content:' ▴'}
 #spMiss ol{margin:4px 0 0;padding-left:22px;font-size:13px;color:var(--dim)}
 .chips small{color:inherit;opacity:.7;font-weight:400}
 .empty{color:var(--dim);margin:10px 0 0}
@@ -416,9 +419,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.1';
+const VERSION = '3.6.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.2', ['Auto et Auto IA ne jouent que la liste choisie (dossier ou playlist Spotify) : plus de titre d\'ailleurs au démarrage', 'Plus d\'icône 📱 devant certains titres', 'Le BPM s\'affiche pour tous les titres écoutés par le Mix IA', 'Playlist Spotify : bouton jaune « ⚠️ X titres manquants · voir » au-dessus de la liste', 'Serveur : les titres déjà écoutés ne sont plus réécoutés après une mise à jour, et le test d\'installation est rapide (4 titres)']],
   ['3.6.1', ['Tonalités corrigées : le serveur ne met plus « E 12B » partout (le bruit de la batterie faussait la mesure)', 'Mix IA : la réponse de Groq est mieux comprise, elle n\'est plus rejetée']],
   ['3.6.0', ['Playlists Spotify : colle le lien d\'une playlist (onglet Playlists), DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox', 'Les titres de la playlist absents de ta Freebox sont listés sous la bibliothèque', 'Marche aussi avec Auto IA et sur l\'enceinte']],
   ['3.5.0', ['Auto IA plus inventive : pour chaque enchaînement l\'IA choisit la technique, la durée (8, 12 ou 16 mesures, 16 plus rare) et parfois un effet (corne, sirène, laser, drop)', 'Jamais deux fois de suite la même technique, ni la même durée trop souvent', 'Même sans IA, l\'ordre calculé varie les enchaînements']],
@@ -1162,7 +1166,7 @@ function renderSp() {
   for (const pl of spLists) {
     const m = spMatch(pl).filter(i => i >= 0).length, b = document.createElement('button');
     b.className = spSel && spSel.id === pl.id ? 'sel sp' : 'sp'; b.append('● ' + pl.name);
-    const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length; b.append(s);
+    const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length + (m < pl.items.length ? ' · ' + (pl.items.length - m) + ' manquant' + (pl.items.length - m > 1 ? 's' : '') : ''); b.append(s);
     b.onclick = () => { spSelect(spSel && spSel.id === pl.id ? null : pl); if (spSel) showTab('tracks'); };
     box.append(b);
   }
@@ -1192,7 +1196,7 @@ function renderList() {
   const spM = spSel ? spMatch(spSel) : null;
   let idx = (spM ? spM.filter(i => i >= 0) : tracks.map((t, i) => i).filter(i => !sel.value || tracks[i].folder === sel.value)).filter(i => !q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q));
   { const miss = spM ? spSel.items.filter((_, k) => spM[k] < 0) : [], d = $('#spMiss');
-    d.hidden = !miss.length; $('summary', d).textContent = miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' de la playlist pas trouvé' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox';
+    d.hidden = !miss.length; $('summary', d).textContent = '⚠️ ' + miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' manquant' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox · voir';
     const ol = $('#spMissList'); ol.textContent = ''; for (const it of miss) { const li = document.createElement('li'); li.textContent = it.t + (it.a ? ' · ' + it.a : ''); ol.append(li); } }
   const so = $('#sortSel').value;
   if (so === 'name') idx.sort((a, b) => splitName(tracks[a].name).t.localeCompare(splitName(tracks[b].name).t, 'fr'));
@@ -1209,12 +1213,12 @@ function renderList() {
     const tt = document.createElement('span'), nm = splitName(t.name); tt.className = 'tt';
     const n = document.createElement('span'); n.className = 'n';
     if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
-    n.append((t.href && t.file ? '📱 ' : '') + nm.t);
+    n.append(nm.t);
     const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = nm.a || t.folder || '';
     tt.append(n, ar);
     const mt = document.createElement('span'); mt.className = 'mt';
     mt.innerHTML = '<span class="bp"></span><span class="du"></span><span></span><span class="ky"></span>';
-    const bp = mt.children[0]; bp.textContent = t.bpm ? t.bpm.toFixed(0) + ' BPM' : ''; bp.style.setProperty('--bpc', bpmCol(t.bpm));
+    const bp = mt.children[0]; const bpv = t.bpm || t.sbpm; bp.textContent = bpv ? bpv.toFixed(0) + ' BPM' : ''; bp.style.setProperty('--bpc', bpmCol(bpv));
     mt.children[1].textContent = t.dur ? fmt(t.dur) : '';
     const ky = mt.children[3]; ky.textContent = t.tk || ''; if (t.cam) { ky.title = 'Camelot ' + t.cam; ky.style.setProperty('--kc', keyCol(t.cam)); }
     const ab = document.createElement('span'); ab.className = 'ab';
@@ -1254,7 +1258,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -1306,7 +1310,7 @@ async function aiStart() {
     else if (j.state === 'prêt') {
       clearInterval(aiMix.poll); if (aiMix.ready) return; aiMix.ready = true;
       const byKey = new Map(tracks.map((t, i) => [t.key, i])), idx = [];
-      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; if (t.key && t.kv === 2) { tracks[k].tk = t.key; tracks[k].cam = t.camelot; tracks[k].tkv = 2; db.put(tracks[k]); } }
+      for (const t of j.tracks) { const k = byKey.get('share|' + t.name); if (k === undefined) continue; idx.push(k); if (t.style) aiMix.styles['share|' + t.name] = t.style; if (t.dur && !tracks[k].dur) tracks[k].dur = t.dur; if (t.bpm && !tracks[k].bpm) tracks[k].sbpm = t.bpm; if (t.key && t.kv === 2) { tracks[k].tk = t.key; tracks[k].cam = t.camelot; tracks[k].tkv = 2; db.put(tracks[k]); } }
       for (const i of order) if (!idx.includes(i)) idx.push(i);
       // on part du titre qui joue
       const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;
@@ -1354,7 +1358,8 @@ async function startAuto() {
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
   auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
   let L = liveDeck();
-  if (!L.buf) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
+  // à l'arrêt, la platine doit avoir un titre de la liste choisie (dossier ou playlist), sinon on prend le 1er de la liste
+  if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
   if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
   status('Mix auto en route : ' + L.track.name);
   prepNext();

@@ -854,6 +854,39 @@ AI_KEY = os.environ.get('DJMIX_GROQ_KEY', '').strip()
 AI_MODEL = os.environ.get('DJMIX_GROQ_MODEL', 'openai/gpt-oss-20b')
 
 
+# analyses gardées sur disque entre deux mises à jour (volume Docker) : on ne réécoute que les nouveaux titres
+CACHE_DIR = os.environ.get('DJMIX_CACHE', '')
+ANALYSE_V = 2  # à augmenter quand l'analyse change (tous les titres seront réécoutés une fois)
+CACHE_LOCK = threading.Lock()
+
+
+def cache_load():
+    if not CACHE_DIR:
+        return
+    try:
+        with open(os.path.join(CACHE_DIR, 'analyses.json')) as f:
+            d = json.load(f)
+        if d.get('v') == ANALYSE_V:
+            INFO.update(d.get('info', {}))
+            log('analyses retrouvées :', len(INFO))
+    except (OSError, ValueError):
+        pass
+
+
+def cache_save():
+    if not CACHE_DIR:
+        return
+    with CACHE_LOCK:
+        try:
+            os.makedirs(CACHE_DIR, exist_ok=True)
+            p = os.path.join(CACHE_DIR, 'analyses.json')
+            with open(p + '.tmp', 'w') as f:
+                json.dump({'v': ANALYSE_V, 'info': dict(INFO)}, f, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+            os.replace(p + '.tmp', p)
+        except OSError as e:
+            log('cache non enregistré', e)
+
+
 def analyse_url(name, url, tmpdir):
     if url in INFO:
         return INFO[url]
@@ -868,6 +901,7 @@ def analyse_url(name, url, tmpdir):
     info['key'], info['camelot'] = detect_key(x, info)
     info['dur'] = len(x) / SR
     INFO[url] = info
+    cache_save()
     return info
 
 
@@ -1094,7 +1128,7 @@ def vary(tx, bpms, seed=''):
     return [f'{t}/{m}/{fx}' for t, m, fx in out]
 
 
-def ai_job(key, share, folder, only=()):
+def ai_job(key, share, folder, only=(), limit=0):
     job = JOBS[key]
     tmp = os.path.join(ROOT, 'ia-' + uuid.uuid4().hex[:6])
     os.makedirs(tmp, exist_ok=True)
@@ -1103,6 +1137,8 @@ def ai_job(key, share, folder, only=()):
         if only:  # playlist Spotify : seulement ses titres
             names = set(only)
             items = [it for it in items if it[0] in names] or items
+        if limit:  # test rapide
+            items = items[:limit]
         job['total'] = len(items)
         tr = []
         from concurrent.futures import ThreadPoolExecutor
@@ -1144,12 +1180,12 @@ def ai_job(key, share, folder, only=()):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def ai_mix(share, folder, only=()):
-    key = share + '|' + folder + '|' + '\n'.join(only)
+def ai_mix(share, folder, only=(), limit=0):
+    key = share + '|' + folder + '|' + '\n'.join(only) + '|' + str(limit)
     job = JOBS.get(key)
     if not job or job['state'] == 'erreur' or (job['state'] == 'prêt' and time.time() - job['t'] > 600):
         job = JOBS[key] = dict(state='analyse', done=0, total=0, t=time.time(), ai=bool(ai_providers()))
-        threading.Thread(target=ai_job, args=(key, share, folder, only), daemon=True).start()
+        threading.Thread(target=ai_job, args=(key, share, folder, only, limit), daemon=True).start()
     return {k: v for k, v in job.items() if k != 't'}
 
 
@@ -1209,7 +1245,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 9, 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 10, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1238,7 +1274,7 @@ class H(BaseHTTPRequestHandler):
                 share = q.get('share', '')
                 if not share_ok(share):
                     raise ValueError('lien de partage refusé')
-                j = ai_mix(share, q.get('folder', ''), [n for n in q.get('only', '').split('\n') if n])
+                j = ai_mix(share, q.get('folder', ''), [n for n in q.get('only', '').split('\n') if n], int(q.get('limit', '0')) if q.get('limit', '0').isdigit() else 0)
                 if q.get('apply') == '1' and s and j.get('state') == 'prêt':
                     s.apply_ai(j['tracks'])
                 if q.get('apply') == '0' and s:
@@ -1273,5 +1309,6 @@ class H(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     os.makedirs(ROOT, exist_ok=True)
     port = int(os.environ.get('PORT', '8080'))
+    cache_load()
     log('DJMix serveur sur le port', port)
     ThreadingHTTPServer(('', port), H).serve_forever()
