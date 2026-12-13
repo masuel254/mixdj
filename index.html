@@ -132,6 +132,10 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;border-radius:20px;font-size:13px}
 .chips button.sel{background:var(--a);color:#000;border-color:var(--a)}
+.sph{font-size:16px;margin-top:16px;color:#1ed760}
+.chips button.sp{border-color:#1ed76066}.chips button.sp.sel{background:#1ed760;border-color:#1ed760;color:#000}
+#spMiss summary{font-size:13px;color:var(--hot);min-height:32px}
+#spMiss ol{margin:4px 0 0;padding-left:22px;font-size:13px;color:var(--dim)}
 .chips small{color:inherit;opacity:.7;font-weight:400}
 .empty{color:var(--dim);margin:10px 0 0}
 #hist ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
@@ -352,12 +356,18 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
       </div>
       <p id="listInfo"></p>
+      <details id="spMiss" hidden><summary></summary><ol id="spMissList"></ol></details>
       <ol id="list"></ol>
       <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
     </div>
     <div class="pane" data-pane="lists" hidden>
       <p class="small">Chaque dossier de ta Freebox est une playlist. Touche-en une pour ne mixer qu'elle.</p>
       <div class="chips" id="folderChips"></div>
+      <h3 class="sph">Spotify</h3>
+      <p class="small">Colle le lien d'une playlist Spotify (Partager → Copier le lien). DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox. Spotify ne laisse pas mixer sa musique : les titres manquants sont listés.</p>
+      <div class="sbar"><label class="search"><input id="spUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></label><button id="spGo">Importer</button></div>
+      <div class="chips" id="spChips" style="margin-top:8px"></div>
+      <div class="row" style="max-width:260px;margin-top:8px"><button id="spDel" hidden>Oublier cette playlist</button></div>
     </div>
     <div class="pane" data-pane="fxs" hidden>
       <p class="small">La façon dont le mode Auto passe d'un titre à l'autre. « Intelligent » choisit tout seul selon les morceaux.</p>
@@ -406,9 +416,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.5.0';
+const VERSION = '3.6.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.0', ['Playlists Spotify : colle le lien d\'une playlist (onglet Playlists), DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox', 'Les titres de la playlist absents de ta Freebox sont listés sous la bibliothèque', 'Marche aussi avec Auto IA et sur l\'enceinte']],
   ['3.5.0', ['Auto IA plus inventive : pour chaque enchaînement l\'IA choisit la technique, la durée (8, 12 ou 16 mesures, 16 plus rare) et parfois un effet (corne, sirène, laser, drop)', 'Jamais deux fois de suite la même technique, ni la même durée trop souvent', 'Même sans IA, l\'ordre calculé varie les enchaînements']],
   ['3.4.0', ['Nouvelle interface plus pro, d\'après ta maquette : ⚙ à gauche, DJMix au centre, i et ♫ à droite', 'Cartes A et B avec titre, BPM et tempo ; bouton lecture au centre du disque ; volume debout à côté de chaque platine avec + et −', 'Colonne du milieu : Aléatoire, Auto, Auto IA', 'Rangée ⏮ début, boucle A, crossfader rose → bleu, boucle B, ⏭ suivant ; effets Corne, Sirène, Laser, Drop avec icônes', 'Bibliothèque avec onglets (Bibliothèque, Playlists, Effets), recherche par titre ou artiste, filtres (dossier, tri), BPM et tonalité en couleur, boutons A et B', 'Tonalité de chaque titre détectée sur l\'iPhone (et par le Mix IA)', 'Barre du bas : Mix, Dossiers, Historique (derniers titres joués), Réglages']],
   ['3.3.0', ['Mix IA : plus de blancs entre les chansons, chaque titre s\'enchaîne avec la transition prévue', 'Si le titre suivant tarde à arriver (réseau lent), DJMix boucle les dernières mesures comme un DJ au lieu de laisser un blanc', 'Volume égalisé : chaque chanson est ramenée au même niveau sonore (sur l\'iPhone et sur l\'enceinte)', 'Plus de message AirPlay d\'iOS à l\'ouverture : DJMix ne propose plus rien tout seul']],
@@ -1094,6 +1105,69 @@ function splitName(n) { const m = (n || '').split(/\s+[-–—]\s+/); return m.l
 const bpmCol = b => !b ? '' : b < 100 ? '#3ddc84' : b < 118 ? '#19e3ff' : b < 126 ? '#a78bfa' : b < 132 ? '#ff2e88' : '#ff9f1c';
 const keyCol = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? 'hsl(' + ((+m[1] - 1) * 30 + 330) % 360 + ',' + (m[2] === 'A' ? '95%,64%)' : '80%,72%)') : ''; };
 const camNum = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? +m[1] * 2 + (m[2] === 'B') : 99; };
+/* ---------- playlists Spotify : on lit la liste des titres, on mixe ceux qu'on a en MP3 ---------- */
+const LSP = 'djmix-sp';
+let spLists = []; try { spLists = JSON.parse(localStorage.getItem(LSP) || '[]'); } catch (e) {}
+let spSel = null; try { const id = localStorage.getItem(LSP + '-sel'); spSel = spLists.find(p => p.id === id) || null; } catch (e) {}
+const spSave = () => { try { localStorage.setItem(LSP, JSON.stringify(spLists)); localStorage.setItem(LSP + '-sel', spSel ? spSel.id : ''); } catch (e) {} };
+const SPSTOP = new Set(['feat', 'ft', 'featuring', 'remaster', 'remastered', 'radio', 'edit', 'version', 'original', 'mix', 'extended', 'officiel', 'official', 'audio', 'video', 'clip', 'lyrics', 'lyric', 'the', 'le', 'la', 'les', 'a', 'mp3']);
+const spTok = s => normTxt(s).replace(/[([].*?[)\]]/g, ' ').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w && !SPSTOP.has(w) && !/^(19|20)\d\d$/.test(w));
+// pour chaque titre Spotify : l'index du MP3 qui lui correspond (ou -1)
+function spMatch(pl) {
+  const cand = tracks.map((t, i) => ({ i, f: new Set(spTok(t.name)) })), used = new Set();
+  return pl.items.map(it => {
+    const tt = spTok(it.t), ta = spTok(it.a.split(',')[0]);
+    if (!tt.length) return -1;
+    let best = -1, bs = 0;
+    for (const c of cand) {
+      if (used.has(c.i) || !c.f.size) continue;
+      const tc = tt.filter(w => c.f.has(w)).length / tt.length;
+      if (tc < 0.6) continue;
+      const all = new Set(tt.concat(ta)), fc = [...c.f].filter(w => all.has(w)).length / c.f.size;
+      const ac = ta.length ? ta.filter(w => c.f.has(w)).length / ta.length : 0;
+      const s = tc * 0.6 + fc * 0.3 + ac * 0.1;
+      if (s > bs) { bs = s; best = c.i; }
+    }
+    if (bs < 0.7) return -1;
+    used.add(best); return best;
+  });
+}
+function spSelect(pl) {
+  spSel = pl; spSave(); played.clear();
+  if (pl) $('#folderSel').value = '';
+  if (aiMix.on) aiStop();
+  makeOrder(); renderList();
+  if (pl) { const m = spMatch(pl).filter(i => i >= 0).length; status('Playlist Spotify « ' + pl.name + ' » : ' + m + ' titre' + (m > 1 ? 's' : '') + ' sur ' + pl.items.length + ' trouvés sur ta Freebox.'); }
+  if (auto) { const L = liveDeck(), N = other(L); if (!N.playing && !mixing) { N.track = null; N.buf = null; curPlan = null; prepNext(); } }
+}
+async function spImport() {
+  const url = $('#spUrl').value.trim(), base = srvBase();
+  if (!spotifyId(url)) return status('Colle le lien d\'une playlist Spotify (Partager → Copier le lien).');
+  if (!base) return status('Il faut l\'adresse du serveur DJMix dans les Réglages.');
+  $('#spGo').disabled = true; status('Lecture de la playlist Spotify…');
+  try {
+    const r = await fetch(base + 'api/spotify?' + new URLSearchParams({ url }), { cache: 'no-store' }), j = await r.json();
+    if (!r.ok || !j.items) throw new Error(j.error || ('HTTP ' + r.status));
+    const pl = { id: j.id, name: j.name, url, items: j.items };
+    spLists = spLists.filter(p => p.id !== pl.id); spLists.unshift(pl); $('#spUrl').value = '';
+    spSelect(pl); showTab('tracks');
+  } catch (e) { status('Spotify : ' + e.message + '. La playlist doit être publique.'); }
+  finally { $('#spGo').disabled = false; }
+}
+const spotifyId = u => { const m = /playlist[/:]([A-Za-z0-9]{16,40})/.exec(u || ''); return m ? m[1] : ''; };
+$('#spGo').onclick = spImport;
+function renderSp() {
+  const box = $('#spChips'); box.textContent = '';
+  for (const pl of spLists) {
+    const m = spMatch(pl).filter(i => i >= 0).length, b = document.createElement('button');
+    b.className = spSel && spSel.id === pl.id ? 'sel sp' : 'sp'; b.append('● ' + pl.name);
+    const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length; b.append(s);
+    b.onclick = () => { spSelect(spSel && spSel.id === pl.id ? null : pl); if (spSel) showTab('tracks'); };
+    box.append(b);
+  }
+  $('#spDel').hidden = !spSel;
+}
+$('#spDel').onclick = () => { if (!spSel) return; spLists = spLists.filter(p => p !== spSel); spSelect(null); };
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
   $('#empty').style.display = tracks.length ? 'none' : '';
@@ -1106,21 +1180,26 @@ function renderList() {
   const ch = $('#folderChips'); ch.textContent = '';
   [''].concat(fs).forEach(f => {
     const l = f ? tracks.filter(t => t.folder === f) : tracks, d = totalDur(l), b = document.createElement('button');
-    b.className = sel.value === f ? 'sel' : ''; b.append(f || 'Tout');
+    b.className = sel.value === f && !spSel ? 'sel' : ''; b.append(f || 'Tout');
     const s = document.createElement('small'); s.textContent = ' ' + l.length + (d ? ' · ' + d : ''); b.append(s);
-    b.onclick = () => { sel.value = f; sel.onchange(); showTab('tracks'); };
+    b.onclick = () => { if (spSel) { spSel = null; spSave(); } sel.value = f; sel.onchange(); showTab('tracks'); };
     ch.append(b);
   });
   if (!fs.length) ch.textContent = 'Pas encore de dossier : mets ton lien Freebox dans les Réglages.';
   const q = normTxt($('#search').value.trim());
-  let idx = tracks.map((t, i) => i).filter(i => (!sel.value || tracks[i].folder === sel.value) && (!q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q)));
+  renderSp();
+  const spM = spSel ? spMatch(spSel) : null;
+  let idx = (spM ? spM.filter(i => i >= 0) : tracks.map((t, i) => i).filter(i => !sel.value || tracks[i].folder === sel.value)).filter(i => !q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q));
+  { const miss = spM ? spSel.items.filter((_, k) => spM[k] < 0) : [], d = $('#spMiss');
+    d.hidden = !miss.length; $('summary', d).textContent = miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' de la playlist pas trouvé' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox';
+    const ol = $('#spMissList'); ol.textContent = ''; for (const it of miss) { const li = document.createElement('li'); li.textContent = it.t + (it.a ? ' · ' + it.a : ''); ol.append(li); } }
   const so = $('#sortSel').value;
   if (so === 'name') idx.sort((a, b) => splitName(tracks[a].name).t.localeCompare(splitName(tracks[b].name).t, 'fr'));
   else if (so === 'bpm') idx.sort((a, b) => (tracks[a].bpm || 999) - (tracks[b].bpm || 999));
   else if (so === 'key') idx.sort((a, b) => camNum(tracks[a].cam) - camNum(tracks[b].cam));
   else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
-  { const l = tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
-    $('#listInfo').textContent = l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') : ''; }
+  { const l = spM ? spM.filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
+    $('#listInfo').textContent = (spSel ? 'Spotify « ' + spSel.name + ' » · ' : '') + (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
     if (tag) li.className = 'cur';
@@ -1193,7 +1272,7 @@ const inFolder = t => !$('#folderSel').value || t.folder === $('#folderSel').val
 const played = new Set();
 const aiMix = { on: false, poll: 0, styles: {}, ready: false };
 function makeOrder() {
-  order = tracks.map((_, i) => i).filter(i => inFolder(tracks[i]));
+  order = spSel ? spMatch(spSel).filter(i => i >= 0) : tracks.map((_, i) => i).filter(i => inFolder(tracks[i]));
   if (!order.length) order = tracks.map((_, i) => i);
   if ($('#shuffle').checked) for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
 }
@@ -1214,7 +1293,8 @@ async function aiStart() {
   if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
   if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le mode AUTO continue.'); return; }
   const folder = $('#folderSel').value || '';
-  const ask = async apply => { const r = await fetch(base + 'api/aimix?' + new URLSearchParams({ share, folder, apply: apply ? '1' : '' }), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  const only = spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '';
+  const ask = async apply => { const r = await fetch(base + 'api/aimix?' + new URLSearchParams({ share, folder: spSel ? '' : folder, only, apply: apply ? '1' : '' }), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   clearInterval(aiMix.poll);
   const tick = async () => {
     if (!aiMix.on) return clearInterval(aiMix.poll);
@@ -1246,12 +1326,12 @@ function aiStop() {
   aiMix.on = false; aiMix.styles = {}; clearInterval(aiMix.poll);
   $('#aiBtn').classList.remove('on'); $('#aiBtn').setAttribute('aria-pressed', false);
   makeOrder();
-  if (radio.on) { const share = lsGet(); fetch(srvBase() + 'api/aimix?' + new URLSearchParams({ share, folder: $('#folderSel').value || '', apply: '0' })).catch(() => {}); }
+  if (radio.on) { const share = lsGet(); fetch(srvBase() + 'api/aimix?' + new URLSearchParams({ share, folder: spSel ? '' : $('#folderSel').value || '', only: spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '', apply: '0' })).catch(() => {}); }
 }
 $('#aiBtn').onclick = () => { if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au mode AUTO normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
-$('#folderSel').onchange = () => { played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
+$('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 function nextTrack(current) {
   if (!tracks.length) return null;
   const i = order.indexOf(tracks.indexOf(current));
@@ -1593,6 +1673,7 @@ async function radioStart() {
   radioMsg('Le serveur prépare le mix, la musique continue ici en attendant…');
   try {
     const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: $('#tStyle').value, beats: $('#tLen').value, vol: $('#radioVol').value });
+    if (spSel) { const names = spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)); if (names.length) q.set('only', names.join('\n')); }
     if (cur) { q.set('first', cur.key.slice(6)); q.set('at', (L.pos() + 16 * L.rate).toFixed(1)); }
     let j = await radioApi('start?' + q);
     for (let i = 0; i < 60 && radio.on && !j.ready; i++) {

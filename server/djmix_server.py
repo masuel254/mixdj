@@ -39,6 +39,63 @@ def fetch(u, timeout=60):
         return r.read()
 
 
+# ---------------------------------------------------------------- playlists Spotify (liste des titres seulement)
+SPOTIFY_EMBED = os.environ.get('DJMIX_SPOTIFY_EMBED', 'https://open.spotify.com/embed/playlist/')
+SPCACHE = {}
+
+
+def spotify_id(u):
+    m = re.search(r'playlist[/:]([A-Za-z0-9]{16,40})', u or '')
+    return m.group(1) if m else ''
+
+
+def spotify_playlist(u):
+    """Lit une playlist Spotify publique depuis sa page « embed » : nom + [{t: titre, a: artiste, d: secondes}]."""
+    pid = spotify_id(u)
+    if not pid:
+        raise ValueError('lien de playlist Spotify non reconnu')
+    c = SPCACHE.get(pid)
+    if c and time.time() - c[0] < 600:
+        return c[1]
+    req = urllib.request.Request(SPOTIFY_EMBED + pid, headers={
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+        'Accept-Language': 'fr-FR,fr;q=0.9'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        html = r.read().decode('utf-8', 'replace')
+    found = None
+    for m in re.finditer(r'<script[^>]*type="application/json"[^>]*>(.*?)</script>', html, re.S):
+        try:
+            data = json.loads(m.group(1))
+        except ValueError:
+            continue
+        stack = [data]
+        while stack and found is None:
+            o = stack.pop()
+            if isinstance(o, dict):
+                if isinstance(o.get('trackList'), list) and o['trackList']:
+                    found = o
+                    break
+                stack.extend(o.values())
+            elif isinstance(o, list):
+                stack.extend(o)
+        if found:
+            break
+    if not found:
+        raise ValueError('playlist introuvable (elle doit être publique)')
+    items = []
+    for x in found['trackList']:
+        if not isinstance(x, dict):
+            continue
+        t = x.get('title') or x.get('name') or ''
+        a = x.get('subtitle') or ', '.join(v.get('name', '') for v in x.get('artists', []) if isinstance(v, dict))
+        d = x.get('duration') or x.get('duration_ms') or 0
+        if t:
+            items.append({'t': str(t)[:200], 'a': str(a)[:200], 'd': round(d / 1000) if d else 0})
+    out = {'id': pid, 'name': str(found.get('name') or found.get('title') or 'Playlist Spotify')[:120], 'items': items}
+    SPCACHE[pid] = (time.time(), out)
+    return out
+
+
 # ---------------------------------------------------------------- liste des titres
 def list_share(share, folder=''):
     """Parcourt le partage (3 niveaux). Retourne [(nom, url, dossier)]."""
@@ -500,7 +557,7 @@ def render(style, A, B, T, bars):
 
 # ---------------------------------------------------------------- session de mix
 class Session:
-    def __init__(self, share, folder, shuffle, style, beats, first='', first_at=0.0, gain=1.0):
+    def __init__(self, share, folder, shuffle, style, beats, first='', first_at=0.0, gain=1.0, only=None):
         self.id = uuid.uuid4().hex[:10]
         self.dir = os.path.join(ROOT, self.id)
         os.makedirs(self.dir, exist_ok=True)
@@ -513,6 +570,7 @@ class Session:
         self.played = 0.0
         self.plan = ''
         self.first, self.first_at = first, first_at
+        self.only = only or []
         self.gain = self.gain_now = gain
         self.ai_styles = {}
         self.thread = threading.Thread(target=self.run, daemon=True)
@@ -562,6 +620,9 @@ class Session:
         enc = None
         try:
             items = list_share(self.share, self.folder)
+            if getattr(self, 'only', None):  # playlist Spotify : seulement ces titres, dans cet ordre
+                by = {it[0]: it for it in items}
+                items = [by[n] for n in self.only if n in by] or items
             self.items = items
             if not items:
                 raise RuntimeError('aucun MP3 trouvé dans ce partage')
@@ -985,12 +1046,15 @@ def vary(tx, bpms, seed=''):
     return [f'{t}/{m}/{fx}' for t, m, fx in out]
 
 
-def ai_job(key, share, folder):
+def ai_job(key, share, folder, only=()):
     job = JOBS[key]
     tmp = os.path.join(ROOT, 'ia-' + uuid.uuid4().hex[:6])
     os.makedirs(tmp, exist_ok=True)
     try:
         items = list_share(share, folder)
+        if only:  # playlist Spotify : seulement ses titres
+            names = set(only)
+            items = [it for it in items if it[0] in names] or items
         job['total'] = len(items)
         tr = []
         from concurrent.futures import ThreadPoolExecutor
@@ -1032,12 +1096,12 @@ def ai_job(key, share, folder):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def ai_mix(share, folder):
-    key = share + '|' + folder
+def ai_mix(share, folder, only=()):
+    key = share + '|' + folder + '|' + '\n'.join(only)
     job = JOBS.get(key)
     if not job or job['state'] == 'erreur' or (job['state'] == 'prêt' and time.time() - job['t'] > 600):
         job = JOBS[key] = dict(state='analyse', done=0, total=0, t=time.time(), ai=bool(ai_providers()))
-        threading.Thread(target=ai_job, args=(key, share, folder), daemon=True).start()
+        threading.Thread(target=ai_job, args=(key, share, folder, only), daemon=True).start()
     return {k: v for k, v in job.items() if k != 't'}
 
 
@@ -1063,7 +1127,7 @@ def start_session(q):
         vol = max(0.0, min(1.0, num('vol', 1)))
         s = Session(share, q.get('folder', ''), q.get('shuffle') == '1', q.get('style', 'smart'),
                     int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32,
-                    q.get('first', ''), max(0.0, num('at', 0)), vol * vol)
+                    q.get('first', ''), max(0.0, num('at', 0)), vol * vol, [n for n in q.get('only', '').split('\n') if n])
         SESSION['s'] = s
         return s
 
@@ -1097,7 +1161,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 7, 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 8, 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1126,12 +1190,14 @@ class H(BaseHTTPRequestHandler):
                 share = q.get('share', '')
                 if not share_ok(share):
                     raise ValueError('lien de partage refusé')
-                j = ai_mix(share, q.get('folder', ''))
+                j = ai_mix(share, q.get('folder', ''), [n for n in q.get('only', '').split('\n') if n])
                 if q.get('apply') == '1' and s and j.get('state') == 'prêt':
                     s.apply_ai(j['tracks'])
                 if q.get('apply') == '0' and s:
                     s.ai_styles = {}
                 return self.send(200, j)
+            if path == '/api/spotify':
+                return self.send(200, spotify_playlist(q.get('url', '')))
             if path == '/api/durations':
                 share = q.get('share', '')
                 if not share_ok(share):
