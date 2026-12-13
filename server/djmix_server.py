@@ -237,12 +237,29 @@ class Track:
                 info = scale_info(info, r)
             else:
                 r = 1.0
+            # volume égalisé : chaque titre ramené au même niveau sonore
+            g = min(2.8, max(0.35, LOUD_TARGET / info['energy'])) if info.get('energy', 0) > 0.005 else 1.0
+            if abs(g - 1) > 0.02:
+                x *= np.float32(g)
             self.x, self.info, self.tempo = x, info, r
         finally:
             os.remove(path)
         log('chargé', self.title, f"{self.info['bpm']:.2f} BPM", f'x{self.tempo:.3f}',
             f"intro {self.info['intro']} outro {self.info['outro']} mesures")
         return self
+
+
+LOUD_TARGET = 0.2
+
+
+def limit(y):
+    """Limiteur doux : rien ne change sous 0,85, au-dessus le son est arrondi au lieu de saturer."""
+    a = np.abs(y)
+    over = a > 0.85
+    if over.any():
+        y = y.copy()
+        y[over] = np.sign(y[over]) * (0.85 + 0.15 * np.tanh((a[over] - 0.85) / 0.15))
+    return y
 
 
 def bpm_match(a, b):
@@ -601,7 +618,7 @@ class Session:
                 if g0 != g1 or g1 != 1.0:
                     block = block * np.linspace(g0, g1, len(block), dtype=np.float32)[:, None]
                     self.gain_now = g1
-                enc.stdin.write((np.clip(block, -1, 1) * 32767).astype('<i2').tobytes())
+                enc.stdin.write((np.clip(limit(block), -1, 1) * 32767).astype('<i2').tobytes())
                 written += len(block)
 
         p = int(cur.info['start'] * SR)

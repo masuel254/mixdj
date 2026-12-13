@@ -147,8 +147,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
     <h3 style="margin-top:14px">Serveur DJMix (AirPlay)</h3>
     <label>Adresse du serveur<input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/djmix/"></label>
-    <p class="small">Trouvée toute seule à partir du relais. Pour écouter sur ton enceinte, choisis-la dans le Centre de contrôle de l'iPhone (AirPlay) : DJMix le voit, fait mixer ton serveur et envoie le mix comme une radio. Choisis « iPhone » pour revenir, la chanson continue.</p>
-    <div class="row"><button id="radioBtn">📡 Envoyer le mix sur l'enceinte (si le Centre de contrôle ne bascule pas)</button></div>
+    <p class="small">Trouvée toute seule à partir du relais. Le bouton ci-dessous fait mixer ton serveur et envoie le mix comme une radio vers l'enceinte que tu choisis. Choisis « iPhone » dans le Centre de contrôle pour revenir, la chanson continue.</p>
+    <div class="row"><button id="radioBtn">📡 Envoyer le mix sur l'enceinte</button></div>
     <h3 style="margin-top:14px">Mode auto</h3>
     <label>Transitions
       <select id="tStyle">
@@ -196,7 +196,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>6 · Crossfader (barre A–B)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
       <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
       <dt>8 · ♫ Titres</dt><dd>La liste des morceaux. Choisis un dossier en haut pour ne mixer que lui. « → A » ou « → B » met un titre sur une platine.</dd>
-      <dt>9 · Enceinte (AirPlay)</dt><dd>Choisis ton enceinte Devialet dans le Centre de contrôle de l'iPhone (AirPlay). DJMix le voit tout seul : ton serveur reprend le titre en cours et envoie le mix comme une radio. La musique continue sur l'iPhone le temps que ça démarre (une vingtaine de secondes). Pour revenir, choisis « iPhone » dans le Centre de contrôle : la chanson continue sur les platines. La petite barre 📡 se déplie pour le volume de l'enceinte (il change en une dizaine de secondes).</dd>
+      <dt>9 · Enceinte (AirPlay)</dt><dd>DJMix ne se connecte jamais tout seul à une enceinte : c'est toi qui choisis. Pour le mix fait par ton serveur, touche ⚙️ puis « 📡 Envoyer le mix sur l'enceinte » et choisis ta Devialet. La musique continue sur l'iPhone le temps que ça démarre. Pour revenir, choisis « iPhone » dans le Centre de contrôle : la chanson continue sur les platines. La petite barre 📡 se déplie pour le volume de l'enceinte.</dd>
       <dt>10 · Mode avancé</dt><dd>Montre les réglages de DJ ci‑dessous. Tu n'en as pas besoin pour mixer.</dd>
       <dt>11 · Aigu, Méd., Bass</dt><dd>L'égaliseur : plus ou moins d'aigus (cymbales, voix aiguës), de médiums (voix, guitares) ou de basses (grosse caisse). Astuce de DJ : couper les basses du morceau qui arrive, puis les échanger au moment du passage.</dd>
       <dt>12 · Filtre</dt><dd>À gauche, le son devient sourd comme à travers un mur. À droite, il ne reste que les aigus, comme une radio. Au milieu, rien ne change. On s'en sert pour faire monter la tension avant un passage.</dd>
@@ -287,9 +287,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.2.1';
+const VERSION = '3.3.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.3.0', ['Mix IA : plus de blancs entre les chansons, chaque titre s\'enchaîne avec la transition prévue', 'Si le titre suivant tarde à arriver (réseau lent), DJMix boucle les dernières mesures comme un DJ au lieu de laisser un blanc', 'Volume égalisé : chaque chanson est ramenée au même niveau sonore (sur l\'iPhone et sur l\'enceinte)', 'Plus de message AirPlay d\'iOS à l\'ouverture : DJMix ne propose plus rien tout seul']],
   ['3.2.1', ['La barre du haut (DJMix, i, ♫, ⚙️) reste figée en haut quand tu fais défiler', 'Mix IA : Groq répond de nouveau (Gemini prend le relais s\'il bloque)']],
   ['3.2.0', ['Plus de bouton AirPlay : choisis ton enceinte dans le Centre de contrôle de l\'iPhone, DJMix bascule tout seul sur le mix du serveur ; choisis « iPhone » pour revenir', 'Passage iPhone ↔ enceinte sans couper la chanson : le même titre continue au même endroit', 'La barre AirPlay reste repliée (touche-la pour le volume)', 'Bouton 🧠 MIX IA : le serveur écoute tous les titres du dossier (tempo, tonalité, énergie, intro, fin), calcule le meilleur ordre et une IA gratuite choisit la transition de chaque enchaînement', 'La musique démarre tout de suite pendant l\'analyse ; si l\'IA ne répond pas, l\'ordre calculé ou le mode AUTO prend le relais sans couper le son', 'Marche sur les platines et en AirPlay']],
   ['3.1.0', ['Bouton 🔀 ALÉA sur la console : les titres passent dans le désordre, sans répétition avant d\'avoir tout joué (aussi en AirPlay)', 'Durée totale du dossier choisi, au-dessus de la liste et dans le choix du dossier (ex. « Rap (29 · 1 h 42) »)', 'AirPlay : « Arrêter » rend le son à l\'iPhone et le mix continue sur les platines avec le titre qui passait', 'AirPlay : curseur 🔊 Volume qui règle le son de l\'enceinte (il change en une dizaine de secondes)']],
@@ -327,15 +328,7 @@ function route() {
   } else { if (player.srcObject) { player.pause(); player.srcObject = null; } analyser.connect(ctx.destination); }
   routed = want;
 }
-// lecteur discret qui joue du silence en boucle : l'iPhone voit DJMix comme « en lecture »,
-// donc le choix de l'enceinte dans le Centre de contrôle (AirPlay) arrive jusqu'à l'appli
-function keepAlive() {
-  if (radio.on || routed === 'stream') return;
-  if (player.getAttribute('src') !== SILENT) { player.srcObject = null; player.loop = true; player.src = SILENT; }
-  if (player.paused) player.play().catch(() => {});
-}
 function audio() {
-  keepAlive();
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
@@ -438,6 +431,8 @@ function analyse(buf) {
 /* ---------- analyse de la structure (comme un DJ qui écoute le morceau) ----------
    1er temps de chaque mesure, phrases de 4/8 mesures, intro (avant que la basse entre),
    pauses (breakdown), drop (retour de la basse), outro, énergie. */
+const LOUD_TARGET = 0.2;
+function normGain(t) { return t && t.energy > 0.005 ? clamp(LOUD_TARGET / t.energy, 0.35, 2.8) : 1; }
 function structure(buf, bpm, beat, start, end) {
   const none = { db: beat, nbar: 0, intro: 0, outro: 0, outroAt: end, drop: beat, breaks: [], energy: 0 };
   if (!bpm) return none;
@@ -614,7 +609,7 @@ class Deck {
 
   async load(track) {
     audio();
-    this.stop(); this.loop = null; this.track = track; this.buf = null;
+    this.stop(); this.loop = null; this.hold = false; this.track = track; this.buf = null;
     $('.ttl', this.el).textContent = 'Chargement… ' + track.name;
     $('.bv', this.el).textContent = '…';
     try {
@@ -628,6 +623,8 @@ class Deck {
       track.dur = buf.duration;
       this.peaks = peaks(buf);
       this.offset = 0; this.setTempo(0);
+      // volume égalisé : chaque titre est ramené au même niveau sonore (mesuré pendant l'analyse)
+      this.norm = normGain(track); if (this.in) setP(this.in.gain, this.norm, 0.05);
       $('.ttl', this.el).textContent = track.name;
       $('.bv', this.el).textContent = track.bpm ? track.bpm.toFixed(1) : '?';
       renderList(); this.draw();
@@ -1036,7 +1033,11 @@ async function aiStart() {
       const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;
       order = c > 0 ? idx.slice(c).concat(idx.slice(0, c)) : idx;
       if (radio.on) { try { await ask(true); } catch (e) {} }
-      else if (auto) { const L = liveDeck(), N = other(L); if (N.track && !N.playing && !mixing) { N.track = null; N.buf = null; curPlan = null; prepNext(); } }
+      else if (auto) {
+        // on ne change le titre suivant que s'il reste le temps de le charger ; sinon il passe après
+        const L = liveDeck(), N = other(L), want = L.track && nextTrack(L.track);
+        if (want && N.track !== want && !N.playing && !mixing && L.remaining() > 45) { N.track = null; N.buf = null; curPlan = null; prepNext(); }
+      }
       renderList();
       status('🧠 Mix IA prêt (' + (j.by === 'ia' ? 'choisi par l\'IA' : 'ordre calculé, IA indisponible') + ') : ' + (j.story || ''));
     }
@@ -1092,8 +1093,19 @@ async function prepNext() {
   const t2 = t && nextTrack(t); if (t2 && !t2.file) ensureFile(t2).catch(() => {});
 }
 let curPlan = null;
+// le titre suivant n'est pas encore là (réseau lent) : comme un DJ, on boucle les dernières mesures au lieu de laisser un blanc
+function holdLoop(L) {
+  if (L.hold || L.loop || !L.track || !L.track.bpm) return;
+  const T = L.T, B = 4 * T, db = L.track.db || L.track.beat || 0;
+  if (L.remaining() > 4 * B / L.rate + 1.5) return;
+  const lastBar = Math.floor((L.end - db) / B - 0.001), s0 = db + Math.max(0, lastBar - 4) * B;
+  const pos = L.pos(), s = pos < s0 ? s0 : db + Math.floor((pos - db) / B) * B;
+  L.loop = { s, e: s + (pos < s0 ? 4 : 1) * B }; L.hold = true; L.start(0, pos);
+  status('⏳ Le titre suivant arrive : je boucle les dernières mesures en attendant…');
+}
 function getPlan(L, N) {
-  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + $('#tStyle').value + (Math.max(4, +$('#tLen').value / 4));
+  // même clé que plan() : sinon le plan est recalculé à chaque instant et le moment de la transition recule sans fin
+  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + ((aiMix.on && aiMix.styles[N.track.key || N.track.name]) || $('#tStyle').value) + (Math.max(4, +$('#tLen').value / 4));
   if (!curPlan || curPlan.key !== k) curPlan = plan(L, N, false);
   else if (L.pos() > curPlan.at + 0.2) curPlan = plan(L, N, false, curPlan); // avance manuelle : on recale sur la mesure suivante
   return curPlan;
@@ -1104,7 +1116,12 @@ setInterval(async () => {
   if (!auto || mixing || prepping) return;
   const L = liveDeck(), N = other(L);
   if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } return; }
-  if (!N.buf || N.playing) { if (!N.buf) prepNext(); return; }
+  if (!N.buf || N.playing) {
+    if (!N.buf) { prepNext(); holdLoop(L); }
+    return;
+  }
+  // le suivant vient d'arriver alors qu'on tournait en boucle : on enchaîne à la prochaine mesure
+  if (L.hold) { L.hold = false; mixing = true; curPlan = null; try { await doMix(L, N, plan(L, N, true)); } catch (e) { console.error(e); } mixing = false; return; }
   const p = getPlan(L, N);
   if (L.pos() >= p.at - 0.25 * L.rate) { mixing = true; curPlan = null; try { await doMix(L, N, p); } catch (e) { console.error(e); } mixing = false; }
 }, 100);
@@ -1162,7 +1179,7 @@ async function doMix(L, N, p) {
     startN(entry); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); FX.laser(); await waitUntil(entry); setXf(toN);
   } else { startN(ctx.currentTime + 0.01); setXf(toN); }
 
-  L.loop = null; L.stop(); L.reset(); N.setEq('low', 0); N.setEq('high', 0); setXf(toN);
+  L.loop = null; L.hold = false; L.stop(); L.reset(); N.setEq('low', 0); N.setEq('high', 0); setXf(toN);
   // rend au morceau son tempo d'origine doucement
   if (synced && Math.abs(N.tempo) > 0.001) tween(N.tempo, 0, 30, v => N.setTempo(v));
   status('En cours : ' + N.track.name + (N.track.bpm ? ' (' + N.track.bpm.toFixed(0) + ' BPM)' : ''));
@@ -1309,7 +1326,8 @@ async function radioStart() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   radio.on = true; radio.wireless = !!player.webkitCurrentPlaybackTargetIsWireless; radio.live = false;
   $('#radioBtn').classList.add('act'); $('#radioBar').hidden = false; $('#radioBar').open = false;
-  if (player.paused) player.play().catch(() => {});
+  if (!player.getAttribute('src')) { player.srcObject = null; player.src = SILENT; }
+  player.play().catch(() => {});
   // le serveur reprend le titre qui joue ici, un peu plus loin (le temps de préparer le flux) ; la musique continue ici en attendant
   const L = liveDeck(), cur = L.playing && L.track && L.track.key && L.track.key.startsWith('share|') ? L.track : null;
   radioMsg('Le serveur prépare le mix, la musique continue ici en attendant…');
@@ -1345,7 +1363,7 @@ function radioEnd() {
   radio.on = false; radio.live = false; clearInterval(radio.poll);
   document.body.classList.remove('radio'); $('#radioBtn').classList.remove('act'); $('#radioBar').hidden = true;
   player.removeEventListener('playing', takeover);
-  player.pause(); player.loop = true; player.src = SILENT; player.play().catch(() => {});
+  player.pause(); player.loop = false; player.removeAttribute('src'); player.load();
   decks.forEach(d => { $('.ttl', d.el).textContent = d.track ? d.track.name : 'Platine vide'; $('.bv', d.el).textContent = d.track && d.track.bpm ? d.bpmNow.toFixed(1) : '--'; });
   radioApi('stop').catch(() => {});
 }
@@ -1570,7 +1588,7 @@ setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 
 setInterval(() => { if (pending) applyUpdate(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 $('#newsBody').innerHTML = CHANGES.map(([v, l]) => '<b>v' + v + '</b><ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('');
-window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, get ctx() { return ctx; } };
+window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, get state() { return { auto, mixing, prepping, hold: decks.map(d => d.hold) }; }, get ctx() { return ctx; } };
 }
 </script>
 </body>
