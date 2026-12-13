@@ -117,6 +117,12 @@ input[type=file]{display:none}
     <div class="row" style="max-width:520px"><button id="upd">Rechercher une nouvelle version</button></div>
     <p id="updMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
     <p style="color:var(--dim);font-size:14px;margin:0">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
+    <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
+    <p style="color:var(--dim);font-size:14px;margin:4px 0 8px">Colle le lien de partage de ton dossier (Freebox OS ou Freebox Files > Partager). DJMix y va tout seul à chaque ouverture et importe les nouveaux MP3. Le lien reste uniquement sur ton iPhone.</p>
+    <input id="shareUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://….freeboxos.fr:…/share/…/" style="width:100%;font:16px Inter;color:var(--ink);background:#0f0b2a;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px">
+    <div class="row" style="max-width:520px"><button id="shareGo">Importer depuis la Freebox</button><button id="shareDel">Oublier le lien</button></div>
+    <p id="shareMsg" style="color:var(--hot);min-height:1.5em;margin:8px 0"></p>
+    <details id="shareDbg" hidden><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
     <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
   </section>
 
@@ -224,8 +230,9 @@ input[type=file]{display:none}
 
 <script>
 {
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const CHANGES = [
+  ['1.2.0', ['Réglages : lien de partage Freebox, DJMix va chercher tout seul les nouveaux MP3 à chaque ouverture']],
   ['1.1.1', ['Aide : comment importer depuis Freebox Files quand le dossier est grisé']],
   ['1.1.0', ['Bouton Réglages avec la version installée, la recherche de nouvelle version et la mise à jour automatique', 'Import d\'un dossier entier de MP3 en une fois', 'Les morceaux restent en mémoire dans l\'appli d\'une fois sur l\'autre', 'Les deux platines côte à côte, même sur iPhone', 'Numéro de version et liste des nouveautés']],
   ['1.0.0', ['Deux platines, égaliseur, filtre, crossfader', 'Effets de club et pads d\'effets', 'Analyse des BPM et mode auto avec 6 transitions']]
@@ -819,6 +826,70 @@ let wl = null;
 document.addEventListener('click', async () => { try { if (!wl && navigator.wakeLock) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => wl = null); } } catch (e) {} });
 document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'q') decks[0].toggle(); if (e.key === 'p') decks[1].toggle(); });
 renderList(); liveMark();
+/* ---------- import depuis un lien de partage Freebox ---------- */
+const LS = 'djmix-share';
+const shareLog = t => { $('#shareDbg').hidden = false; $('#shareLog').textContent += t + '\n'; };
+const lsGet = () => { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } };
+const lsSet = v => { try { v ? localStorage.setItem(LS, v) : localStorage.removeItem(LS); } catch (e) {} };
+$('#shareUrl').value = lsGet();
+function audioLinks(base, text, type) {
+  const out = new Map();
+  if (/json/.test(type) || /^\s*[\[{]/.test(text)) {
+    try {
+      const j = JSON.parse(text), arr = Array.isArray(j) ? j : (j.result && (j.result.files || j.result)) || j.files || [];
+      for (const f of [].concat(arr)) { const n = f && (f.name || f.filename); if (n && AUDIO.test(n)) out.set(n, new URL(f.url || encodeURIComponent(n), base).href); }
+    } catch (e) {}
+  }
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  for (const a of doc.querySelectorAll('a[href]')) {
+    const href = a.getAttribute('href'); let u; try { u = new URL(href, base); } catch (e) { continue; }
+    const name = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+    if (AUDIO.test(name) || AUDIO.test(a.textContent.trim())) out.set(AUDIO.test(name) ? name : a.textContent.trim(), u.href);
+  }
+  for (const m of text.matchAll(/["'(]([^"'()<>\s]+\.(?:mp3|m4a|aac|wav|ogg|flac))["')]/gi)) {
+    try { const u = new URL(m[1], base); const n = decodeURIComponent(u.pathname.split('/').pop()); if (!out.has(n)) out.set(n, u.href); } catch (e) {}
+  }
+  return out;
+}
+async function shareImport(manual) {
+  let url = ($('#shareUrl').value || '').trim();
+  if (!url) { if (manual) $('#shareMsg').textContent = 'Colle d\'abord le lien de partage.'; return; }
+  if (!/^https?:\/\//.test(url)) url = 'https://' + url;
+  if (!url.endsWith('/') && !AUDIO.test(url)) url += '/';
+  lsSet(url); $('#shareUrl').value = url; $('#shareLog').textContent = '';
+  const msg = t => { $('#shareMsg').textContent = t; if (!manual) status(t); };
+  msg('Connexion à la Freebox…');
+  let r, text;
+  try { r = await fetch(url, { cache: 'no-store' }); text = await r.text(); }
+  catch (e) {
+    shareLog('fetch: ' + e.message);
+    msg('La Freebox refuse que DJMix lise ce lien directement (sécurité des navigateurs). Il faudra un petit relais : je m\'en occupe.');
+    return;
+  }
+  shareLog('HTTP ' + r.status + ' ' + (r.headers.get('content-type') || '') + '\n' + text.slice(0, 600));
+  if (!r.ok) { msg('La Freebox répond « ' + r.status + ' ». Le lien a peut-être expiré.'); return; }
+  const links = audioLinks(r.url || url, text, r.headers.get('content-type') || '');
+  if (!links.size) { msg('Aucun MP3 trouvé à cette adresse. Envoie une capture des détails techniques ci-dessous.'); return; }
+  const have = new Set(tracks.map(t => t.name));
+  const todo = [...links].filter(([n]) => !have.has(n.replace(/\.[^.]+$/, '')));
+  if (!todo.length) { msg('Tout est à jour : ' + links.size + ' morceau(x) dans le dossier, rien de nouveau.'); return; }
+  let ok = 0;
+  for (const [name, href] of todo) {
+    msg('Téléchargement ' + (ok + 1) + ' / ' + todo.length + ' : ' + name);
+    try {
+      const fr = await fetch(href); if (!fr.ok) throw new Error('HTTP ' + fr.status);
+      const blob = await fr.blob();
+      const file = new File([blob], name, { type: blob.type || 'audio/mpeg' });
+      const t = { key: 'share|' + name, file, name: name.replace(/\.[^.]+$/, '') };
+      tracks.push(t); await db.put(t); ok++;
+    } catch (e) { shareLog(name + ' : ' + e.message); }
+  }
+  renderList(); makeOrder(); fillDecks();
+  msg(ok + ' nouveau(x) morceau(x) importé(s) depuis la Freebox' + (ok < todo.length ? ', ' + (todo.length - ok) + ' en échec.' : '.'));
+}
+$('#shareGo').onclick = () => { audio(); shareImport(true); };
+$('#shareDel').onclick = () => { lsSet(''); $('#shareUrl').value = ''; $('#shareMsg').textContent = 'Lien oublié.'; };
+if (lsGet()) setTimeout(() => shareImport(false), 1500);
 $('#ver').textContent = 'v' + VERSION;
 $('#setBtn').onclick = () => { const st = $('#settings'); st.hidden = !st.hidden; $('#setBtn').setAttribute('aria-expanded', !st.hidden); $('#setBtn').classList.toggle('on', !st.hidden); };
 /* mises à jour automatiques */
