@@ -85,7 +85,9 @@ j = json.load(sys.stdin)
 if j.get("state") != "prêt":
     print("❌ Mix IA :", j.get("state"), j.get("error", "")); sys.exit(1)
 t = j["tracks"]
-print("✅ MIX IA OK :", len(t), "titres, ordre", "choisi par l IA Groq" if j.get("by") == "ia" else "calculé (sans IA)")
+print("✅ MIX IA OK :", len(t), "titres, ordre", ("choisi par l IA " + j.get("ia_name", "")) if j.get("by") == "ia" else "calculé (sans IA)")
+for l in j.get("journal", []):
+    print("    IA", l)
 print("   ", j.get("story", ""))
 for x in t[:5]:
     print("    ", x["name"].rsplit(".", 1)[0][:40], "|", x["bpm"], "BPM |", x.get("key"), x.get("camelot"), "|", x.get("style") or "-")
