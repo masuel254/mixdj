@@ -49,13 +49,13 @@ def spotify_id(u):
     return m.group(1) if m else ''
 
 
-def spotify_playlist(u):
+def spotify_playlist(u, fresh=False):
     """Lit une playlist Spotify publique depuis sa page « embed » : nom + [{t: titre, a: artiste, d: secondes}]."""
     pid = spotify_id(u)
     if not pid:
         raise ValueError('lien de playlist Spotify non reconnu')
     c = SPCACHE.get(pid)
-    if c and time.time() - c[0] < 600:
+    if c and not fresh and time.time() - c[0] < 600:
         return c[1]
     req = urllib.request.Request(SPOTIFY_EMBED + pid, headers={
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
@@ -1281,7 +1281,7 @@ class H(BaseHTTPRequestHandler):
                     s.ai_styles = {}
                 return self.send(200, j)
             if path == '/api/spotify':
-                return self.send(200, spotify_playlist(q.get('url', '')))
+                return self.send(200, spotify_playlist(q.get('url', ''), q.get('fresh') == '1'))
             if path == '/api/durations':
                 share = q.get('share', '')
                 if not share_ok(share):

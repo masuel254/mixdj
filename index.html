@@ -18,6 +18,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0a0b11;--panel:#13151f;--card:#181b27;--line:#262a3a;--ink:#eef0f8;--dim:#8a8fa8;--a:#ff2e88;--b:#19e3ff;--hot:#ffe600;--ok:#2bff6a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#1b1430 0,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh;-webkit-tap-highlight-color:transparent;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
 section{scroll-margin-top:calc(64px + env(safe-area-inset-top))}
 h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;margin:0}
@@ -135,6 +136,8 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .sph{font-size:16px;margin-top:16px;color:#1ed760}
 .chips button.sp{border-color:#1ed76066}.chips button.sp.sel{background:#1ed760;border-color:#1ed760;color:#000}
 #spMiss{margin:6px 0 8px}
+.spm{margin-top:8px}.spm summary{display:inline-flex;font-size:14px;color:#000;background:var(--hot);border-radius:20px;padding:0 14px;min-height:40px;list-style:none}.spm summary::-webkit-details-marker{display:none}.spm summary::after{content:' ▾'}.spm[open] summary::after{content:' ▴'}
+.spm ol{margin:6px 0;padding-left:24px;font-size:14px;color:var(--ink)}.spm li{padding:3px 0;border-bottom:1px solid #ffffff0d}.spm button{margin-top:6px;font-size:13px}
 #spMiss summary{display:inline-flex;font-size:14px;color:#000;background:var(--hot);border-radius:20px;padding:0 14px;min-height:38px;list-style:none}
 #spMiss summary::-webkit-details-marker{display:none}
 #spMiss summary::after{content:' ▾'}#spMiss[open] summary::after{content:' ▴'}
@@ -370,6 +373,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <p class="small">Colle le lien d'une playlist Spotify (Partager → Copier le lien). DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox. Spotify ne laisse pas mixer sa musique : les titres manquants sont listés.</p>
       <div class="sbar"><label class="search"><input id="spUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></label><button id="spGo">Importer</button></div>
       <div class="chips" id="spChips" style="margin-top:8px"></div>
+      <div id="spMissBox"></div>
       <div class="row" style="max-width:260px;margin-top:8px"><button id="spDel" hidden>Oublier cette playlist</button></div>
     </div>
     <div class="pane" data-pane="fxs" hidden>
@@ -419,9 +423,11 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.2';
+const VERSION = '3.6.4';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.4', ['Playlists Spotify remises à jour toutes seules à chaque ouverture de l\'appli, et bouton 🔄 Rafraîchir sous chaque playlist']],
+  ['3.6.3', ['Playlists Spotify : sous chaque playlist, un bouton jaune « voir les X titres manquants » ouvre directement la liste', 'Toucher une playlist Spotify la choisit toujours (elle ne se désélectionne plus par erreur)']],
   ['3.6.2', ['Auto et Auto IA ne jouent que la liste choisie (dossier ou playlist Spotify) : plus de titre d\'ailleurs au démarrage', 'Plus d\'icône 📱 devant certains titres', 'Le BPM s\'affiche pour tous les titres écoutés par le Mix IA', 'Playlist Spotify : bouton jaune « ⚠️ X titres manquants · voir » au-dessus de la liste', 'Serveur : les titres déjà écoutés ne sont plus réécoutés après une mise à jour, et le test d\'installation est rapide (4 titres)']],
   ['3.6.1', ['Tonalités corrigées : le serveur ne met plus « E 12B » partout (le bruit de la batterie faussait la mesure)', 'Mix IA : la réponse de Groq est mieux comprise, elle n\'est plus rejetée']],
   ['3.6.0', ['Playlists Spotify : colle le lien d\'une playlist (onglet Playlists), DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox', 'Les titres de la playlist absents de ta Freebox sont listés sous la bibliothèque', 'Marche aussi avec Auto IA et sur l\'enceinte']],
@@ -1111,7 +1117,7 @@ const bpmCol = b => !b ? '' : b < 100 ? '#3ddc84' : b < 118 ? '#19e3ff' : b < 12
 const keyCol = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? 'hsl(' + ((+m[1] - 1) * 30 + 330) % 360 + ',' + (m[2] === 'A' ? '95%,64%)' : '80%,72%)') : ''; };
 const camNum = c => { const m = /^(\d+)([AB])$/.exec(c || ''); return m ? +m[1] * 2 + (m[2] === 'B') : 99; };
 /* ---------- playlists Spotify : on lit la liste des titres, on mixe ceux qu'on a en MP3 ---------- */
-const LSP = 'djmix-sp';
+const LSP = 'djmix-sp', spOpen = new Set();
 let spLists = []; try { spLists = JSON.parse(localStorage.getItem(LSP) || '[]'); } catch (e) {}
 let spSel = null; try { const id = localStorage.getItem(LSP + '-sel'); spSel = spLists.find(p => p.id === id) || null; } catch (e) {}
 const spSave = () => { try { localStorage.setItem(LSP, JSON.stringify(spLists)); localStorage.setItem(LSP + '-sel', spSel ? spSel.id : ''); } catch (e) {} };
@@ -1159,6 +1165,19 @@ async function spImport() {
   } catch (e) { status('Spotify : ' + e.message + '. La playlist doit être publique.'); }
   finally { $('#spGo').disabled = false; }
 }
+// relit la playlist sur Spotify (elle évolue) : nouveaux titres ajoutés, titres retirés enlevés
+async function spRefresh(pl, quiet) {
+  const base = srvBase(); if (!base || !pl.url) return;
+  if (!quiet) status('Mise à jour de « ' + pl.name + ' » depuis Spotify…');
+  try {
+    const r = await fetch(base + 'api/spotify?' + new URLSearchParams({ url: pl.url, fresh: '1' }), { cache: 'no-store' }), j = await r.json();
+    if (!r.ok || !j.items) throw new Error(j.error || ('HTTP ' + r.status));
+    const before = pl.items.length; pl.items = j.items; pl.name = j.name || pl.name; spSave();
+    if (spSel === pl) { makeOrder(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing && !mixing && N.track && !order.includes(tracks.indexOf(N.track))) { N.track = null; N.buf = null; curPlan = null; prepNext(); } } }
+    renderList();
+    if (!quiet) status('« ' + pl.name + ' » à jour : ' + j.items.length + ' titres sur Spotify (avant : ' + before + ').');
+  } catch (e) { if (!quiet) status('Spotify : ' + e.message); }
+}
 const spotifyId = u => { const m = /playlist[/:]([A-Za-z0-9]{16,40})/.exec(u || ''); return m ? m[1] : ''; };
 $('#spGo').onclick = spImport;
 function renderSp() {
@@ -1167,10 +1186,26 @@ function renderSp() {
     const m = spMatch(pl).filter(i => i >= 0).length, b = document.createElement('button');
     b.className = spSel && spSel.id === pl.id ? 'sel sp' : 'sp'; b.append('● ' + pl.name);
     const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length + (m < pl.items.length ? ' · ' + (pl.items.length - m) + ' manquant' + (pl.items.length - m > 1 ? 's' : '') : ''); b.append(s);
-    b.onclick = () => { spSelect(spSel && spSel.id === pl.id ? null : pl); if (spSel) showTab('tracks'); };
+    b.onclick = () => { spSelect(pl); showTab('tracks'); };
     box.append(b);
   }
-  $('#spDel').hidden = !spSel;
+  // sous les playlists : pour chacune, la liste des titres manquants à ouvrir d'un geste
+  const mb = $('#spMissBox'); mb.textContent = '';
+  for (const pl of spLists) {
+    const mm = spMatch(pl), miss = pl.items.filter((_, k) => mm[k] < 0), d = document.createElement('details');
+    d.className = 'spm'; d.open = spOpen.has(pl.id); d.ontoggle = () => { if (d.open) spOpen.add(pl.id); else spOpen.delete(pl.id); };
+    const su = document.createElement('summary');
+    su.textContent = miss.length ? '⚠️ ' + pl.name + (miss.length > 1 ? ' : voir les ' + miss.length + ' titres manquants' : ' : voir le titre manquant') : '✅ ' + pl.name + ' : aucun titre manquant';
+    d.append(su);
+    const ol = document.createElement('ol');
+    for (const it of miss) { const li = document.createElement('li'); li.textContent = it.t + (it.a ? ' · ' + it.a : ''); ol.append(li); }
+    const del = document.createElement('button'); del.textContent = 'Oublier cette playlist';
+    del.onclick = () => { spLists = spLists.filter(p => p !== pl); if (spSel === pl) spSelect(null); else { spSave(); renderList(); } };
+    const rf = document.createElement('button'); rf.textContent = '🔄 Rafraîchir'; rf.onclick = () => spRefresh(pl);
+    const row = document.createElement('div'); row.className = 'row'; row.append(rf, del);
+    d.append(ol, row); mb.append(d);
+  }
+  $('#spDel').hidden = true;
 }
 $('#spDel').onclick = () => { if (!spSel) return; spLists = spLists.filter(p => p !== spSel); spSelect(null); };
 function renderList() {
@@ -1196,7 +1231,7 @@ function renderList() {
   const spM = spSel ? spMatch(spSel) : null;
   let idx = (spM ? spM.filter(i => i >= 0) : tracks.map((t, i) => i).filter(i => !sel.value || tracks[i].folder === sel.value)).filter(i => !q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q));
   { const miss = spM ? spSel.items.filter((_, k) => spM[k] < 0) : [], d = $('#spMiss');
-    d.hidden = !miss.length; $('summary', d).textContent = '⚠️ ' + miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' manquant' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox · voir';
+    d.hidden = !miss.length; if (!d._t) { d._t = 1; d.ontoggle = () => { d._o = d.open; }; } d.open = !!d._o; $('summary', d).textContent = '⚠️ ' + miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' manquant' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox · voir';
     const ol = $('#spMissList'); ol.textContent = ''; for (const it of miss) { const li = document.createElement('li'); li.textContent = it.t + (it.a ? ' · ' + it.a : ''); ol.append(li); } }
   const so = $('#sortSel').value;
   if (so === 'name') idx.sort((a, b) => splitName(tracks[a].name).t.localeCompare(splitName(tracks[b].name).t, 'fr'));
@@ -1268,7 +1303,8 @@ const db = {
   if (saved && saved.length) {
     saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
     for (const t of saved) { if (t.tk && t.tkv !== 2) { delete t.tk; delete t.cam; } tracks.push(t); }  // anciennes tonalités du serveur (fausses) oubliées
-    await evictCache(); renderList(); makeOrder(); fillDecks(); status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
+    await evictCache(); renderList(); makeOrder(); fillDecks();
+    setTimeout(() => spLists.forEach(pl => spRefresh(pl, true)), 3000);  // playlists Spotify remises à jour à chaque ouverture status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
   }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 })();
