@@ -112,6 +112,7 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
 #list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
 #list li:nth-child(odd){background:#ffffff05}
+#list li.bad{opacity:.55}#list li.bad .ar{color:var(--hot);white-space:normal}
 #list li.cur{background:#ffe6000f;box-shadow:inset 3px 0 0 var(--hot)}
 .bars{display:flex;gap:2px;align-items:flex-end;height:20px;width:22px;padding:0 2px}
 .bars i{flex:1;border-radius:2px;background:var(--bc,#7d6bff)}
@@ -423,9 +424,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.4';
+const VERSION = '3.6.5';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.5', ['Fichier illisible : DJMix le retélécharge une fois, puis le saute et passe au suivant (plus de boucle sans fin)', 'La raison est affichée dans la liste (page d\'erreur du relais, faux MP3, fichier abîmé…)']],
   ['3.6.4', ['Playlists Spotify remises à jour toutes seules à chaque ouverture de l\'appli, et bouton 🔄 Rafraîchir sous chaque playlist']],
   ['3.6.3', ['Playlists Spotify : sous chaque playlist, un bouton jaune « voir les X titres manquants » ouvre directement la liste', 'Toucher une playlist Spotify la choisit toujours (elle ne se désélectionne plus par erreur)']],
   ['3.6.2', ['Auto et Auto IA ne jouent que la liste choisie (dossier ou playlist Spotify) : plus de titre d\'ailleurs au démarrage', 'Plus d\'icône 📱 devant certains titres', 'Le BPM s\'affiche pour tous les titres écoutés par le Mix IA', 'Playlist Spotify : bouton jaune « ⚠️ X titres manquants · voir » au-dessus de la liste', 'Serveur : les titres déjà écoutés ne sont plus réécoutés après une mise à jour, et le test d\'installation est rapide (4 titres)']],
@@ -801,8 +803,20 @@ class Deck {
     try {
       if (!track.file) { $('.ttl', this.el).textContent = 'Téléchargement… ' + track.name; await ensureFile(track); if (this.track !== track) return false; $('.ttl', this.el).textContent = 'Chargement… ' + track.name; }
       track.used = Date.now();
-      const ab = await track.file.arrayBuffer();
-      const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
+      const dec = ab => new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
+      let ab = await track.file.arrayBuffer(), buf;
+      try { buf = await dec(ab.slice(0)); }
+      catch (e) {
+        // illisible : on retélécharge une fois (téléchargement coupé ?), sinon on note pourquoi et on le saute
+        let why = fileWhy(ab);
+        if (track.href) {
+          delete track.file; $('.ttl', this.el).textContent = 'Nouvel essai… ' + track.name;
+          try { await ensureFile(track); if (this.track !== track) return false; ab = await track.file.arrayBuffer(); buf = await dec(ab.slice(0)); }
+          catch (e2) { why = track.file ? fileWhy(ab) : 'téléchargement impossible'; }
+        }
+        if (!buf) { track.bad = why; if (track.href) delete track.file; db.put(track); throw new Error(why); }
+      }
+      if (track.bad) { delete track.bad; db.put(track); }
       if (this.track !== track) return false;
       this.buf = buf;
       if (!track.bpm || track.av !== 3) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
@@ -817,7 +831,8 @@ class Deck {
       renderList(); this.draw();
       return true;
     } catch (e) {
-      $('.ttl', this.el).textContent = (track.href && !track.file ? 'Pas de réseau pour : ' : 'Fichier illisible : ') + track.name;
+      $('.ttl', this.el).textContent = (track.bad ? 'Fichier illisible : ' : 'Pas de réseau pour : ') + track.name;
+      if (track.bad) { status('⚠️ « ' + track.name + ' » est illisible (' + track.bad + ') : il est sauté.'); renderList(); }
       $('.bv', this.el).textContent = '--'; this.track = null;
       return false;
     }
@@ -1239,7 +1254,7 @@ function renderList() {
   else if (so === 'key') idx.sort((a, b) => camNum(tracks[a].cam) - camNum(tracks[b].cam));
   else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
   { const l = spM ? spM.filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
-    $('#listInfo').textContent = (spSel ? 'Spotify « ' + spSel.name + ' » · ' : '') + (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
+    $('#listInfo').textContent = (spSel ? 'Spotify « ' + spSel.name + ' » · ' : '') + (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') + (l.some(t => t.bad) ? ' · ⚠️ ' + l.filter(t => t.bad).length + ' illisible(s), sautés' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
     if (tag) li.className = 'cur';
@@ -1249,7 +1264,8 @@ function renderList() {
     const n = document.createElement('span'); n.className = 'n';
     if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
     n.append(nm.t);
-    const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = nm.a || t.folder || '';
+    const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = t.bad ? '⚠️ illisible, sauté : ' + t.bad : nm.a || t.folder || '';
+    if (t.bad) li.classList.add('bad');
     tt.append(n, ar);
     const mt = document.createElement('span'); mt.className = 'mt';
     mt.innerHTML = '<span class="bp"></span><span class="du"></span><span></span><span class="ky"></span>';
@@ -1293,7 +1309,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm, bad: t.bad })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -1302,7 +1318,8 @@ const db = {
   const saved = await db.all();
   if (saved && saved.length) {
     saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    for (const t of saved) { if (t.tk && t.tkv !== 2) { delete t.tk; delete t.cam; } tracks.push(t); }  // anciennes tonalités du serveur (fausses) oubliées
+    for (const t of saved) { delete t.bad;  // on redonne sa chance à chaque ouverture
+      if (t.tk && t.tkv !== 2) { delete t.tk; delete t.cam; } tracks.push(t); }  // anciennes tonalités du serveur (fausses) oubliées
     await evictCache(); renderList(); makeOrder(); fillDecks();
     setTimeout(() => spLists.forEach(pl => spRefresh(pl, true)), 3000);  // playlists Spotify remises à jour à chaque ouverture status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
   }
@@ -1374,13 +1391,19 @@ $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
 $('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 function nextTrack(current) {
+  // les fichiers illisibles sont sautés
+  let t = nextTrack0(current), n = 0;
+  while (t && t.bad && t !== current && n++ < tracks.length) t = nextTrack0(t);
+  return t && t.bad ? null : t;
+}
+function nextTrack0(current) {
   if (!tracks.length) return null;
   const i = order.indexOf(tracks.indexOf(current));
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
     if (current) played.add(current);
     let c = order.map(k => tracks[k]).filter(t => !played.has(t));
-    if (!c.length) { played.clear(); makeOrder(); c = order.map(k => tracks[k]).filter(t => t !== current); }
+    if (!c.length) { played.clear(); makeOrder(); c = order.map(k => tracks[k]).filter(t => t !== current && !t.bad); }
     return c[0];
   }
   return tracks[order[(i + 1) % order.length]];  // i = -1 si hors dossier : on repart du début
@@ -1405,8 +1428,8 @@ $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est dé
 async function prepNext() {
   const L = liveDeck(), N = other(L);
   if (prepping || !L.track) return; prepping = true;
-  const t = nextTrack(L.track);
-  if (t && N.track !== t) { N.stop(); await N.load(t); }
+  let t = nextTrack(L.track);
+  if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad) break; t = nextTrack(t); } }
   else if (t && N.track === t && N.playing) N.stop();
   N.reset(); prepping = false;
   // précharge aussi le morceau d'après (téléchargé seulement, pas décodé)
@@ -1916,6 +1939,18 @@ async function shareImport(manual) {
 /* cache : seulement quelques MP3 gardés sur le téléphone */
 const CACHE_MAX = 4;
 const dl = new Map();
+// pourquoi un fichier ne se lit pas : on regarde ses premiers octets
+function fileWhy(ab) {
+  const b = new Uint8Array(ab.slice(0, 16)), txt = String.fromCharCode(...b), n = ab.byteLength;
+  if (n < 2000) return 'fichier presque vide (' + n + ' octets)';
+  if (/^\s*[<{]/.test(txt)) return 'le relais a renvoyé une page d\'erreur au lieu du MP3';
+  if (txt.slice(4, 8) === 'ftyp') return 'c\'est un fichier ' + (txt.slice(8, 12).trim() || 'm4a') + ' (pas un vrai MP3), format non lu par l\'iPhone';
+  if (txt.startsWith('fLaC')) return 'c\'est un FLAC renommé en MP3';
+  if (txt.startsWith('OggS')) return 'c\'est un OGG renommé en MP3';
+  if (txt.startsWith('RIFF')) return 'WAV au format non lu';
+  if (txt.startsWith('ID3') || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return 'MP3 abîmé ou au format inhabituel (' + Math.round(n / 1e5) / 10 + ' Mo)';
+  return 'format inconnu (' + Math.round(n / 1e5) / 10 + ' Mo)';
+}
 function ensureFile(t) {
   if (t.file) return Promise.resolve(t);
   if (!t.href) return Promise.reject(new Error('introuvable'));
