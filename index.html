@@ -135,6 +135,17 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .mt .bp{font:700 13px "Chakra Petch";color:var(--bpc,var(--dim))}
 .mt .ky{font:700 12px "Chakra Petch";color:var(--kc,var(--dim))}
 .ab{display:flex;gap:4px}
+.ab .bq{color:#ffd23f;border-color:#ffd23f66;font-size:18px}
+.ab .bq.on{background:#ffd23f;color:#000;font-size:14px}.ab .bq.on::after{display:none}
+#qSum{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#qBar{margin:0 0 6px;background:#ffd23f14;border:1px solid #ffd23f55;border-radius:12px;padding:0 8px}
+#qBar summary{list-style:none;min-height:34px;display:flex;align-items:center;gap:6px;font-size:13px;color:#ffd23f;font-weight:700;cursor:pointer}
+#qBar summary::-webkit-details-marker{display:none}
+#qList{margin:0 0 6px;padding-left:22px;font-size:13px;display:grid;gap:2px}
+#qList li button{min-height:26px;width:26px;padding:0;margin-left:6px;border-radius:8px;font-size:12px;background:transparent}
+.qopt{display:flex;gap:6px;align-items:center;justify-content:space-between;padding-bottom:8px;font-size:13px;color:var(--dim)}
+.qopt select{font-size:14px;min-height:32px;max-width:190px}
+.qopt button{min-height:32px;font-size:12px}
 .ab button{width:34px;min-height:34px;padding:0;border-radius:10px;font:700 14px "Chakra Petch";background:transparent}
 .ab .ba{color:var(--a);border-color:color-mix(in srgb,var(--a) 55%,transparent)}
 .ab .bb{color:var(--b);border-color:color-mix(in srgb,var(--b) 55%,transparent)}
@@ -406,6 +417,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <input type="file" id="dir" webkitdirectory multiple>
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
       </div>
+      <details id="qBar" hidden><summary><span id="qSum"></span></summary>
+        <ol id="qList"></ol>
+        <div class="qopt"><label>Ensuite <select id="qAfter" aria-label="Playlist après la file"></select></label><button id="qClear">Vider</button></div>
+      </details>
       <details id="spMiss" hidden><summary></summary><ol id="spMissList"></ol></details>
       <ol id="list"></ol>
       <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
@@ -467,9 +482,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.9.0';
+const VERSION = '3.10.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.10.0', ['Nouvelle file « À suivre » : touche + sur un titre pour l\'ajouter (le numéro donne sa place, touche-le pour le retirer). Mix, Mix IA et Quick Mix IA jouent ces titres d\'abord, dans l\'ordre, avec leurs transitions', 'Choisis « Ensuite » dans la barre À suivre : une fois la file finie, le mix bascule tout seul sur cette playlist', 'La recherche 🔍 fouille toute la Freebox : pratique pour piocher des titres dans plusieurs playlists']],
   ['3.9.0', ['Plus fluide en voiture (CarPlay, 4G) : si le réseau bloque pendant le téléchargement du titre suivant, nouvel essai automatique, le mix boucle les dernières mesures en attendant au lieu de s\'arrêter', 'Après un appel, Siri ou une annonce GPS, le son repart tout seul', 'Bouton lecture de CarPlay / de l\'écran verrouillé : relance le son']],
   ['3.8.3', ['Ligne de la bibliothèque : la flèche pour replier est retirée, plus de place pour le nom de la playlist']],
   ['3.8.2', ['Bibliothèque sur une seule ligne (maquette 2) : la pastille de la playlist ouvre le choix des playlists, puis nombre de titres et durée, puis 🔍 recherche, filtres, ✨ effets et replier. Les onglets disparaissent et la liste commence plus haut']],
@@ -1417,7 +1433,10 @@ function renderList() {
   const q = normTxt($('#search').value.trim());
   renderSp();
   const spM = spSel ? spMatch(spSel) : null;
-  let idx = (spM ? spM.filter(i => i >= 0) : tracks.map((t, i) => i).filter(i => !sel.value || tracks[i].folder === sel.value)).filter(i => !q || normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q));
+  // la recherche fouille toute la Freebox : on peut piocher dans plusieurs playlists pour la file À suivre
+  let idx = q ? tracks.map((t, i) => i).filter(i => normTxt(tracks[i].name + ' ' + (tracks[i].folder || '')).includes(q))
+    : (spM ? spM.filter(i => i >= 0) : tracks.map((t, i) => i).filter(i => !sel.value || tracks[i].folder === sel.value));
+  renderQueue(fs);
   { const miss = spM ? spSel.items.filter((_, k) => spM[k] < 0) : [], d = $('#spMiss');
     d.hidden = !miss.length; if (!d._t) { d._t = 1; d.ontoggle = () => { d._o = d.open; }; } d.open = !!d._o; $('summary', d).textContent = '⚠️ ' + miss.length + ' titre' + (miss.length > 1 ? 's' : '') + ' manquant' + (miss.length > 1 ? 's' : '') + ' sur ta Freebox · voir';
     const ol = $('#spMissList'); ol.textContent = ''; for (const it of miss) { const li = document.createElement('li'); li.textContent = it.t + (it.a ? ' · ' + it.a : ''); ol.append(li); } }
@@ -1430,7 +1449,7 @@ function renderList() {
     const fo = $('#folderSel').value;
     $('#listName').textContent = (spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox') + ' ▾';
     const nb = l.filter(t => t.bad).length;
-    $('#listInfo').textContent = l.length ? (q ? idx.length + '/' : '') + l.length + (d ? ' · ' + d : '') + ($('#shuffle').checked ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
+    $('#listInfo').textContent = q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' (toute la Freebox)' : l.length ? l.length + (d ? ' · ' + d : '') + ($('#shuffle').checked ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
     $('#listInfo').title = l.length + ' titres' + (d ? ', durée totale ' + d : ''); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
@@ -1452,7 +1471,9 @@ function renderList() {
     const ab = document.createElement('span'); ab.className = 'ab';
     const a = document.createElement('button'); a.className = 'ba'; a.textContent = 'A'; a.setAttribute('aria-label', 'Mettre sur la platine A'); a.onclick = () => decks[0].load(t);
     const b = document.createElement('button'); b.className = 'bb'; b.textContent = 'B'; b.setAttribute('aria-label', 'Mettre sur la platine B'); b.onclick = () => decks[1].load(t);
-    ab.append(a, b);
+    const qb = document.createElement('button'), qi = queue.indexOf(t); qb.className = 'bq' + (qi >= 0 ? ' on' : ''); qb.textContent = qi >= 0 ? qi + 1 : '+';
+    qb.setAttribute('aria-label', qi >= 0 ? 'Retirer de la file À suivre' : 'Ajouter à la file À suivre'); qb.onclick = () => qToggle(t);
+    ab.append(qb, a, b);
     li.append(bars, tt, mt, ab); ol.append(li);
   }
 }
@@ -1586,8 +1607,52 @@ function nextTrack(current) {
   while (t && t.bad && t !== current && n++ < tracks.length) t = nextTrack0(t);
   return t && t.bad ? null : t;
 }
+/* ---------- file « À suivre » : titres choisis à la main, puis bascule sur une playlist ---------- */
+let queue = [], qAfter = '', qKeep = null;
+const qPlayed = new Set();
+try { const ks = JSON.parse(localStorage.getItem('djmix-q') || '[]'); qAfter = localStorage.getItem('djmix-qa') || ''; setTimeout(() => { queue = ks.map(k => tracks.find(t => t.key === k)).filter(Boolean); renderList(); }, 0); } catch (e) {}
+function qSave() { try { localStorage.setItem('djmix-q', JSON.stringify(queue.map(t => t.key))); localStorage.setItem('djmix-qa', qAfter); } catch (e) {} }
+function qRefresh() {
+  qSave(); renderList();
+  // le titre préparé sur l'autre platine n'est plus le bon : on prépare le nouveau
+  if (auto && !mixing && !radio.on) { const L = liveDeck(), N = other(L), want = L.track && nextTrack(L.track); if (want && N.track !== want && !N.playing) { N.stop(); N.track = null; N.buf = null; curPlan = null; prepNext(); } }
+}
+function qToggle(t) {
+  const i = queue.indexOf(t);
+  if (i >= 0) queue.splice(i, 1); else { queue.push(t); qPlayed.delete(t); status('➕ « ' + t.name + ' » ajouté à la file À suivre (' + queue.length + ')'); }
+  qRefresh();
+}
+// un titre de la file commence : on le retire ; file finie → on bascule sur la playlist choisie
+function qDone(t) {
+  const i = queue.indexOf(t);
+  if (i < 0) return;
+  queue.splice(i, 1); qKeep = t; qPlayed.add(t);
+  if (!queue.length && qAfter) {
+    const a = qAfter; qAfter = '';
+    if (a.startsWith('sp:')) { const pl = spLists.find(x => x.id === a.slice(3)); if (pl) { const ai = aiMix.on; spSelect(pl); if (ai) aiStart(); } }
+    else if (a.startsWith('f:')) { if (spSel) { spSel = null; spSave(); } $('#folderSel').value = a.slice(2); $('#folderSel').onchange(); }
+    status('▶ File À suivre terminée : on continue sur « ' + (a.startsWith('f:') ? a.slice(2) || 'Toute la Freebox' : (spLists.find(x => x.id === a.slice(3)) || {}).name) + ' »');
+  }
+  qSave(); setTimeout(renderList, 0);
+}
+function renderQueue(fs) {
+  const bar = $('#qBar'); bar.hidden = !queue.length;
+  if (!queue.length) return;
+  $('#qSum').textContent = '⏭ À suivre : ' + queue.length + ' titre' + (queue.length > 1 ? 's' : '') + ' · ' + queue.map(t => splitName(t.name).t).join(', ');
+  const ol = $('#qList'); ol.textContent = '';
+  queue.forEach((t, k) => { const li = document.createElement('li'); li.append(t.name); const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', 'Retirer'); x.onclick = () => qToggle(t); li.append(x); ol.append(li); });
+  const se = $('#qAfter'); se.textContent = '';
+  const add = (v, txt) => { const o = document.createElement('option'); o.value = v; o.textContent = txt; se.append(o); };
+  add('', 'la playlist en cours'); add('f:', '📁 Toute la Freebox');
+  for (const f of fs) add('f:' + f, '📁 ' + f);
+  for (const pl of spLists) add('sp:' + pl.id, '🎧 ' + pl.name);
+  se.value = qAfter; if (se.value !== qAfter) se.value = '';
+}
+$('#qAfter').onchange = () => { qAfter = $('#qAfter').value; qSave(); };
+$('#qClear').onclick = () => { queue = []; qAfter = ''; qRefresh(); };
 function nextTrack0(current) {
   if (!tracks.length) return null;
+  { const q = queue.find(t => t !== current && !t.bad); if (q) return q; }
   const i = order.indexOf(tracks.indexOf(current));
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
@@ -1596,6 +1661,9 @@ function nextTrack0(current) {
     if (!c.length) { played.clear(); makeOrder(); c = order.map(k => tracks[k]).filter(t => t !== current && !t.bad); }
     return c[0];
   }
+  // après la file À suivre : on ne rejoue pas tout de suite les titres qu'elle vient de passer
+  for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t)) return t; }
+  qPlayed.clear();
   return tracks[order[(i + 1) % order.length]];  // i = -1 si hors dossier : on repart du début
 }
 
@@ -1608,8 +1676,9 @@ async function startAuto() {
   auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
   let L = liveDeck();
   // à l'arrêt, la platine doit avoir un titre de la liste choisie (dossier ou playlist), sinon on prend le 1er de la liste
-  if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
-  if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); const h = qm.on && L.track.bpm ? hotOf(L) : null; L.start(0, h != null ? h : L.track.start || 0); if (h != null) L.qmFrom = h; }
+  if (!L.playing && queue.length && L.track !== queue[0]) { if (!(await L.load(queue[0]))) { stopAuto(); return; } }
+  else if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
+  if (!L.playing) { qDone(L.track); L.reset(); setXf(L === decks[0] ? 0 : 1); const h = qm.on && L.track.bpm ? hotOf(L) : null; L.start(0, h != null ? h : L.track.start || 0); if (h != null) L.qmFrom = h; }
   status('Mix en route : ' + L.track.name);
   if (await toSelection()) return;
   prepNext();
@@ -1740,7 +1809,7 @@ async function doMix(L, N, p) {
   if (p.fx && FX[p.fx]) setTimeout(() => { if (auto && !radio.on) FX[p.fx](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
   const nameT = TECH[style] || 'Enchaînement';
   status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
-  const startN = when => { N.start(when, p.inAt); if (p.qmFrom != null) N.qmFrom = p.qmFrom; };
+  const startN = when => { N.start(when, p.inAt); if (p.qmFrom != null) N.qmFrom = p.qmFrom; qDone(N.track); };
   const len = p.bars * B;
   if (!L.playing) { startN(ctx.currentTime + 0.02); setXf(toN); }
   else if (style === 'fade') {
@@ -2119,7 +2188,7 @@ $('#nextBtn').onclick = skipNext;
 async function toSelection() {
   if (radio.on || mixing || !order.length) return false;
   const L = liveDeck(), N = other(L);
-  if (!L.playing || !L.track || order.includes(tracks.indexOf(L.track))) return false;
+  if (!L.playing || !L.track || order.includes(tracks.indexOf(L.track)) || queue.length || L.track === qKeep) return false;
   mixing = true;
   try {
     const t = tracks[order[0]];
