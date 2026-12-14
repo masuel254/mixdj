@@ -100,12 +100,10 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .tabs .tab{background:none;border:0;border-radius:0;color:var(--dim);font:700 14px "Chakra Petch";padding:0 10px;min-height:40px;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabs .tab.sel{color:var(--ink);border-bottom-color:var(--a)}
 .tabs .sp{flex:1}
-#libFold{width:36px;min-height:36px;padding:0;border-radius:50%}
-#lib.folded #libFold svg{transform:rotate(180deg)}
 .lrow{display:flex;align-items:center;gap:4px;margin:-2px 0 6px}
-#listName{flex:0 1 auto;max-width:42%;min-height:30px;padding:0 9px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff2e88,#7b5cff);color:#fff;font:700 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
+#listName{flex:0 1 auto;max-width:50%;min-height:30px;padding:0 9px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff2e88,#7b5cff);color:#fff;font:700 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
 #listName.sel{box-shadow:0 0 0 2px #fff}
-#listInfo{flex:1 0 auto;max-width:46%;padding-left:2px;color:#b9b3e6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#listInfo{flex:1 0 auto;max-width:52%;padding-left:2px;color:#b9b3e6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .lrow .ib{flex:none;width:31px;min-height:31px;padding:0;border-radius:50%;background:#181b27}
 .lrow .ib svg.i{width:18px;height:18px}
 .lrow .ib.on{background:#2b2350;border-color:#7d6bff;color:#fff}
@@ -388,7 +386,6 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <button class="ib" id="srchBtn" aria-label="Rechercher" aria-expanded="false"><svg class="i"><use href="#i-search"/></svg></button>
       <button class="ib" id="filtBtn" aria-label="Filtres" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg></button>
       <button class="ib" id="fxsBtn" aria-label="Effets"><svg class="i"><use href="#i-ai"/></svg></button>
-      <button class="ib" id="libFold" aria-label="Replier"><svg class="i"><use href="#i-up"/></svg></button>
     </div>
     <div class="pane" data-pane="tracks">
       <div class="sbar" id="sbar" hidden>
@@ -470,9 +467,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.8.2';
+const VERSION = '3.8.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.8.3', ['Ligne de la bibliothèque : la flèche pour replier est retirée, plus de place pour le nom de la playlist']],
   ['3.8.2', ['Bibliothèque sur une seule ligne (maquette 2) : la pastille de la playlist ouvre le choix des playlists, puis nombre de titres et durée, puis 🔍 recherche, filtres, ✨ effets et replier. Les onglets disparaissent et la liste commence plus haut']],
   ['3.8.1', ['Colonne du milieu : VU-mètre en haut, puis Aléatoire, Mix, Quick Mix IA, et Mix IA tout en bas']],
   ['3.8.0', ['Nouveau bouton ⚡ Quick Mix IA : 15 à 20 secondes de chaque titre, sur son passage le plus fort et le plus reconnaissable (refrain ou drop), enchaînées avec des transitions courtes et des effets choisis pour chaque passage. Marche aussi sur l\'enceinte', 'Le VU-mètre (les deux barres) est revenu, sous les boutons', 'Bibliothèque plus compacte : la liste des titres commence plus haut', 'Changement de playlist : Mix, Mix IA et Quick Mix IA partent tout de suite (au prochain temps) sur un titre de la nouvelle playlist, plus de titre de l\'ancienne']],
@@ -1913,7 +1911,6 @@ function showTab(name) {
 // la pastille ouvre le choix de playlist, ✨ les effets ; une 2e touche revient à la liste
 $('#listName').onclick = () => showTab(curTab === 'lists' ? 'tracks' : 'lists');
 $('#fxsBtn').onclick = () => showTab(curTab === 'fxs' ? 'tracks' : 'fxs');
-$('#libFold').onclick = () => $('#lib').classList.toggle('folded');
 $('#srchBtn').onclick = () => {
   const b = $('#sbar'), open = b.hidden; showTab('tracks'); b.hidden = !open;
   $('#srchBtn').classList.toggle('on', open); $('#srchBtn').setAttribute('aria-expanded', open);
