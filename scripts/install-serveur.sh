@@ -5,7 +5,7 @@
 set -e
 HOST="${1:?adresse du serveur manquante (ex. https://xxx.vps.ovh.net)}"; HOST="${HOST%/}"
 D=docker; $D ps >/dev/null 2>&1 || D="sudo docker"
-RAW="https://raw.githubusercontent.com/masuel254/mixdj/main"
+RAW="${DJMIX_RAW:-https://raw.githubusercontent.com/masuel254/mixdj/main}"  # DJMIX_RAW : tester une version avant publication
 CADDY=$($D ps --format '{{.Names}} {{.Image}}' | awk 'tolower($0) ~ /caddy/ {print $1; exit}')
 [ -n "$CADDY" ] || { echo "❌ Conteneur Caddy introuvable. Envoie à Claude : $D ps"; exit 1; }
 NET=$($D inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$CADDY" | awk '{print $1}')
@@ -62,6 +62,8 @@ sleep 3
 H=$(curl -s -m 10 "$HOST/djmix/api/health")
 echo "➡ Santé : $H"
 echo "$H" | grep -q '"ok": true' || { echo "❌ Le serveur ne répond pas sur $HOST/djmix/"; $D logs --tail 20 djmix; exit 1; }
+echo "$H" | grep -q '"mp3"' && echo "✅ MP3 gardés sur le VPS : $(echo "$H" | python3 -c 'import sys,json;j=json.load(sys.stdin);print(j["mp3"], "titres,", j["mp3_mo"], "Mo")') · place libre : $(df -h / | awk 'NR==2{print $4}')"
+
 if [ -n "$2" ]; then
   echo "➡ Test d'un vrai mix (40 secondes)…"
   S=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$2")

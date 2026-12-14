@@ -316,7 +316,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
     <h3 style="margin-top:14px">Quick Mix IA</h3>
     <label>Quick Mix IA : durée de chaque titre
-      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option><option value="rand">Aléatoire (alterne 20, 30, 40 et 60 s)</option></select>
+      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option><option value="80">80 secondes</option><option value="rand">Aléatoire (alterne 20, 30, 40 et 60 s)</option></select>
     </label>
     <p class="small">Chaque titre est joué sur son meilleur passage (refrain, drop). Le Mix IA, lui, joue toujours les titres en entier. Tout s'adapte à la durée : à 20 s, transitions courtes et nerveuses (cut, beat drop, roll) ; à 40 ou 60 s, mélanges plus longs et effets plus rares.</p>
     <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
@@ -326,6 +326,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <div class="row"><button id="shareGo">Importer depuis la Freebox</button><button id="shareDel">Oublier le lien</button></div>
     <p id="cacheInfo" class="small"></p>
     <div class="row"><button id="cacheClear">Libérer la place</button></div>
+    <p class="small">Avant de partir en voiture, en wifi : les prochains titres de la playlist sont téléchargés sur le téléphone, pour ne plus dépendre de la 4G.</p>
+    <div class="row"><select id="routeN" aria-label="Nombre de titres"><option value="10">10 titres</option><option value="20" selected>20 titres</option><option value="40">40 titres</option></select></div>
+    <div class="row"><button id="routeGo">🚗 Préparer la route</button></div>
+    <p id="routeMsg" class="small"></p>
     <p id="shareMsg" class="msg"></p>
     <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
     <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
@@ -488,9 +492,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.12.1';
+const VERSION = '3.13.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.13.0', ['Les MP3 arrivent par ton serveur : chaque titre est gardé sur le VPS après une première lecture, la Freebox est beaucoup moins sollicitée (moins de « Pas de réseau »)', 'L\'appli s\'ouvre même sans réseau (tunnel, parking) et joue les titres déjà sur le téléphone', 'Les enchaînements sont confiés d\'avance au moteur audio : ils vont au bout même écran verrouillé ou dans CarPlay', 'Réglages → « Préparer la route » : en wifi avant de partir, 10, 20 ou 40 titres à venir sont téléchargés sur le téléphone', 'CarPlay et écran verrouillé : vrai titre, artiste et pochette du MP3, barre de progression, bouton « précédent » (reprend le titre au début)', 'Quick Mix IA : nouvelle durée de 80 secondes par titre (Réglages → Quick Mix IA)', 'Journal réseau plus précis (Réglages → Lien de partage → Détails techniques) : heure, durée, VPS ou Freebox']],
   ['3.12.1', ['File À suivre : Mix, Mix IA et Quick Mix IA enchaînent les titres fixés, même si le titre d\'avant est fini ou si la musique était en pause', 'File À suivre : choix de la platine de départ (A, B ou Auto)', 'Les fins de chanson muettes (blanc, fondu inaudible) sont coupées, même sans le Mix', 'Pause puis lecture (CarPlay, écouteurs) : le Mix reprend là où il était', '« Pas de réseau pour… » : 3 essais au lieu de 2, puis le titre est mis de côté 3 minutes et le Mix passe au suivant au lieu de boucler sans fin']],
   ['3.12.0', ['Réglages du Mix → Durée : nouveau choix « Aléatoire », qui alterne 4, 8 et 16 mesures d\'un enchaînement à l\'autre', 'Quick Mix IA → durée : nouveau choix « Aléatoire », qui alterne 20, 30, 40 et 60 secondes d\'un titre à l\'autre (jamais deux fois la même de suite)']],
   ['3.11.1', ['Le réglage de durée ne concerne que le Quick Mix IA ; le Mix IA joue toujours les titres en entier']],
@@ -567,7 +572,23 @@ function audio() {
   drawViz();
   return ctx;
 }
-const setP = (p, v, tc = 0.012) => p.setTargetAtTime(v, ctx.currentTime, tc);
+// SCHED > 0 : le réglage est programmé à cet instant de l'horloge audio (enchaînements préparés d'avance, voir glide)
+// UI_ONLY : l'appel ne touche que l'affichage (le son est déjà programmé)
+let SCHED = 0, RAMP = false, UI_ONLY = false;
+const schedP = new Set();
+const setP = (p, v, tc = 0.012) => {
+  if (UI_ONLY) return;
+  if (!SCHED) return p.setTargetAtTime(v, ctx.currentTime, tc);
+  const t = Math.max(SCHED, ctx.currentTime + 0.005); schedP.add(p);
+  if (RAMP) p.linearRampToValueAtTime(v, t); else p.setTargetAtTime(v, t, tc);
+};
+// on reprend la main (curseur touché) : tout ce qui était programmé d'avance s'arrête là où il en est
+function cancelSched() {
+  if (!ctx || !schedP.size) return;
+  const t = ctx.currentTime;
+  schedP.forEach(p => { try { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { const v = p.value; p.cancelScheduledValues(t); p.setValueAtTime(v, t); } } catch (e) {} });
+  schedP.clear(); glides.forEach(g => g.cancel()); glides.clear();
+}
 
 /* ---------- BPM / analyse ---------- */
 /* tonalité (Krumhansl) sur 45 s du milieu du morceau → { tk: 'Am', cam: '8A' } */
@@ -605,6 +626,50 @@ function detectKey(buf, tk) {
   for (let r = 0; r < 12; r++) for (const maj of [true, false]) { const c = corr(maj ? PROF_MAJ : PROF_MIN, r); if (c > best) { best = c; key = [r, maj]; } }
   const [r, maj] = key;
   return { tk: KEY_N[r] + (maj ? '' : 'm'), cam: (maj ? CAM_MAJ : CAM_MIN)[r] + (maj ? 'B' : 'A') };
+}
+/* ---------- tags des MP3 (titre, artiste, pochette) pour CarPlay et l'écran verrouillé ---------- */
+const pics = new Map();
+async function id3(file) {
+  const out = {};
+  try {
+    const h = new Uint8Array(await file.slice(0, 10).arrayBuffer());
+    if (h[0] !== 0x49 || h[1] !== 0x44 || h[2] !== 0x33 || h[3] < 3) return out;
+    const ss = (b, i) => (b[i] & 127) << 21 | (b[i + 1] & 127) << 14 | (b[i + 2] & 127) << 7 | (b[i + 3] & 127);
+    const ver = h[3], size = ss(h, 6), b = new Uint8Array(await file.slice(10, 10 + Math.min(size, 4e6)).arrayBuffer());
+    let i = 0;
+    if (h[5] & 0x40) i = ver === 4 ? ss(b, 0) : 4 + ((b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0);
+    const dec = (enc, d) => { try { return new TextDecoder(['latin1', 'utf-16', 'utf-16be', 'utf-8'][enc] || 'utf-8').decode(d).replace(/\0+$/, '').replace(/\0/g, ' / ').trim(); } catch (e) { return ''; } };
+    while (i + 10 <= b.length) {
+      const id = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+      if (!/^[A-Z0-9]{4}$/.test(id)) break;
+      const n = ver === 4 ? ss(b, i + 4) : (b[i + 4] << 24 | b[i + 5] << 16 | b[i + 6] << 8 | b[i + 7]) >>> 0, d = b.subarray(i + 10, i + 10 + n);
+      if (id === 'TIT2') out.title = dec(d[0], d.subarray(1));
+      else if (id === 'TPE1') out.artist = dec(d[0], d.subarray(1));
+      else if (id === 'APIC' && !out.pic && n > 100) {
+        const enc = d[0]; let j = 1; while (j < d.length && d[j]) j++;
+        const mime = dec(0, d.subarray(1, j)) || 'image/jpeg'; j += 2;  // fin du type, puis type d'image
+        if (enc === 1 || enc === 2) { while (j + 1 < d.length && (d[j] || d[j + 1])) j += 2; j += 2; } else { while (j < d.length && d[j]) j++; j++; }
+        out.pic = new Blob([d.slice(j)], { type: /\//.test(mime) ? mime : 'image/' + mime.toLowerCase() });
+      }
+      i += 10 + n;
+    }
+  } catch (e) {}
+  return out;
+}
+async function readTags(t) {
+  if (!t || !t.file || t.tags === 2 && (pics.has(t.key) || !t.hasPic)) return;
+  const g = await id3(t.file);
+  t.tags = 2; t.tTitle = g.title || ''; t.tArtist = g.artist || ''; t.hasPic = !!g.pic;
+  if (g.pic) { const old = pics.get(t.key); if (old) URL.revokeObjectURL(old); pics.set(t.key, URL.createObjectURL(g.pic)); while (pics.size > 6) { const [k, u] = pics.entries().next().value; URL.revokeObjectURL(u); pics.delete(k); } }
+  if (t.key) db.put(t);
+}
+function nowMeta(t) {
+  try {
+    if (!('mediaSession' in navigator) || !t) return;
+    const sp = splitName(t.name), pic = pics.get(t.key);
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.tTitle || sp.t || t.name, artist: t.tArtist || sp.a || 'DJMix', album: t.folder || 'DJMix',
+      artwork: pic ? [{ src: pic, sizes: '512x512' }] : [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  } catch (e) {}
 }
 function analyse(buf) {
   const sr = buf.sampleRate, n = buf.length, ch = buf.numberOfChannels;
@@ -1025,6 +1090,7 @@ class Deck {
         if (!buf) { track.bad = why; if (track.href) delete track.file; db.put(track); throw new Error(why); }
       }
       if (track.bad) { delete track.bad; db.put(track); }
+      await readTags(track); routeDone(track);
       delete track.miss;
       if (this.track !== track) return false;
       this.buf = buf;
@@ -1058,7 +1124,7 @@ class Deck {
     s.connect(this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01));
     s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.offset = this.dur; this.ui(); } };
     this.src = s; this.t0 = t; this.playing = true; this.ui();
-    try { if ('mediaSession' in navigator && this.track) navigator.mediaSession.metadata = new MediaMetadata({ title: this.track.name, artist: 'DJMix', album: this.track.folder || '', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+    nowMeta(this.track);
   }
   kill() { if (this.src) { const s = this.src; this.src = null; s.onended = null; try { s.stop(); } catch (e) {} } }
   stop() { if (this.playing) this.offset = this.pos(); this.kill(); this.playing = false; this.ui(); }
@@ -1101,7 +1167,7 @@ class Deck {
     const v = this.fv;
     setP(this.lpf.frequency, v < 0 ? 20000 * Math.pow(150 / 20000, -v) : 22000, 0.03);
     setP(this.hpf.frequency, v > 0 ? 10 * Math.pow(600, v) : 10, 0.03);
-    this.lpf.Q.value = this.hpf.Q.value = Math.abs(v) > 0.05 ? 4 : 1;
+    const q = Math.abs(v) > 0.05 ? 4 : 1; setP(this.lpf.Q, q, 0.01); setP(this.hpf.Q, q, 0.01);
     const o = $('.filt', this.el); o.value = v; o.nextElementSibling.textContent = Math.abs(v) < 0.02 ? 'OFF' : (v < 0 ? 'LP ' : 'HP ') + Math.round(Math.abs(v) * 100);
   }
   setFilter(v) { this.fv = v; this.applyFilter(); }
@@ -1181,10 +1247,10 @@ class Deck {
     });
     $('.tempo', e).oninput = ev => this.setTempo(+ev.target.value);
     $('.tempo', e).ondblclick = () => this.setTempo(0);
-    e.querySelectorAll('.eq').forEach(s => s.oninput = () => { audio(); this.eqv[s.dataset.b] = +s.value; this.applyEq(); });
+    e.querySelectorAll('.eq').forEach(s => s.oninput = () => { audio(); cancelSched(); this.eqv[s.dataset.b] = +s.value; this.applyEq(); });
     e.querySelectorAll('.kill').forEach(k => k.onclick = () => { audio(); const b = k.dataset.b; this.kills[b] = !this.kills[b]; k.classList.toggle('on', this.kills[b]); this.applyEq(); });
-    $('.filt', e).oninput = ev => { audio(); this.setFilter(+ev.target.value); };
-    $('.vol', e).oninput = ev => { audio(); this.setVol(+ev.target.value); };
+    $('.filt', e).oninput = ev => { audio(); cancelSched(); this.setFilter(+ev.target.value); };
+    $('.vol', e).oninput = ev => { audio(); cancelSched(); this.setVol(+ev.target.value); };
     $('.vup', e).onclick = () => { audio(); this.setVol(clamp(Math.round(this.vol * 10 + 1) / 10, 0, 1)); };
     $('.vdn', e).onclick = () => { audio(); this.setVol(clamp(Math.round(this.vol * 10 - 1) / 10, 0, 1)); };
     e.querySelectorAll('.pads button').forEach(b => b.onclick = () => {
@@ -1246,7 +1312,7 @@ function applyXf() {
   setP(decks[1].xf.gain, Math.sin(xfv * Math.PI / 2), 0.01);
 }
 function setXf(v) { xfv = clamp(v, 0, 1); $('#xf').value = xfv; applyXf(); liveMark(); }
-$('#xf').oninput = e => { audio(); xfv = +e.target.value; applyXf(); liveMark(); };
+$('#xf').oninput = e => { audio(); cancelSched(); xfv = +e.target.value; applyXf(); liveMark(); };
 function liveMark() { decks[0].el.classList.toggle('live', xfv < 0.5); decks[1].el.classList.toggle('live', xfv >= 0.5); }
 
 /* ---------- effets globaux ---------- */
@@ -1303,15 +1369,30 @@ $$('[data-fx]').forEach(b => b.onclick = () => { audio(); FX[b.dataset.fx](); b.
 
 /* ---------- animations (pilotage des boutons pendant les enchaînements) ---------- */
 const tweens = new Set();
-function tween(a, b, sec, fn, curve = x => x) {
+function tween(a, b, sec, fn, curve = x => x, at = null) {
   return new Promise(res => {
-    const t0 = ctx.currentTime, tw = { done: false };
-    tw.step = () => { const x = clamp((ctx.currentTime - t0) / sec, 0, 1); fn(a + (b - a) * curve(x)); if (x >= 1) { tweens.delete(tw); res(); } };
+    const t0 = at == null ? ctx.currentTime : at, tw = { done: false };
+    tw.step = () => { if (ctx.currentTime < t0) return; const x = sec > 0 ? clamp((ctx.currentTime - t0) / sec, 0, 1) : 1; fn(a + (b - a) * curve(x)); if (x >= 1) { tweens.delete(tw); res(); } };
     tw.cancel = () => { tweens.delete(tw); res(); };
     tweens.add(tw); tw.step();
   });
 }
 setInterval(() => tweens.forEach(t => t.step()), 30);
+// glide : comme tween, mais tout le mouvement est confié d'avance au moteur audio (pas de 50 ms).
+// Le son suit même si iOS endort la page (écran verrouillé, CarPlay) ; l'écran, lui, suit quand il peut.
+const glides = new Set();
+function glide(a, b, start, sec, fn, curve = x => x) {
+  const n = sec > 0 ? Math.min(600, Math.max(4, Math.ceil(sec / 0.05))) : 0;
+  try {
+    for (let k = 0; k <= n; k++) { SCHED = start + (n ? sec * k / n : 0); RAMP = k > 0; fn(a + (b - a) * curve(n ? k / n : 1)); }
+  } finally { SCHED = 0; RAMP = false; }
+  let tw;
+  const pr = tween(a, b, sec, v => { UI_ONLY = true; try { fn(v); } finally { UI_ONLY = false; } }, curve, start);
+  tw = [...tweens].pop(); if (tw) glides.add(tw);
+  return pr.then(() => { glides.delete(tw); });
+}
+// un réglage ponctuel programmé à l'instant t de l'horloge audio
+function atTime(t, fn) { SCHED = t; RAMP = false; try { fn(); } finally { SCHED = 0; } }
 const wait = sec => new Promise(r => { const t = ctx.currentTime + sec; const i = setInterval(() => { if (ctx.currentTime >= t) { clearInterval(i); r(); } }, 20); });
 
 /* ---------- playlist ---------- */
@@ -1872,26 +1953,32 @@ async function doMix(L, N, p) {
   if (!L.playing) { startN(ctx.currentTime + 0.02); setXf(toN); }
   else if (style === 'fade') {
     // EQ mixing : le nouveau entre sans basses, échange des basses au milieu (sur une mesure), puis l'ancien sort
-    N.setEq('low', -1); N.setEq('high', -0.3); startN(t0); await waitUntil(t0);
-    await Promise.all([tween(fromX, 0.5, len * 0.5, setXf), tween(-0.3, 0, len * 0.5, v => N.setEq('high', v))]);
-    await tween(0, 1, Tr, v => { N.setEq('low', -1 + v); L.setEq('low', -v); });
-    await Promise.all([tween(0.5, toN, len * 0.5 - Tr, setXf), tween(0, -0.5, len * 0.5 - Tr, v => L.setEq('high', v))]);
+    // tout est programmé d'avance dans le moteur audio (tient écran verrouillé)
+    N.setEq('low', -1); N.setEq('high', -0.3); startN(t0);
+    const h = len * 0.5, m = t0 + h;
+    await Promise.all([glide(fromX, 0.5, t0, h, setXf), glide(-0.3, 0, t0, h, v => N.setEq('high', v)),
+      glide(0, 1, m, Tr, v => { N.setEq('low', -1 + v); L.setEq('low', -v); }),
+      glide(0.5, toN, m + Tr, h - Tr, setXf), glide(0, -0.5, m + Tr, h - Tr, v => L.setEq('high', v))]);
   } else if (style === 'filter') {
     // l'ancien se ferme (passe-bas) pendant que le nouveau s'ouvre (passe-haut qui redescend)
-    N.setFilter(0.85); startN(t0); await waitUntil(t0);
-    await Promise.all([tween(0, -0.9, len * 0.75, v => L.setFilter(v)), tween(fromX, 0.5, len * 0.5, setXf)]);
-    await Promise.all([tween(0.85, 0, len * 0.25, v => N.setFilter(v)), tween(0.5, toN, len * 0.25, setXf), tween(1, 0, len * 0.25, v => L.setVol(v))]);
+    N.setFilter(0.85); startN(t0);
+    const q = t0 + len * 0.75;
+    await Promise.all([glide(0, -0.9, t0, len * 0.75, v => L.setFilter(v)), glide(fromX, 0.5, t0, len * 0.5, setXf),
+      glide(0.85, 0, q, len * 0.25, v => N.setFilter(v)), glide(0.5, toN, q, len * 0.25, setXf), glide(1, 0, q, len * 0.25, v => L.setVol(v))]);
   } else if (style === 'echo') {
     // écho sur le dernier temps, l'ancien se coupe, l'écho s'éteint pendant que le nouveau tombe sur le 1er temps
-    startN(entry); await waitUntil(entry - 2 * Tr); L.echo(true);
-    await waitUntil(entry - Tr); setP(L.dry.gain, 0, 0.01); setP(L.flG.gain, 0, 0.01);
-    await waitUntil(entry); setP(L.send.gain, 0, 0.02); setXf(0.5);
-    await tween(0.5, toN, 2 * B, setXf);
+    startN(entry);
+    atTime(entry - 2 * Tr, () => L.echo(true));
+    atTime(entry - Tr, () => { setP(L.dry.gain, 0, 0.01); setP(L.flG.gain, 0, 0.01); });
+    atTime(entry, () => { setP(L.send.gain, 0, 0.02); setXf(0.5); });
+    await glide(0.5, toN, entry, 2 * B, setXf);
   } else if (style === 'roll' || style === 'riser') {
     // montée : boucle de plus en plus courte (roll) ou filtre + souffle, puis drop du nouveau sur le temps
-    startN(entry); await waitUntil(t0);
-    FX.riser(pre * B);
-    tween(0, 0.55, pre * B, v => L.setFilter(v), x => x * x);
+    startN(entry);
+    glide(0, 0.55, t0, pre * B, v => L.setFilter(v), x => x * x);
+    atTime(entry, () => setXf(toN)); // le nouveau arrive sur le temps, même si la page est endormie
+    await waitUntil(t0);
+    FX.riser(Math.max(0.1, entry - ctx.currentTime));
     if (style === 'roll') {
       const s0 = L.pos(), beats = pre * 4, steps = [[0, 1], [0.5, 0.5], [0.75, 0.25], [0.875, 0.125]];
       for (const [f, lb] of steps) { await waitUntil(t0 + f * beats * Tr); if (!L.playing) break; L.loop = { s: s0, e: s0 + lb * L.T }; L.start(0, s0); }
@@ -1899,20 +1986,20 @@ async function doMix(L, N, p) {
     await waitUntil(entry); L.loop = null; L.stop(); FX.drop(); setXf(toN);
   } else if (style === 'loop') {
     // Loop Transition : la dernière mesure tourne en boucle (de plus en plus filtrée) pendant que le suivant arrive
+    // la boucle est posée tout de suite : la lecture ne boucle qu'en arrivant à la fin de la mesure
     const s = Math.max(0, p.at - 4 * L.T);
-    await waitUntil(t0 - 0.2);
     if (L.src) { L.loop = { s, e: p.at }; L.src.loop = true; L.src.loopStart = s; L.src.loopEnd = p.at; }
-    startN(t0); await waitUntil(t0);
-    await Promise.all([tween(0, 0.6, len, v => L.setFilter(v), x => x * x), tween(fromX, toN, len, setXf)]);
+    startN(t0);
+    await Promise.all([glide(0, 0.6, t0, len, v => L.setFilter(v), x => x * x), glide(fromX, toN, t0, len, setXf)]);
   } else if (style === 'beatdrop') {
     // Beat Drop : coupe nette sur le temps, le suivant arrive directement sur son drop, avec l'impact
-    startN(t0); if (L.src) L.src.stop(t0); await waitUntil(t0); FX.drop(); setXf(toN);
+    startN(t0); if (L.src) L.src.stop(t0); atTime(t0, () => setXf(toN)); await waitUntil(t0); FX.drop(); setXf(toN);
   } else if (style === 'cut') {
-    startN(t0); if (L.src) L.src.stop(t0); await waitUntil(t0); setXf(toN);
+    startN(t0); if (L.src) L.src.stop(t0); atTime(t0, () => setXf(toN)); await waitUntil(t0); setXf(toN);
   } else if (style === 'brake') {
-    startN(entry + (synced ? 0 : 0.05)); await waitUntil(entry - 2 * Tr); L.brake(Tr * 2); await waitUntil(entry); setXf(toN);
+    startN(entry + (synced ? 0 : 0.05)); atTime(entry, () => setXf(toN)); await waitUntil(entry - 2 * Tr); L.brake(Tr * 2); await waitUntil(entry); setXf(toN);
   } else if (style === 'spin') {
-    startN(entry); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); FX.laser(); await waitUntil(entry); setXf(toN);
+    startN(entry); atTime(entry, () => setXf(toN)); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); FX.laser(); await waitUntil(entry); setXf(toN);
   } else { startN(ctx.currentTime + 0.01); setXf(toN); }
 
   L.loop = null; L.hold = false; L.stop(); L.reset(); N.setEq('low', 0); N.setEq('high', 0); setXf(toN);
@@ -2277,7 +2364,19 @@ try {
   navigator.mediaSession.setActionHandler('play', () => { audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
   navigator.mediaSession.setActionHandler('pause', () => { const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
   navigator.mediaSession.setActionHandler('nexttrack', skipNext);
+  // précédent : on reprend le titre en cours au début
+  navigator.mediaSession.setActionHandler('previoustrack', () => { const d = liveDeck(); if (d.buf && !radio.on) { cancelSched(); d.seek((d.track && d.track.start) || 0); } });
 } catch (e) {}
+// barre de progression de CarPlay et de l'écran verrouillé
+setInterval(() => {
+  try {
+    if (radio.on || !navigator.mediaSession.setPositionState) return;
+    const d = liveDeck(); if (!d.buf || !d.track) return;
+    const dur = Math.max(1, d.end), pos = clamp(d.pos(), 0, dur);
+    navigator.mediaSession.setPositionState({ duration: dur, position: pos, playbackRate: d.playing ? Math.max(0.5, d.rate) : 1 });
+    if (d.track !== nowMeta.t) { nowMeta.t = d.track; nowMeta(d.track); }
+  } catch (e) {}
+}, 1000);
 /* ---------- import depuis un lien de partage Freebox ---------- */
 const LS = 'djmix-share';
 // relais (webhook n8n) : ajoute l'autorisation CORS que la Freebox ne donne pas. Adresse gardée sur l'appareil.
@@ -2298,7 +2397,8 @@ async function getShare(u, asBlob, signal) {
   }
   return r;
 }
-const shareLog = t => { $('#shareDbg').hidden = false; $('#shareLog').textContent += t + '\n'; };
+const hm = () => new Date().toTimeString().slice(0, 8);
+const shareLog = t => { $('#shareDbg').hidden = false; const el = $('#shareLog'), l = (el.textContent + t + '\n').split('\n'); el.textContent = l.slice(-200).join('\n'); };
 const lsGet = () => { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } };
 const lsSet = v => { try { v ? localStorage.setItem(LS, v) : localStorage.removeItem(LS); } catch (e) {} };
 $('#shareUrl').value = lsGet();
@@ -2410,12 +2510,23 @@ function ensureFile(t) {
     };
     const good = async r => { if (!r || !r.ok) return null; last = Date.now(); const ct = r.headers.get('content-type') || '', b = await readAll(r); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
     let blob = null;
+    // 1er choix : le serveur DJMix (titre gardé sur le VPS, Freebox ménagée) ; secours : le relais n8n
+    const via = [];
+    if (srvBase()) via.push(['serveur', s => fetch(srvBase() + 'api/file?' + new URLSearchParams({ url: t.href }), { cache: 'no-store', signal: s })]);
+    if (relayUrl() || !srvBase()) via.push(['relais', s => getShare(t.href, false, s)]);
     for (let k = 0; k < 3 && !blob; k++) {
       if (k) await new Promise(r => setTimeout(r, 2000 * k));
-      ac = new AbortController(); last = Date.now();
-      try { blob = await good(await getShare(t.href, false, ac.signal)); } catch (e) { shareLog('relais : ' + e.message); }
-      // secours : le serveur DJMix va chercher le fichier lui-même sur la Freebox
-      if (!blob && srvBase()) { ac = new AbortController(); last = Date.now(); try { blob = await good(await fetch(srvBase() + 'api/file?' + new URLSearchParams({ url: t.href }), { cache: 'no-store', signal: ac.signal })); if (blob) shareLog('téléchargé par le serveur : ' + t.name); } catch (e) { shareLog('serveur : ' + e.message); } }
+      for (const [name, go] of via) {
+        if (blob) break;
+        ac = new AbortController(); last = Date.now();
+        const t0 = Date.now(), net = (navigator.onLine === false ? 'hors ligne' : 'en ligne') + (navigator.connection && navigator.connection.type ? ' ' + navigator.connection.type : '');
+        let r = null;
+        try { r = await go(ac.signal); blob = await good(r); }
+        catch (e) { shareLog(`${hm()} ${name} essai ${k + 1} : ${ac.signal.aborted ? 'bloqué 15 s' : e.message} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${net}) · ${t.name}`); continue; }
+        const sec = ((Date.now() - t0) / 1000).toFixed(1), src = r && r.headers.get('X-DJMix-Source');
+        if (blob) shareLog(`${hm()} ${name}${src ? ' (' + (src === 'vps' ? 'déjà sur le VPS' : 'lu sur la Freebox') + ')' : ''} : ${(blob.size / 1048576).toFixed(1)} Mo en ${sec} s · ${t.name}`);
+        else shareLog(`${hm()} ${name} essai ${k + 1} : réponse ${r ? r.status : '?'} en ${sec} s (${net}) · ${t.name}`);
+      }
     }
     clearInterval(iv);
     if (!blob) throw new Error('téléchargement impossible');
@@ -2425,17 +2536,49 @@ function ensureFile(t) {
   dl.set(t.key, p); p.finally(() => dl.delete(t.key)).catch(() => {});
   return p;
 }
+/* « Préparer la route » : en wifi avant de partir, les prochains titres sont téléchargés et gardés jusqu'à leur passage */
+let roadKeep = new Set(); try { roadKeep = new Set(JSON.parse(localStorage.getItem('djmix-route') || '[]')); } catch (e) {}
+const routeSave = () => { try { localStorage.setItem('djmix-route', JSON.stringify([...roadKeep])); } catch (e) {} };
+function routeDone(t) { if (t && roadKeep.delete(t.key)) { routeSave(); routeInfo(); } }
+function routeInfo() { const n = tracks.filter(t => roadKeep.has(t.key) && t.file).length; $('#routeMsg').textContent = n ? '🚗 ' + n + ' titre(s) prêt(s) pour la route, gardés jusqu\'à leur passage.' : ''; }
+function upcoming(n) {
+  const cur = (decks.find(d => d.playing) || liveDeck()).track, out = queue.filter(t => t.href && !t.bad);
+  const i = order.indexOf(tracks.indexOf(cur)), shuf = $('#shuffle').checked;
+  for (let j = 1; j <= order.length && out.length < n; j++) { const t = tracks[order[(i + j) % order.length]]; if (t && t.href && t !== cur && !t.bad && !out.includes(t) && !(shuf && played.has(t))) out.push(t); }
+  return out.slice(0, n);
+}
+let routeRun = false;
+$('#routeGo').onclick = async () => {
+  if (routeRun) { routeRun = false; return; }
+  const list = upcoming(+$('#routeN').value || 20);
+  if (!list.length) { $('#routeMsg').textContent = 'Choisis d\'abord une playlist.'; return; }
+  routeRun = true; $('#routeGo').textContent = '⏹ Arrêter';
+  list.forEach(t => roadKeep.add(t.key)); routeSave();
+  let ok = 0, k = 0;
+  for (const t of list) {
+    if (!routeRun) break;
+    $('#routeMsg').textContent = '🚗 Téléchargement ' + (++k) + '/' + list.length + ' : ' + t.name;
+    try { await ensureFile(t); ok++; } catch (e) { roadKeep.delete(t.key); }
+  }
+  routeSave(); routeRun = false; $('#routeGo').textContent = '🚗 Préparer la route';
+  const mb = list.filter(t => t.file).reduce((a, t) => a + (t.file.size || 0), 0) / 1048576;
+  $('#routeMsg').textContent = '🚗 ' + ok + ' titre(s) prêt(s) pour la route (' + mb.toFixed(0) + ' Mo), effacés au fur et à mesure qu\'ils passent.';
+  cacheInfo();
+};
 async function evictCache() {
   const keep = new Set(decks.map(d => d.track).filter(Boolean));
+  for (const t of tracks) if (roadKeep.has(t.key)) keep.add(t);
   const cached = tracks.filter(t => t.href && t.file && !keep.has(t) && !dl.has(t.key)).sort((a, b) => (b.used || 0) - (a.used || 0));
-  for (const t of cached.slice(Math.max(0, CACHE_MAX - keep.size))) { delete t.file; await db.put(t); }
+  const onDecks = decks.filter(d => d.track).length;
+  for (const t of cached.slice(Math.max(0, CACHE_MAX - onDecks))) { delete t.file; await db.put(t); }
   cacheInfo();
 }
 function cacheInfo() {
   const c = tracks.filter(t => t.file), mb = c.reduce((a, t) => a + (t.file.size || 0), 0) / 1048576;
+  routeInfo();
   const el = $('#cacheInfo'); if (el) el.textContent = c.length + ' morceau(x) gardé(s) sur le téléphone (' + mb.toFixed(0) + ' Mo). Les autres se téléchargent juste avant de jouer.';
 }
-$('#cacheClear').onclick = async () => { for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { delete t.file; await db.put(t); } cacheInfo(); renderList(); };
+$('#cacheClear').onclick = async () => { roadKeep.clear(); routeSave(); routeInfo(); for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { delete t.file; await db.put(t); } cacheInfo(); renderList(); };
 $('#shareGo').onclick = () => { audio(); $('#relayUrl').onchange(); shareImport(true); };
 $('#shareDel').onclick = () => { lsSet(''); $('#shareUrl').value = ''; $('#shareMsg').textContent = 'Lien oublié.'; };
 if (lsGet()) setTimeout(() => shareImport(false), 1500);
@@ -2462,6 +2605,8 @@ function applyUpdate() {
   location.replace(location.pathname + '?v=' + pending + location.hash);
 }
 $('#upd').onclick = () => checkUpdate(true);
+// ouverture hors ligne (copie de l'appli gardée sur le téléphone)
+try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 checkUpdate(false);
 setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 60 * 1000);
 setInterval(() => { if (pending) applyUpdate(); }, 5000);

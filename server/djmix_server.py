@@ -9,7 +9,7 @@ API (préfixe retiré par Caddy) :
   GET /api/status
   GET /live/<id>/index.m3u8 (+ segments)
 """
-import html as html_mod, json, os, random, re, shutil, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import contextlib, hashlib, html as html_mod, json, os, random, re, shutil, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -276,32 +276,27 @@ class Track:
         return re.sub(r'\.[^.]+$', '', self.name)
 
     def load(self, target_bpm, tmpdir):
-        path = os.path.join(tmpdir, uuid.uuid4().hex + os.path.splitext(self.name)[1])
-        with open(path, 'wb') as f:
-            f.write(fetch(self.url, 180))
-        try:
-            x = decode(path)
-            info = analyse(x)
+        path = get_file(self.url, live=True)  # gardé sur le VPS : une seule lecture sur la Freebox
+        x = decode(path)
+        info = analyse(x)
+        r = 1.0
+        if target_bpm and info['bpm'] and bpm_match(target_bpm, info['bpm']) <= 0.08:
+            b = info['bpm']
+            if target_bpm / b > 1.5:
+                b *= 2
+            elif b / target_bpm > 1.5:
+                b /= 2
+            r = target_bpm / b
+        if abs(r - 1) > 0.002:
+            x = decode(path, r)
+            info = scale_info(info, r)
+        else:
             r = 1.0
-            if target_bpm and info['bpm'] and bpm_match(target_bpm, info['bpm']) <= 0.08:
-                b = info['bpm']
-                if target_bpm / b > 1.5:
-                    b *= 2
-                elif b / target_bpm > 1.5:
-                    b /= 2
-                r = target_bpm / b
-            if abs(r - 1) > 0.002:
-                x = decode(path, r)
-                info = scale_info(info, r)
-            else:
-                r = 1.0
-            # volume égalisé : chaque titre ramené au même niveau sonore
-            g = min(2.8, max(0.35, LOUD_TARGET / info['energy'])) if info.get('energy', 0) > 0.005 else 1.0
-            if abs(g - 1) > 0.02:
-                x *= np.float32(g)
-            self.x, self.info, self.tempo = x, info, r
-        finally:
-            os.remove(path)
+        # volume égalisé : chaque titre ramené au même niveau sonore
+        g = min(2.8, max(0.35, LOUD_TARGET / info['energy'])) if info.get('energy', 0) > 0.005 else 1.0
+        if abs(g - 1) > 0.02:
+            x *= np.float32(g)
+        self.x, self.info, self.tempo = x, info, r
         log('chargé', self.title, f"{self.info['bpm']:.2f} BPM", f'x{self.tempo:.3f}',
             f"intro {self.info['intro']} outro {self.info['outro']} mesures")
         return self
@@ -891,13 +886,21 @@ class Session:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-DUR = {}  # url -> durée en secondes (gardée tant que le serveur tourne)
+DUR = {}  # url -> durée en secondes (gardée sur disque avec les analyses)
 
 
 def probe(url):
     try:
-        out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
-                              '-user_agent', 'DJMix', url], capture_output=True, text=True, timeout=30).stdout.strip()
+        if url in INFO and INFO[url].get('dur'):
+            return float(INFO[url]['dur'])
+        local = file_path(url)
+        if os.path.exists(local):
+            src, gate = local, contextlib.nullcontext()
+        else:
+            src, gate = urllib.parse.quote(url, safe=":/%?=&#+@,;!$()*~"), freebox_turn()
+        with gate:
+            out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0',
+                                  '-user_agent', 'DJMix', src], capture_output=True, text=True, timeout=30).stdout.strip()
         return float(out) if out else 0.0
     except Exception:  # noqa
         return 0.0
@@ -908,10 +911,12 @@ def durations(share):
     from concurrent.futures import ThreadPoolExecutor
     items = list_share(share)
     todo = [u for _, u, _ in items if u not in DUR]
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(4) as ex:
         for u, d in zip(todo, ex.map(probe, todo)):
             if d > 0:
                 DUR[u] = d
+    if todo:
+        cache_save()
     bg_analyse(items)
     return {n: round(DUR[u], 1) for n, u, _ in items if u in DUR}
 
@@ -1018,15 +1023,180 @@ ANALYSE_V = 2  # à augmenter quand l'analyse change (tous les titres seront ré
 CACHE_LOCK = threading.Lock()
 
 
+# ---------------------------------------------------------------- MP3 gardés sur le VPS + Freebox ménagée
+# Le partage de la Freebox supporte mal plusieurs téléchargements à la fois. Tout passe donc par ici :
+#  - un titre lu une fois sur la Freebox (analyse, mix, téléphone) est gardé sur le disque du VPS ;
+#  - au plus 2 connexions de fond vers la Freebox, et elles attendent quand le téléphone télécharge.
+FILES_DIR = os.path.join(CACHE_DIR or ROOT, 'mp3')
+FILES_MB = int(os.environ.get('DJMIX_FILES_MB', '3000'))
+GATE = threading.BoundedSemaphore(int(os.environ.get('DJMIX_FREEBOX_MAX', '2')))
+PHONE = {'n': 0, 't': 0.0}
+FLOCKS, FLOCK = {}, threading.Lock()
+STATS = {'vps': 0, 'freebox': 0, 'err': 0}
+
+
+def file_path(url):
+    return os.path.join(FILES_DIR, hashlib.sha1(url.encode()).hexdigest() + '.mp3')
+
+
+def files_max():
+    try:
+        free = shutil.disk_usage(FILES_DIR).free
+    except OSError:
+        free = 0
+    used = sum(e.stat().st_size for e in os.scandir(FILES_DIR)) if os.path.isdir(FILES_DIR) else 0
+    return min(FILES_MB * 1048576, used + int(free * 0.6))  # jamais plus de 60 % de la place libre
+
+
+def files_trim():
+    try:
+        ents = [e for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')]
+    except OSError:
+        return
+    total, lim = sum(e.stat().st_size for e in ents), files_max()
+    for e in sorted(ents, key=lambda e: e.stat().st_mtime):
+        if total <= lim:
+            break
+        try:
+            total -= e.stat().st_size
+            os.remove(e.path)
+        except OSError:
+            pass
+
+
+@contextlib.contextmanager
+def freebox_turn(live=False):
+    """Une connexion de fond vers la Freebox : attend que le téléphone ait fini, puis une place parmi 2."""
+    if not live:
+        t = time.time()
+        while (PHONE['n'] > 0 or time.time() - PHONE['t'] < 3) and time.time() - t < 120:
+            time.sleep(0.5)
+    GATE.acquire()
+    try:
+        yield
+    finally:
+        GATE.release()
+
+
+def freebox_open(url, timeout):
+    safe = urllib.parse.quote(url, safe=":/%?=&#+@,;!$()*~")
+    return urllib.request.urlopen(urllib.request.Request(safe, headers={'User-Agent': 'DJMix'}), timeout=timeout)
+
+
+def file_lock(url):
+    with FLOCK:
+        return FLOCKS.setdefault(url, threading.Lock())
+
+
+def get_file(url, live=False, timeout=180):
+    """Chemin du MP3 sur le disque du VPS (téléchargé une seule fois depuis la Freebox)."""
+    p = file_path(url)
+    if os.path.exists(p):
+        os.utime(p)
+        return p
+    with file_lock(url):
+        if os.path.exists(p):
+            return p
+        os.makedirs(FILES_DIR, exist_ok=True)
+        tmp = p + '.' + uuid.uuid4().hex[:6] + '.part'
+        try:
+            with freebox_turn(live), freebox_open(url, timeout) as r, open(tmp, 'wb') as f:
+                shutil.copyfileobj(r, f, 256 * 1024)
+            if os.path.getsize(tmp) < 2000:
+                raise IOError('fichier trop petit')
+            os.replace(tmp, p)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    files_trim()
+    return p
+
+
+def send_file(h, url):
+    """/api/file : le téléphone passe en priorité. Déjà sur le VPS → envoi immédiat ; sinon lu sur la Freebox,
+    envoyé au téléphone au fur et à mesure et gardé au passage."""
+    p = file_path(url)
+    PHONE['n'] += 1
+    try:
+        lk = file_lock(url)
+        if not os.path.exists(p) and lk.acquire(timeout=90):  # si le titre est déjà en cours de lecture ailleurs, on l'attend
+            try:
+                if not os.path.exists(p):
+                    return tee(h, url, p)
+            finally:
+                lk.release()
+        if not os.path.exists(p):
+            raise IOError('Freebox trop lente')
+        os.utime(p)
+        STATS['vps'] += 1
+        size = os.path.getsize(p)
+        h.send_response(200)
+        h.send_header('Content-Type', 'audio/mpeg')
+        h.send_header('Content-Length', str(size))
+        h.send_header('Access-Control-Allow-Origin', '*')
+        h.send_header('Access-Control-Expose-Headers', 'X-DJMix-Source')
+        h.send_header('X-DJMix-Source', 'vps')
+        h.send_header('Cache-Control', 'no-store')
+        h.end_headers()
+        with open(p, 'rb') as f:
+            shutil.copyfileobj(f, h.wfile, 256 * 1024)
+    finally:
+        PHONE['n'] -= 1
+        PHONE['t'] = time.time()
+
+
+def tee(h, url, p):
+    os.makedirs(FILES_DIR, exist_ok=True)
+    tmp = p + '.' + uuid.uuid4().hex[:6] + '.part'
+    try:
+        r = freebox_open(url, 60)
+    except Exception:
+        STATS['err'] += 1
+        raise
+    STATS['freebox'] += 1
+    with r, open(tmp, 'wb') as f:
+        h.send_response(200)
+        h.send_header('Content-Type', 'audio/mpeg')
+        ln = r.headers.get('Content-Length')
+        if ln:
+            h.send_header('Content-Length', ln)
+        h.send_header('Access-Control-Allow-Origin', '*')
+        h.send_header('Access-Control-Expose-Headers', 'X-DJMix-Source')
+        h.send_header('X-DJMix-Source', 'freebox')
+        h.send_header('Cache-Control', 'no-store')
+        h.end_headers()
+        n = 0
+        try:
+            while True:
+                b = r.read(256 * 1024)
+                if not b:
+                    break
+                f.write(b)
+                n += len(b)
+                h.wfile.write(b)
+        except (BrokenPipeError, ConnectionResetError):  # le téléphone a abandonné : on termine quand même pour garder le titre
+            for b in iter(lambda: r.read(256 * 1024), b''):
+                f.write(b)
+                n += len(b)
+    try:
+        if n >= 2000 and (not ln or n == int(ln)):
+            os.replace(tmp, p)
+            files_trim()
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def cache_load():
     if not CACHE_DIR:
         return
     try:
         with open(os.path.join(CACHE_DIR, 'analyses.json')) as f:
             d = json.load(f)
+        DUR.update(d.get('dur', {}))
         if d.get('v') == ANALYSE_V:
             INFO.update(d.get('info', {}))
-            log('analyses retrouvées :', len(INFO))
+            log('analyses retrouvées :', len(INFO), '· durées :', len(DUR))
     except (OSError, ValueError):
         pass
 
@@ -1039,7 +1209,7 @@ def cache_save():
             os.makedirs(CACHE_DIR, exist_ok=True)
             p = os.path.join(CACHE_DIR, 'analyses.json')
             with open(p + '.tmp', 'w') as f:
-                json.dump({'v': ANALYSE_V, 'info': dict(INFO)}, f, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
+                json.dump({'v': ANALYSE_V, 'info': dict(INFO), 'dur': dict(DUR)}, f, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
             os.replace(p + '.tmp', p)
         except OSError as e:
             log('cache non enregistré', e)
@@ -1048,13 +1218,7 @@ def cache_save():
 def analyse_url(name, url, tmpdir):
     if url in INFO:
         return INFO[url]
-    path = os.path.join(tmpdir, uuid.uuid4().hex + os.path.splitext(name)[1])
-    with open(path, 'wb') as f:
-        f.write(fetch(url, 180))
-    try:
-        x = decode(path)
-    finally:
-        os.remove(path)
+    x = decode(get_file(url))
     info = analyse(x)
     info['key'], info['camelot'] = detect_key(x, info)
     info['dur'] = len(x) / SR
@@ -1579,7 +1743,9 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 18, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
+                return self.send(200, {'ok': True, 'version': 19, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                                       'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1614,23 +1780,11 @@ class H(BaseHTTPRequestHandler):
                 if q.get('apply') == '0' and s:
                     s.ai_styles = {}
                 return self.send(200, j)
-            if path == '/api/file':  # secours : l'iPhone télécharge un MP3 par le serveur quand le relais échoue
+            if path == '/api/file':  # l'iPhone télécharge ses MP3 par ici (gardés sur le VPS)
                 url = q.get('url', '')
                 if not share_ok(url):
                     raise ValueError('lien refusé')
-                safe = urllib.parse.quote(url, safe=":/%?=&#+@,;!$()*~")
-                req = urllib.request.Request(safe, headers={'User-Agent': 'DJMix'})
-                with urllib.request.urlopen(req, timeout=120) as r:
-                    self.send_response(200)
-                    self.send_header('Content-Type', 'audio/mpeg')
-                    ln = r.headers.get('Content-Length')
-                    if ln:
-                        self.send_header('Content-Length', ln)
-                    self.send_header('Access-Control-Allow-Origin', '*')
-                    self.send_header('Cache-Control', 'no-store')
-                    self.end_headers()
-                    shutil.copyfileobj(r, self.wfile, 256 * 1024)
-                return
+                return send_file(self, url)
             if path == '/api/spotify':
                 return self.send(200, spotify_playlist(q.get('url', ''), q.get('fresh') == '1'))
             if path == '/api/durations':
