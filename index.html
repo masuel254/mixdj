@@ -467,9 +467,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.8.3';
+const VERSION = '3.9.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.9.0', ['Plus fluide en voiture (CarPlay, 4G) : si le réseau bloque pendant le téléchargement du titre suivant, nouvel essai automatique, le mix boucle les dernières mesures en attendant au lieu de s\'arrêter', 'Après un appel, Siri ou une annonce GPS, le son repart tout seul', 'Bouton lecture de CarPlay / de l\'écran verrouillé : relance le son']],
   ['3.8.3', ['Ligne de la bibliothèque : la flèche pour replier est retirée, plus de place pour le nom de la playlist']],
   ['3.8.2', ['Bibliothèque sur une seule ligne (maquette 2) : la pastille de la playlist ouvre le choix des playlists, puis nombre de titres et durée, puis 🔍 recherche, filtres, ✨ effets et replier. Les onglets disparaissent et la liste commence plus haut']],
   ['3.8.1', ['Colonne du milieu : VU-mètre en haut, puis Aléatoire, Mix, Quick Mix IA, et Mix IA tout en bas']],
@@ -1618,10 +1619,14 @@ $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est dé
 async function prepNext() {
   const L = liveDeck(), N = other(L);
   if (prepping || !L.track) return; prepping = true;
-  let t = nextTrack(L.track);
-  if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad) break; t = nextTrack(t); } }
-  else if (t && N.track === t && N.playing) N.stop();
-  N.reset(); prepping = false;
+  try {
+    let t = nextTrack(L.track);
+    if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad) break; t = nextTrack(t); } }
+    else if (t && N.track === t && N.playing) N.stop();
+    N.reset();
+  } catch (e) { console.error(e); }
+  finally { prepping = false; }
+  const t = nextTrack(L.track);
   // précharge aussi le morceau d'après (téléchargé seulement, pas décodé)
   const t2 = t && nextTrack(t); if (t2 && !t2.file) ensureFile(t2).catch(() => {});
 }
@@ -1646,8 +1651,10 @@ function getPlan(L, N) {
 setInterval(async () => {
   if (!ctx) return;
   decks.forEach(d => d.draw());
-  if (!auto || mixing || prepping) return;
+  if (!auto || mixing) return;
   const L = liveDeck(), N = other(L);
+  // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
+  if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
   if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } return; }
   if (!N.buf || N.playing) {
     if (!N.buf) { prepNext(); holdLoop(L); }
@@ -2125,8 +2132,22 @@ async function toSelection() {
   } catch (e) { console.error(e); return false; }
   finally { mixing = false; }
 }
+// iOS coupe le son de la page pendant un appel, Siri ou une annonce GPS (CarPlay) : on relance dès que c'est possible
+let audioWant = 0;
+function keepAlive() {
+  if (!ctx || radio.on) return;
+  const busy = auto || decks.some(d => d.playing);
+  if (busy && ctx.state !== 'running') {
+    audioWant++;
+    ctx.resume().then(() => { if (audioWant > 1) status('🔊 Son repris après une coupure (appel, GPS ou Siri)'); audioWant = 0; }).catch(() => {});
+    if (routed === 'stream' && player.paused) player.play().catch(() => {});
+  }
+}
+setInterval(keepAlive, 1000);
+['visibilitychange', 'pageshow', 'focus'].forEach(ev => addEventListener(ev, () => setTimeout(keepAlive, 300)));
+document.addEventListener('visibilitychange', () => setTimeout(keepAlive, 300));
 try {
-  navigator.mediaSession.setActionHandler('play', () => { const d = liveDeck(); if (!d.playing) d.toggle(); });
+  navigator.mediaSession.setActionHandler('play', () => { audio(); const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
   navigator.mediaSession.setActionHandler('pause', () => { decks.forEach(d => d.playing && d.stop()); stopAuto(); });
   navigator.mediaSession.setActionHandler('nexttrack', skipNext);
 } catch (e) {}
@@ -2137,14 +2158,15 @@ const LSR = 'djmix-relay';
 const relayUrl = () => { try { return localStorage.getItem(LSR) || ''; } catch (e) { return ''; } };
 const viaRelay = u => relayUrl() + (relayUrl().includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(u);
 let noDirect = false;
-async function getShare(u, asBlob) {
+async function getShare(u, asBlob, signal) {
   let r;
-  try { if (noDirect && relayUrl()) throw new Error('relais direct'); r = await fetch(u, { cache: 'no-store' }); }
+  try { if (noDirect && relayUrl()) throw new Error('relais direct'); r = await fetch(u, { cache: 'no-store', signal }); }
   catch (e) {
+    if (signal && signal.aborted) throw e;
     noDirect = true;
     shareLog('direct: ' + e.message + ' -> relais');
     if (!relayUrl()) throw new Error('norelay');
-    try { r = await fetch(viaRelay(u), { cache: 'no-store' }); }
+    try { r = await fetch(viaRelay(u), { cache: 'no-store', signal }); }
     catch (e2) { shareLog('relais: ' + e2.message); throw new Error('relay'); }
   }
   return r;
@@ -2250,11 +2272,25 @@ function ensureFile(t) {
   if (dl.has(t.key)) return dl.get(t.key);
   const p = (async () => {
     // un vrai fichier audio ? (le relais renvoie parfois une page d'erreur à la place)
-    const good = async r => { if (!r || !r.ok) return null; const ct = r.headers.get('content-type') || '', b = await r.blob(); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
+    // réseau mobile (voiture, tunnel) : si plus rien n'arrive pendant 15 s, on abandonne cet essai et on recommence
+    let ac = null, last = 0;
+    const iv = setInterval(() => { if (ac && Date.now() - last > 15000) { shareLog('réseau bloqué 15 s : nouvel essai pour ' + t.name); ac.abort(); } }, 2000);
+    const readAll = async r => {
+      if (!r.body || !r.body.getReader) return r.blob();
+      const rd = r.body.getReader(), parts = [];
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); last = Date.now(); }
+      return new Blob(parts, { type: r.headers.get('content-type') || 'audio/mpeg' });
+    };
+    const good = async r => { if (!r || !r.ok) return null; last = Date.now(); const ct = r.headers.get('content-type') || '', b = await readAll(r); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
     let blob = null;
-    try { blob = await good(await getShare(t.href)); } catch (e) { shareLog('relais : ' + e.message); }
-    // secours : le serveur DJMix va chercher le fichier lui-même sur la Freebox
-    if (!blob && srvBase()) { try { blob = await good(await fetch(srvBase() + 'api/file?' + new URLSearchParams({ url: t.href }), { cache: 'no-store' })); if (blob) shareLog('téléchargé par le serveur : ' + t.name); } catch (e) { shareLog('serveur : ' + e.message); } }
+    for (let k = 0; k < 2 && !blob; k++) {
+      if (k) await new Promise(r => setTimeout(r, 2000 * k));
+      ac = new AbortController(); last = Date.now();
+      try { blob = await good(await getShare(t.href, false, ac.signal)); } catch (e) { shareLog('relais : ' + e.message); }
+      // secours : le serveur DJMix va chercher le fichier lui-même sur la Freebox
+      if (!blob && srvBase()) { ac = new AbortController(); last = Date.now(); try { blob = await good(await fetch(srvBase() + 'api/file?' + new URLSearchParams({ url: t.href }), { cache: 'no-store', signal: ac.signal })); if (blob) shareLog('téléchargé par le serveur : ' + t.name); } catch (e) { shareLog('serveur : ' + e.message); } }
+    }
+    clearInterval(iv);
     if (!blob) throw new Error('téléchargement impossible');
     t.file = new File([blob], t.name + '.mp3', { type: blob.type || 'audio/mpeg' }); t.used = Date.now();
     await db.put(t); await evictCache(); renderList(); return t;
@@ -2304,7 +2340,7 @@ setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 
 setInterval(() => { if (pending) applyUpdate(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 $('#newsBody').innerHTML = CHANGES.map(([v, l]) => '<b>v' + v + '</b><ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('');
-window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, aiMix, tease, get state() { return { auto, mixing, prepping, hold: decks.map(d => d.hold) }; }, get ctx() { return ctx; } };
+window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, aiMix, tease, ensureFile, get state() { return { auto, mixing, prepping, hold: decks.map(d => d.hold) }; }, get ctx() { return ctx; } };
 }
 </script>
 </body>
