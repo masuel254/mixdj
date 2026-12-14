@@ -425,7 +425,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       </div>
       <details id="qBar" hidden><summary><span id="qSum"></span></summary>
         <ol id="qList"></ol>
-        <div class="qopt"><label>Ensuite <select id="qAfter" aria-label="Playlist après la file"></select></label><button id="qClear">Vider</button></div>
+        <div class="qopt"><label>Départ <select id="qDeck" aria-label="Platine de départ de la file"><option value="">Auto</option><option value="0">Platine A</option><option value="1">Platine B</option></select></label><label>Ensuite <select id="qAfter" aria-label="Playlist après la file"></select></label><button id="qClear">Vider</button></div>
       </details>
       <details id="spMiss" hidden><summary></summary><ol id="spMissList"></ol></details>
       <ol id="list"></ol>
@@ -488,9 +488,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.12.0';
+const VERSION = '3.12.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.12.1', ['File À suivre : Mix, Mix IA et Quick Mix IA enchaînent les titres fixés, même si le titre d\'avant est fini ou si la musique était en pause', 'File À suivre : choix de la platine de départ (A, B ou Auto)', 'Les fins de chanson muettes (blanc, fondu inaudible) sont coupées, même sans le Mix', 'Pause puis lecture (CarPlay, écouteurs) : le Mix reprend là où il était', '« Pas de réseau pour… » : 3 essais au lieu de 2, puis le titre est mis de côté 3 minutes et le Mix passe au suivant au lieu de boucler sans fin']],
   ['3.12.0', ['Réglages du Mix → Durée : nouveau choix « Aléatoire », qui alterne 4, 8 et 16 mesures d\'un enchaînement à l\'autre', 'Quick Mix IA → durée : nouveau choix « Aléatoire », qui alterne 20, 30, 40 et 60 secondes d\'un titre à l\'autre (jamais deux fois la même de suite)']],
   ['3.11.1', ['Le réglage de durée ne concerne que le Quick Mix IA ; le Mix IA joue toujours les titres en entier']],
   ['3.11.0', ['Réglages → « Quick Mix IA » : durée de chaque titre au choix, 20, 30, 40 ou 60 secondes', 'Tout s\'adapte : chaque titre part de son meilleur passage ; à 20 s transitions courtes et nerveuses, à 40 ou 60 s mélanges plus longs (8 mesures) et effets plus rares. Marche aussi sur l\'enceinte']],
@@ -1024,6 +1025,7 @@ class Deck {
         if (!buf) { track.bad = why; if (track.href) delete track.file; db.put(track); throw new Error(why); }
       }
       if (track.bad) { delete track.bad; db.put(track); }
+      delete track.miss;
       if (this.track !== track) return false;
       this.buf = buf;
       if (!track.bpm || track.av !== 3) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
@@ -1040,6 +1042,7 @@ class Deck {
     } catch (e) {
       $('.ttl', this.el).textContent = (track.bad ? 'Fichier illisible : ' : 'Pas de réseau pour : ') + track.name;
       if (track.bad) { status('⚠️ « ' + track.name + ' » est illisible (' + track.bad + ') : il est sauté.'); renderList(); }
+      else { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne se télécharge pas pour l\'instant : je passe au suivant et je le retenterai dans 3 minutes (détails dans ⚙️ › Lien de partage).'); }
       $('.bv', this.el).textContent = '--'; this.track = null;
       return false;
     }
@@ -1618,27 +1621,33 @@ $('#qmBtn').onclick = () => {
     qm.on = !qm.on; $('#qmBtn').classList.toggle('on', qm.on); $('#qmBtn').setAttribute('aria-pressed', qm.on);
     status(qm.on ? '⚡ Quick Mix IA sur l\'enceinte : le serveur prépare les extraits…' : 'Quick Mix IA arrêté sur l\'enceinte.'); radioStart(); return;
   }
+  if (qm.on && !auto) { startAuto(); return; }
   if (qm.on) { qmStop(); aiStop(); status('Quick Mix IA arrêté : retour au Mix normal.'); return; }
   qm.on = true; qm.hist = []; qm.fxGap = 1; qm.lastFx = ''; curPlan = null; decks.forEach(d => { if (d.playing) d.qmFrom = null; });
   $('#qmBtn').classList.add('on'); $('#qmBtn').setAttribute('aria-pressed', true);
   status('⚡ Quick Mix IA : des extraits de 15 à 20 secondes, sur le meilleur passage de chaque titre');
   if (!aiMix.on) aiStart(); else if (!auto) startAuto();
 };
-$('#aiBtn').onclick = () => { if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
+$('#aiBtn').onclick = () => { if (aiMix.on && !auto && !radio.on && !qm.on) { startAuto(); return; } if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
 $('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
+// titre qui n'a pas pu se télécharger : on le met de côté 3 minutes, puis on le retente
+const missed = t => t && t.miss && Date.now() - t.miss < 180000;
 function nextTrack(current) {
   // les fichiers illisibles sont sautés
   let t = nextTrack0(current), n = 0;
-  while (t && t.bad && t !== current && n++ < tracks.length) t = nextTrack0(t);
-  return t && t.bad ? null : t;
+  while (t && (t.bad || missed(t)) && t !== current && n++ < tracks.length) t = nextTrack0(t);
+  return t && (t.bad || missed(t)) ? null : t;
 }
 /* ---------- file « À suivre » : titres choisis à la main, puis bascule sur une playlist ---------- */
 let queue = [], qAfter = '', qKeep = null;
 const qPlayed = new Set();
 try { const ks = JSON.parse(localStorage.getItem('djmix-q') || '[]'); qAfter = localStorage.getItem('djmix-qa') || ''; setTimeout(() => { queue = ks.map(k => tracks.find(t => t.key === k)).filter(Boolean); renderList(); }, 0); } catch (e) {}
-function qSave() { try { localStorage.setItem('djmix-q', JSON.stringify(queue.map(t => t.key))); localStorage.setItem('djmix-qa', qAfter); } catch (e) {} }
+function qSave() { try { localStorage.setItem('djmix-q', JSON.stringify(queue.map(t => t.key))); localStorage.setItem('djmix-qa', qAfter); localStorage.setItem('djmix-qd', qDeck); } catch (e) {} }
+// platine sur laquelle la file À suivre démarre quand rien ne joue ('' = celle qui est prête)
+let qDeck = ''; try { qDeck = localStorage.getItem('djmix-qd') || ''; } catch (e) {}
+$('#qDeck').value = qDeck; $('#qDeck').onchange = () => { qDeck = $('#qDeck').value; qSave(); };
 function qRefresh() {
   qSave(); renderList();
   // le titre préparé sur l'autre platine n'est plus le bon : on prépare le nouveau
@@ -1679,7 +1688,7 @@ $('#qAfter').onchange = () => { qAfter = $('#qAfter').value; qSave(); };
 $('#qClear').onclick = () => { queue = []; qAfter = ''; qRefresh(); };
 function nextTrack0(current) {
   if (!tracks.length) return null;
-  { const q = queue.find(t => t !== current && !t.bad); if (q) return q; }
+  { const q = queue.find(t => t !== current && !t.bad && !missed(t)); if (q) return q; }
   const i = order.indexOf(tracks.indexOf(current));
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
@@ -1689,22 +1698,41 @@ function nextTrack0(current) {
     return c[0];
   }
   // après la file À suivre : on ne rejoue pas tout de suite les titres qu'elle vient de passer
-  for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t)) return t; }
+  for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t) && t !== current && !missed(t)) return t; }
   qPlayed.clear();
   return tracks[order[(i + 1) % order.length]];  // i = -1 si hors dossier : on repart du début
 }
 
 /* ---------- mode auto ---------- */
-let auto = false, mixing = false, prepping = false;
+let auto = false, mixing = false, prepping = false, autoPaused = false;
 const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
   auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
+  autoPaused = false;
   let L = liveDeck();
-  // à l'arrêt, la platine doit avoir un titre de la liste choisie (dossier ou playlist), sinon on prend le 1er de la liste
-  if (!L.playing && queue.length && L.track !== queue[0]) { if (!(await L.load(queue[0]))) { stopAuto(); return; } }
-  else if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
+  if (!L.playing) {
+    const O = other(L), s0 = L.track && L.track.start || 0;
+    // titre arrêté en plein milieu (pause, CarPlay) : on le reprend là où il était
+    const mid = L.buf && L.track && L.offset > s0 + 1 && L.offset < L.end - 1.5;
+    // titre arrivé au bout : il compte comme joué, on passe au suivant
+    const ended = L.buf && L.track && L.offset >= L.end - 1.5;
+    if (ended) { qDone(L.track); qPlayed.add(L.track); }
+    const want = mid ? null : queue.find(t => !t.bad && !missed(t) && !(ended && t === L.track));
+    if (want && !O.playing) {
+      // file À suivre : sur la platine choisie (A ou B), sinon celle qui a déjà le titre
+      const D = qDeck !== '' ? decks[+qDeck] : (O.track === want && O.buf ? O : L);
+      if (D.track !== want || !D.buf) { if (!(await D.load(want))) { stopAuto(); return; } }
+      if (D !== L && L.buf) { L.stop(); }
+      L = D; L.offset = 0;
+    } else if (ended && !O.playing) {
+      const t = nextTrack(L.track);
+      if (O.buf && O.track === t) L = O; else if (!t || !(await L.load(t))) { stopAuto(); return; }
+      L.offset = 0;
+    } else if (!mid && (!L.buf || (order.length && !order.includes(tracks.indexOf(L.track))))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } L.offset = 0; }
+    if (mid) { setXf(L === decks[0] ? 0 : 1); L.start(); }
+  }
   if (!L.playing) { qDone(L.track); L.reset(); setXf(L === decks[0] ? 0 : 1); const h = exDur() && L.track.bpm ? hotOf(L) : null; L.start(0, h != null ? h : L.track.start || 0); if (h != null) L.qmFrom = h; }
   status('Mix en route : ' + L.track.name);
   if (await toSelection()) return;
@@ -1717,7 +1745,7 @@ async function prepNext() {
   if (prepping || !L.track) return; prepping = true;
   try {
     let t = nextTrack(L.track);
-    if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad) break; t = nextTrack(t); } }
+    if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad && !t.miss) break; t = nextTrack(L.track); } }
     else if (t && N.track === t && N.playing) N.stop();
     N.reset();
   } catch (e) { console.error(e); }
@@ -1747,8 +1775,11 @@ function getPlan(L, N) {
 setInterval(async () => {
   if (!ctx) return;
   decks.forEach(d => d.draw());
+  // la fin muette (blanc, fondu presque inaudible) n'est pas jouée
+  if (!mixing) for (const d of decks) if (d.playing && !d.loop && !d.hold && d.track && d.end < d.dur - 0.5 && d.pos() >= d.end + 0.05 && !(auto && d === liveDeck() && other(d).buf && !other(d).playing)) { d.stop(); d.offset = d.end; }
   if (!auto || mixing) return;
   const L = liveDeck(), N = other(L);
+  if (L.playing && !L.loop && !L.hold && L.track && L.end < L.dur - 0.5 && L.pos() >= L.end && N.buf && !N.playing && !prepping) { mixing = true; curPlan = null; try { await doMix(L, N, 'cut'); } finally { mixing = false; } return; }
   // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
   if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
   if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } return; }
@@ -2243,8 +2274,8 @@ setInterval(keepAlive, 1000);
 ['visibilitychange', 'pageshow', 'focus'].forEach(ev => addEventListener(ev, () => setTimeout(keepAlive, 300)));
 document.addEventListener('visibilitychange', () => setTimeout(keepAlive, 300));
 try {
-  navigator.mediaSession.setActionHandler('play', () => { audio(); const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
-  navigator.mediaSession.setActionHandler('pause', () => { decks.forEach(d => d.playing && d.stop()); stopAuto(); });
+  navigator.mediaSession.setActionHandler('play', () => { audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
+  navigator.mediaSession.setActionHandler('pause', () => { const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
   navigator.mediaSession.setActionHandler('nexttrack', skipNext);
 } catch (e) {}
 /* ---------- import depuis un lien de partage Freebox ---------- */
@@ -2379,7 +2410,7 @@ function ensureFile(t) {
     };
     const good = async r => { if (!r || !r.ok) return null; last = Date.now(); const ct = r.headers.get('content-type') || '', b = await readAll(r); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
     let blob = null;
-    for (let k = 0; k < 2 && !blob; k++) {
+    for (let k = 0; k < 3 && !blob; k++) {
       if (k) await new Promise(r => setTimeout(r, 2000 * k));
       ac = new AbortController(); last = Date.now();
       try { blob = await good(await getShare(t.href, false, ac.signal)); } catch (e) { shareLog('relais : ' + e.message); }
