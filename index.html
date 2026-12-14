@@ -151,6 +151,33 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #hist li:nth-child(odd){background:#ffffff05}
 #hist li .h{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 #hist li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+/* iPhone : console compacte, haut figé jusqu'à la recherche, seule la liste défile */
+@media(max-width:699px){
+#vu{display:none}
+.center{height:var(--ch,auto);gap:5px}
+.center>.hl{flex:1;display:flex}
+.cbtn{min-height:40px;height:100%;gap:1px}
+.cbtn svg.i{width:19px;height:19px}
+#viz{height:20px}
+.console{padding:8px 8px 8px}
+.xrow{margin-top:6px}
+.xrow button,.xf,#xf{min-height:40px;height:40px}
+.fx{margin-top:6px;gap:5px}
+.fx button{flex-direction:row;min-height:34px;gap:4px;font-size:11px;border-radius:11px}
+.fx button svg.i{width:16px;height:16px}
+#status{margin-top:5px;font-size:12px;min-height:1.3em}
+}
+body.fix{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.fix{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+body.fix main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;padding-top:6px;padding-bottom:4px}
+body.fix #status:empty{display:none}
+body.fix #console{flex:none}
+body.fix #lib{flex:1;min-height:110px;display:flex;flex-direction:column;overflow:hidden}
+body.fix #lib .pane{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+body.fix #lib .pane[data-pane=tracks]{display:flex;flex-direction:column;overflow:hidden}
+body.fix #lib .pane[hidden]{display:none}
+body.fix #list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-right:-4px;padding-right:4px}
+body.fix #lib.folded{flex:none}
 nav.bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:#0c0d14f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #ffffff12;padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 nav.bnav button{flex-direction:column;gap:2px;background:none;border:0;min-height:52px;font-size:11px;font-weight:600;color:var(--dim)}
 nav.bnav button.sel{color:var(--ink)}
@@ -425,9 +452,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.7.0';
+const VERSION = '3.7.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.7.1', ['Écran Mix figé : tout le haut reste en place jusqu\'à la recherche, seule la liste des titres défile', 'Pour gagner de la place : Aléatoire, Mix et Mix IA remontés (le bas de Mix IA tombe au bas des platines), pads d\'effets plus petits et remontés']],
   ['3.7.0', ['Mix IA : palette complète de DJ. Nouveaux : Loop Transition (la dernière mesure tourne en boucle pendant que le suivant arrive), Beat Drop (le suivant arrive direct sur son drop), Scratch Intro (petit scratch du suivant juste avant son entrée), Vocal tease (2 mesures du refrain suivant annoncent la suite, seulement si les tonalités vont ensemble). Avec Echo Out, Filter Sweep, Quick Cut, roll, montée, arrêt vinyle, backspin', 'Choix réfléchi, plus de hasard : chaque passage est jugé comme un DJ (écart de tempo, tonalités, énergie, intro du suivant, fin du titre en cours, drop) et la raison s\'affiche pendant la transition. Toujours de la variété : jamais deux fois la même technique de suite', 'SUIVANT : même réflexion, et la transition part au début de la prochaine phrase de 4 mesures si elle arrive vite (sinon à la prochaine mesure), calée sur le temps', 'Bibliothèque : le nom de la playlist en cours (dossier ou Spotify) s\'affiche au-dessus des titres', 'Les boutons Auto et Auto IA s\'appellent maintenant Mix et Mix IA']],
   ['3.6.7', ['BPM et tonalité de tous les titres : ton serveur les mesure en fond (une seule fois) et l\'appli les récupère à chaque ouverture, sans passer par Auto IA', 'Les titres avec une apostrophe (I\'m So Excited, L\'aventurier…) sont maintenant bien vus par le serveur']],
   ['3.6.6', ['Si le relais renvoie une erreur au lieu du MP3, DJMix le fait télécharger par ton serveur à la place']],
@@ -1741,6 +1769,17 @@ function drawVu() {
     }
   });
 }
+// mode figé : seulement sur l'écran Mix (pas de réglages, aide ou historique ouverts)
+function fixMode() {
+  const fix = ['#settings', '#help', '#hist'].every(s => $(s).hidden);
+  document.body.classList.toggle('fix', fix);
+  // le bas du bouton Mix IA tombe au bas de la platine
+  const pl = $('canvas.plat'), gr = $('.grid');
+  if (pl && gr && innerWidth < 700) { const h = pl.getBoundingClientRect().bottom - gr.getBoundingClientRect().top; if (h > 100) gr.style.setProperty('--ch', Math.round(h) + 'px'); }
+  else if (gr) gr.style.removeProperty('--ch');
+}
+new MutationObserver(fixMode).observe(document.querySelector('main'), { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+addEventListener('resize', fixMode); setTimeout(fixMode, 0); setTimeout(fixMode, 800);
 (function frame() { decks.forEach((d, i) => drawPlat(d, plats[i])); drawKnobs(); drawVu(); requestAnimationFrame(frame); })();
 $('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; document.body.classList.toggle('help', !h.hidden); $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
 const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
