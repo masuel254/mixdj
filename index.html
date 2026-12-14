@@ -424,9 +424,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.6';
+const VERSION = '3.6.7';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.7', ['BPM et tonalité de tous les titres : ton serveur les mesure en fond (une seule fois) et l\'appli les récupère à chaque ouverture, sans passer par Auto IA', 'Les titres avec une apostrophe (I\'m So Excited, L\'aventurier…) sont maintenant bien vus par le serveur']],
   ['3.6.6', ['Si le relais renvoie une erreur au lieu du MP3, DJMix le fait télécharger par ton serveur à la place']],
   ['3.6.5', ['Fichier illisible : DJMix le retélécharge une fois, puis le saute et passe au suivant (plus de boucle sans fin)', 'La raison est affichée dans la liste (page d\'erreur du relais, faux MP3, fichier abîmé…)']],
   ['3.6.4', ['Playlists Spotify remises à jour toutes seules à chaque ouverture de l\'appli, et bouton 🔄 Rafraîchir sous chaque playlist']],
@@ -1117,12 +1118,21 @@ function totalDur(list) {
 }
 async function fetchDurations() {
   const share = lsGet(), base = srvBase();
-  if (!share || !base || !tracks.some(t => t.href && !t.dur)) return;
+  if (!share || !base || !tracks.some(t => t.href && (!t.dur || (!t.bpm && !t.sbpm) || !t.tk))) return;
   try {
     const r = await fetch(base + 'api/durations?share=' + encodeURIComponent(share), { cache: 'no-store' });
     if (!r.ok) return;
     const j = await r.json(), d = j.durations || {};
-    for (const t of tracks) { const v = d[t.key.replace(/^share\|/, '')]; if (t.key.startsWith('share|') && v && !t.dur) { t.dur = v; db.put(t); } }
+    const kn = j.known || {};
+    for (const t of tracks) {
+      if (!t.key.startsWith('share|')) continue;
+      const n = t.key.replace(/^share\|/, ''), v = d[n], k = kn[n];
+      if (v && !t.dur) { t.dur = v; db.put(t); }
+      // BPM et tonalité déjà mesurés par le serveur
+      if (k) { if (!t.bpm && k[0]) t.sbpm = k[0]; if (k[1] && j.kv === 2 && t.tkv !== 2) { t.tk = k[1]; t.cam = k[2]; t.tkv = 2; } db.put(t); }
+    }
+    // le serveur écoute encore des titres en fond : on repasse dans 2 minutes
+    if (tracks.some(t => t.href && !t.bpm && !t.sbpm) && (fetchDurations.n = (fetchDurations.n || 0) + 1) < 15) setTimeout(fetchDurations, 120000);
     renderList();
   } catch (e) {}
 }

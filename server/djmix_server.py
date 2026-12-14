@@ -786,7 +786,38 @@ def durations(share):
         for u, d in zip(todo, ex.map(probe, todo)):
             if d > 0:
                 DUR[u] = d
+    bg_analyse(items)
     return {n: round(DUR[u], 1) for n, u, _ in items if u in DUR}
+
+
+BG = {'on': False}
+
+
+def bg_analyse(items):
+    """En fond, un titre à la fois : écoute les titres jamais analysés (BPM, tonalité), gardés sur disque."""
+    todo = [it for it in items if it[1] not in INFO]
+    if BG['on'] or not todo:
+        return
+    BG['on'] = True
+
+    def run():
+        tmp = os.path.join(ROOT, 'bg-' + uuid.uuid4().hex[:6])
+        os.makedirs(tmp, exist_ok=True)
+        try:
+            for n, u, _ in todo:
+                try:
+                    analyse_url(n, u, tmp)
+                except Exception as e:  # noqa
+                    log('analyse impossible', n, e)
+        finally:
+            BG['on'] = False
+            shutil.rmtree(tmp, ignore_errors=True)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def known(share):
+    """Analyses déjà faites : nom -> [bpm, tonalité, Camelot]."""
+    return {n: [round(INFO[u]['bpm'], 1), INFO[u].get('key', ''), INFO[u].get('camelot', '')] for n, u, _ in list_share(share) if u in INFO}
 
 
 # ---------------------------------------------------------------- Mix IA
@@ -1246,7 +1277,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 12, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 13, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1304,7 +1335,7 @@ class H(BaseHTTPRequestHandler):
                 share = q.get('share', '')
                 if not share_ok(share):
                     raise ValueError('lien de partage refusé')
-                return self.send(200, {'durations': durations(share)})
+                return self.send(200, {'durations': durations(share), 'known': known(share), 'kv': 2})
             if path == '/api/status':
                 return self.send(200, s.status() if s else {'state': 'arrêt'})
             m = re.match(r'^/live/([0-9a-f]{10})/(index\.m3u8|seg\d{5}\.ts)$', path)
