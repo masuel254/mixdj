@@ -13,7 +13,7 @@ import html as html_mod, json, os, random, re, shutil, subprocess, threading, ti
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
-from scipy.signal import butter, sosfilt, sosfilt_zi
+from scipy.signal import butter, lfilter, sosfilt, sosfilt_zi
 
 SR = 44100
 ROOT = os.environ.get('DJMIX_DIR', '/tmp/djmix')
@@ -786,9 +786,15 @@ class Session:
                 enc.stdin.write((np.clip(limit(block), -1, 1) * 32767).astype('<i2').tobytes())
                 written += len(block)
 
+        qm = self.style == 'quick'
+        qm_hist, qm_st = [], {'gap': 1}
         p = int(cur.info['start'] * SR)
+        if qm:
+            p = int(hot_of(cur.x, cur.info) * SR)
+        frm = p / SR
         if cur.name == self.first and self.first_at > 0:
             p = max(p, min(int(self.first_at * SR), int(cur.info['end'] * SR) - 30 * SR))
+            frm = p / SR
         self.state = 'lecture'
         max_bars = max(4, self.beats // 4)
         try:
@@ -823,6 +829,13 @@ class Session:
                     p = int(cur.info['start'] * SR)
                     continue
                 while True:
+                    if qm and (pl is None or self.skip):
+                        quick = quick or self.skip
+                        self.skip = False
+                        pl = qm_plan(cur.info, nt.info, p / SR, quick, frm, qm_hist, hot_of(nt.x, nt.info), qm_st)
+                        if pl['fx'] == 'scratch':
+                            add_scratch(cur, nt, pl, p)
+                        self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + f" ({pl['why']})"
                     if pl is None or self.skip:
                         quick = quick or self.skip
                         self.skip = False
@@ -857,6 +870,10 @@ class Session:
                 log('transition', pl['style'], pl['bars'], 'mesures', cur.title, '->', nt.title, pl['why'])
                 last_style = pl['style']
                 self.state = 'lecture'
+                if qm:
+                    qm_hist.append(pl['style'])
+                    qm_st.update(gap=0, fx=pl['fx']) if pl.get('fx') else qm_st.update(gap=qm_st.get('gap', 0) + 1)
+                    frm = pl['in_at'] + (pl['bars'] * 4 * 60 / nt.info['bpm'] if pl['style'] in ('fade', 'filter', 'loop') else 0)
                 p = q + used
                 cur.x = None
                 cur, i = nt, nidx
@@ -1296,6 +1313,79 @@ def judge_fx(a, b, t):
     return max(c, key=lambda x: x[1]) if c else ('', 0, '')
 
 
+def hot_of(x, info):
+    """Quick Mix : le passage le plus « reconnaissable » (fenêtre de 8 mesures la plus forte et brillante, qui revient
+    ailleurs dans le titre = refrain). Retourne des secondes, sur un 1er temps."""
+    dur = len(x) / SR
+    if not info.get('bpm'):
+        return dur * 0.35
+    B, db = 4 * 60 / info['bpm'], info.get('db', 0)
+    m = x[::4].mean(axis=1).astype(np.float32)
+    sr = SR / 4
+    lo = lfilter([0.02], [1, -0.98], m)
+    hi = np.diff(m, prepend=0)
+    nb = int((dur - db) / B)
+    E, H, L = np.zeros(nb), np.zeros(nb), np.zeros(nb)
+    for k in range(nb):
+        a, b = int((db + k * B) * sr), int((db + (k + 1) * B) * sr)
+        if b <= a:
+            continue
+        E[k], H[k], L[k] = np.sqrt(np.mean(m[a:b] ** 2)), np.sqrt(np.mean(hi[a:b] ** 2)), np.sqrt(np.mean(lo[a:b] ** 2))
+    E, H, L = E / (E.max() or 1), H / (H.max() or 1), L / (L.max() or 1)
+    W = 8
+    sig = lambda k: np.concatenate([E[k:k + W], H[k:k + W], L[k:k + W]])  # noqa
+    sc = []
+    for k in range(0, nb - W + 1, 2):
+        at = db + k * B
+        if at < dur * 0.08 or at + W * B > dur * 0.85:
+            continue
+        v = np.mean(E[k:k + W] + 0.6 * H[k:k + W] + 0.5 * L[k:k + W])
+        me, rep = sig(k), 0.0
+        for q in range(0, nb - W + 1, 4):
+            if abs(q - k) >= 16:
+                o = sig(q)
+                rep = max(rep, float(me @ o / (np.linalg.norm(me) * np.linalg.norm(o) or 1)))
+        sc.append((k, v * (1 + 0.35 * max(0.0, rep - 0.9) * 10), at))
+    if not sc:
+        return dur * 0.35
+    best = max(c[1] for c in sc)
+    pick = next((c for c in sc if c[1] >= best * 0.94 and c[0] % 4 == 0), max(sc, key=lambda c: c[1]))
+    return pick[2]
+
+
+QM_BARS = {'fade': 4, 'filter': 4, 'loop': 2, 'echo': 1, 'roll': 2, 'riser': 2, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
+QM_BOOST = {'cut': 0.5, 'beatdrop': 0.6, 'roll': 0.4, 'echo': 0.2, 'spin': 0.3, 'loop': 0.2, 'filter': 0.1, 'riser': 0.1, 'fade': -0.6}
+
+
+def qm_plan(a, b, now, quick, frm, hist, hot_b, st):
+    """Quick Mix : extrait de 8 ou 12 mesures (au plus près de 17 s) à partir de frm, puis transition courte et réfléchie
+    vers le passage fort du suivant."""
+    T = 60 / a['bpm']
+    B = 4 * T
+    db = a['db']
+    notes = judge(a, b, True)
+    last, rec = (hist[-1] if hist else ''), hist[-4:]
+    style = max(notes, key=lambda k: notes[k][0] + QM_BOOST.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k) + random.random() * 0.5)
+    if bpm_match(a['bpm'], b['bpm']) > 0.01 and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
+        style = 'echo' if style != 'filter' else 'filter'
+    why = notes.get(style, (0, ''))[1]
+    fx, sc, fwhy = judge_fx(a, b, style)
+    fx = fx if fx and fx != 'tease' and sc >= 1.9 and st.get('gap', 1) >= 1 and fx != st.get('fx') else ''
+    if fx:
+        why += ' + ' + fwhy
+    bars = QM_BARS[style]
+    nb = min((8, 12), key=lambda n: abs(n * B - 17))
+    f0 = db + round((frm - db) / B) * B
+    at = f0 + nb * B - bars * B
+    if quick or at < now + 0.3:
+        at = db + np.ceil((now + 0.3 - db) / B) * B
+    if at + (bars + 1) * B > a['end']:
+        at = max(now + 0.3, a['end'] - (bars + 1) * B)
+    overlap = style in ('fade', 'filter', 'loop')
+    in_at = max(0.0, hot_b - bars * 4 * 60 / b['bpm']) if overlap else hot_b
+    return dict(style=style, bars=bars, pre=0 if overlap else bars, at=float(at), in_at=float(in_at), why='Quick Mix IA : ' + why, T=T, fx=fx)
+
+
 def clean_why(w):
     return ' '.join(str(w or '').replace('/', ' ').split())[:140]
 
@@ -1470,7 +1560,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 15, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 16, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())

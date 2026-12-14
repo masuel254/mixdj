@@ -72,6 +72,8 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#0
 @media(prefers-reduced-motion:reduce){#autoBtn.on{animation:none}}
 #aiBtn{background:linear-gradient(150deg,#5b2bff,#ff2d95);color:#fff;border-color:transparent}
 #aiBtn.on{box-shadow:0 0 0 2px var(--hot)}
+#qmBtn{background:linear-gradient(150deg,#ff8a00,#ff2d55);color:#fff;border-color:transparent;font-size:9px;letter-spacing:0;line-height:1.05;text-align:center}
+#qmBtn.on{box-shadow:0 0 0 2px var(--hot);animation:pulse .5s infinite alternate}
 #shufBtn.on{background:#2b2350;border-color:#7d6bff;color:#fff}
 #airBtn{display:none}
 .xrow{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-top:10px}
@@ -153,10 +155,11 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #hist li .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 /* iPhone : console compacte, haut figé jusqu'à la recherche, seule la liste défile */
 @media(max-width:699px){
-#vu{display:none}
-.center{height:var(--ch,auto);gap:5px}
-.center>.hl{flex:1;display:flex}
-.cbtn{min-height:40px;height:100%;gap:1px}
+/* boutons jusqu'au bas des platines, VU-mètre dessous jusqu'au bas des cartes */
+.center{gap:5px}
+.center>.hl{flex:none;display:flex;height:calc((var(--ch,180px) - 15px) / 4)}
+#vu{order:9;flex:1;height:auto;min-height:30px}
+.cbtn{min-height:30px;height:100%;gap:1px}
 .cbtn svg.i{width:19px;height:19px}
 #viz{height:20px}
 .console{padding:8px 8px 8px}
@@ -178,6 +181,21 @@ body.fix #lib .pane[data-pane=tracks]{display:flex;flex-direction:column;overflo
 body.fix #lib .pane[hidden]{display:none}
 body.fix #list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-right:-4px;padding-right:4px}
 body.fix #lib.folded{flex:none}
+/* iPhone : bibliothèque compacte pour que la liste commence plus haut */
+@media(max-width:699px){
+body.fix #lib{padding:6px 8px 4px;border-radius:16px}
+body.fix .tabs{margin:-2px -4px 6px}
+body.fix .tabs .tab{min-height:32px;font-size:13px;padding:0 8px}
+body.fix #libFold{width:30px;min-height:30px}
+body.fix .search input{min-height:34px;font-size:15px}
+body.fix #filtBtn{min-height:36px;width:40px;padding:0}
+body.fix #filtBtn .ft{display:none}
+body.fix .lhead{margin:5px 0 3px;gap:6px;flex-wrap:nowrap}
+body.fix #listName{font-size:11.5px;padding:2px 8px;max-width:55%}
+body.fix #listInfo{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.fix #list li{padding:4px 4px;gap:6px}
+body.fix #list{margin-top:2px}
+}
 nav.bnav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:#0c0d14f2;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid #ffffff12;padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
 nav.bnav button{flex-direction:column;gap:2px;background:none;border:0;min-height:52px;font-size:11px;font-weight:600;color:var(--dim)}
 nav.bnav button.sel{color:var(--ink)}
@@ -233,6 +251,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
   <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></symbol>
   <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 1118 6.3L21 9"/><path d="M21 3.5V9h-5.5"/><path d="M9.5 15.5l2.5-7 2.5 7M10.4 13h3.2"/></symbol>
+  <symbol id="i-qm" viewBox="0 0 24 24"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z" fill="currentColor"/></symbol>
   <symbol id="i-ai" viewBox="0 0 24 24"><path d="M11 2.5l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill="currentColor"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="currentColor" stroke-width="1"/></symbol>
   <symbol id="i-horn" viewBox="0 0 24 24"><path d="M3 10v4h3l10 5V5L6 10z"/><path d="M19.5 9a4.5 4.5 0 010 6"/><path d="M7 14l1.5 5h3l-1-4"/></symbol>
   <symbol id="i-siren" viewBox="0 0 24 24"><path d="M6 18v-5a6 6 0 0112 0v5"/><path d="M3.5 18h17v3h-17z"/><path d="M12 2v2M3.5 6l1.6 1.6M20.5 6l-1.6 1.6"/><path d="M12 10v5"/></symbol>
@@ -322,6 +341,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>18 · Mix IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
       <dt>19 · ⏮ Début</dt><dd>Revient au premier temps du morceau qui joue.</dd>
       <dt>20 · Boucles</dt><dd>Le bouton à gauche du crossfader boucle les 4 derniers temps de la platine A, celui de droite ceux de la platine B. Retouche pour sortir de la boucle.</dd>
+      <dt>21 · Quick Mix IA</dt><dd>Un mix ultra rythmé : de chaque titre, seulement 15 à 20 secondes, prises sur son passage le plus fort et le plus reconnaissable (le refrain ou le drop, repéré dans le son). Les transitions sont courtes et choisies pour chaque passage (cut, beat drop, roll, écho, boucle, backspin…), avec des effets (scratch, corne, laser…) un enchaînement sur deux. Marche aussi sur l'enceinte. Touche encore pour revenir au Mix normal.</dd>
       <dt>En bas</dt><dd>Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : version, Freebox, serveur, mode auto.</dd>
     </dl>
   </section>
@@ -342,6 +362,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <span class="hl" data-n="17"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
         <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Mix</button></span>
         <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
+        <span class="hl" data-n="21"><button id="qmBtn" class="cbtn" aria-pressed="false" aria-label="Quick Mix IA"><svg class="i"><use href="#i-qm"/></svg>Quick Mix IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
@@ -373,7 +394,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <div class="pane" data-pane="tracks">
       <div class="sbar">
         <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher un titre, artiste…" autocomplete="off" enterkeyhint="search"></label>
-        <button id="filtBtn" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg>Filtres</button>
+        <button id="filtBtn" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg><span class="ft">Filtres</span></button>
       </div>
       <div class="filters" id="filters" hidden>
         <select id="folderSel" aria-label="Dossier"><option value="">Tous les dossiers</option></select>
@@ -452,9 +473,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.7.1';
+const VERSION = '3.8.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.8.0', ['Nouveau bouton ⚡ Quick Mix IA : 15 à 20 secondes de chaque titre, sur son passage le plus fort et le plus reconnaissable (refrain ou drop), enchaînées avec des transitions courtes et des effets choisis pour chaque passage. Marche aussi sur l\'enceinte', 'Le VU-mètre (les deux barres) est revenu, sous les boutons', 'Bibliothèque plus compacte : la liste des titres commence plus haut', 'Changement de playlist : Mix, Mix IA et Quick Mix IA partent tout de suite (au prochain temps) sur un titre de la nouvelle playlist, plus de titre de l\'ancienne']],
   ['3.7.1', ['Écran Mix figé : tout le haut reste en place jusqu\'à la recherche, seule la liste des titres défile', 'Pour gagner de la place : Aléatoire, Mix et Mix IA remontés (le bas de Mix IA tombe au bas des platines), pads d\'effets plus petits et remontés']],
   ['3.7.0', ['Mix IA : palette complète de DJ. Nouveaux : Loop Transition (la dernière mesure tourne en boucle pendant que le suivant arrive), Beat Drop (le suivant arrive direct sur son drop), Scratch Intro (petit scratch du suivant juste avant son entrée), Vocal tease (2 mesures du refrain suivant annoncent la suite, seulement si les tonalités vont ensemble). Avec Echo Out, Filter Sweep, Quick Cut, roll, montée, arrêt vinyle, backspin', 'Choix réfléchi, plus de hasard : chaque passage est jugé comme un DJ (écart de tempo, tonalités, énergie, intro du suivant, fin du titre en cours, drop) et la raison s\'affiche pendant la transition. Toujours de la variété : jamais deux fois la même technique de suite', 'SUIVANT : même réflexion, et la transition part au début de la prochaine phrase de 4 mesures si elle arrive vite (sinon à la prochaine mesure), calée sur le temps', 'Bibliothèque : le nom de la playlist en cours (dossier ou Spotify) s\'affiche au-dessus des titres', 'Les boutons Auto et Auto IA s\'appellent maintenant Mix et Mix IA']],
   ['3.6.7', ['BPM et tonalité de tous les titres : ton serveur les mesure en fond (une seule fois) et l\'appli les récupère à chaque ouverture, sans passer par Auto IA', 'Les titres avec une apostrophe (I\'m So Excited, L\'aventurier…) sont maintenant bien vus par le serveur']],
@@ -700,6 +722,83 @@ function bpmMatch(a, b) {
   let r = a / b; if (r > 1.5) r /= 2; else if (r < 0.67) r *= 2;
   return Math.abs(r - 1);
 }
+/* ---------- Quick Mix IA : extraits de 15 à 20 s, sur le passage le plus fort de chaque titre ---------- */
+const qm = { on: false, hist: [], fxGap: 0 };
+// le passage le plus « reconnaissable » : la fenêtre de 8 mesures la plus forte et la plus brillante, qui revient dans le titre (refrain)
+function hotOf(D) {
+  const t = D.track;
+  if (t.hotv === 1 && t.hot != null) return t.hot;
+  const buf = D.buf, sr = buf.sampleRate, dur = buf.duration;
+  let hot = dur * 0.35;
+  if (t.bpm) {
+    const B = 4 * 60 / t.bpm, db = t.db || t.beat || 0, nb = Math.floor((dur - db) / B), d0 = buf.getChannelData(0), d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d0;
+    const E = new Float32Array(nb), H = new Float32Array(nb), Lo = new Float32Array(nb);
+    for (let k = 0; k < nb; k++) {
+      const i0 = Math.floor((db + k * B) * sr), i1 = Math.min(d0.length, Math.floor((db + (k + 1) * B) * sr));
+      let e = 0, h = 0, lo = 0, prev = 0, lp = 0, n = 0;
+      for (let i = i0; i < i1; i += 4) { const x = (d0[i] + d1[i]) * 0.5; e += x * x; h += (x - prev) * (x - prev); prev = x; lp += (x - lp) * 0.02; lo += lp * lp; n++; }
+      E[k] = Math.sqrt(e / Math.max(1, n)); H[k] = Math.sqrt(h / Math.max(1, n)); Lo[k] = Math.sqrt(lo / Math.max(1, n));
+    }
+    const W = 8, mx = Math.max(...E, 1e-9), mh = Math.max(...H, 1e-9), ml = Math.max(...Lo, 1e-9), sc = [];
+    const sig = k => { const v = []; for (let j = 0; j < W; j++) v.push(E[k + j] / mx, H[k + j] / mh, Lo[k + j] / ml); return v; };
+    const cos = (u, v) => { let a = 0, x = 0, y = 0; for (let i = 0; i < u.length; i++) { a += u[i] * v[i]; x += u[i] * u[i]; y += v[i] * v[i]; } return a / Math.sqrt(x * y || 1); };
+    for (let k = 0; k + W <= nb; k += 2) {
+      const at = db + k * B;
+      if (at < dur * 0.08 || at + W * B > dur * 0.85) continue;
+      let s = 0; for (let j = 0; j < W; j++) s += E[k + j] / mx + 0.6 * H[k + j] / mh + 0.5 * Lo[k + j] / ml;
+      s /= W;
+      // refrain : une autre fenêtre loin de celle-ci lui ressemble
+      let rep = 0; const me = sig(k);
+      for (let q = 0; q + W <= nb; q += 4) if (Math.abs(q - k) >= 16) rep = Math.max(rep, cos(me, sig(q)));
+      sc.push([k, s * (1 + 0.35 * Math.max(0, rep - 0.9) * 10), at]);
+    }
+    if (sc.length) {
+      const best = Math.max(...sc.map(x => x[1]));
+      const pick = sc.find(x => x[1] >= best * 0.94 && x[0] % 4 === 0) || sc.find(x => x[1] === best);
+      hot = pick[2];
+    }
+  }
+  t.hot = hot; t.hotv = 1; try { db.put(t); } catch (e) {}
+  return hot;
+}
+// l'effet qui apporte quelque chose à ce passage (même logique que le serveur)
+function judgeFx(a, b, st, bpmA) {
+  const sync = bpmMatch(bpmA, b.bpm) <= 0.08, ck = camOk(a.cam, b.cam), dE = a.energy && b.energy ? b.energy / a.energy : 1, c = [];
+  if (st === 'cut' || st === 'beatdrop' || st === 'echo' || st === 'brake') c.push(['scratch', 2.5, 'scratch du suivant avant son entrée']);
+  if ((st === 'roll' || st === 'riser' || st === 'beatdrop') && dE > 1.1) c.push(['horn', 2.3, 'corne sur le gros moment']);
+  if ((st === 'fade' || st === 'loop') && dE > 1.05) c.push(['drop', 2.1, 'impact au changement de basse']);
+  if (st === 'spin') c.push(['laser', 2.2, 'laser sur le backspin']);
+  if (st === 'riser') c.push(['siren', 2, 'sirène pour la montée']);
+  if (st === 'filter') c.push(['laser', 1.9, 'laser dans le filtre']);
+  return c.sort((x, y) => y[1] - x[1])[0] || ['', 0, ''];
+}
+function qmPlan(L, N, quick, keep) {
+  const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos(), db = a.db || a.beat || 0, BT = 4 * 60 / b.bpm;
+  if (L.qmFrom == null) L.qmFrom = now;
+  let style = keep && keep.style, why = keep ? keep.why : '', fx = keep ? keep.fx : '';
+  if (!style) {
+    const n = judge(a, b, L.bpmNow, true), last = qm.hist[qm.hist.length - 1], rec = qm.hist.slice(-4);
+    // extraits courts : on privilégie les techniques nerveuses, jamais la même deux fois de suite
+    const boost = { cut: 0.5, beatdrop: 0.6, roll: 0.4, echo: 0.2, spin: 0.3, loop: 0.2, filter: 0.1, riser: 0.1, fade: -0.6, brake: 0 };
+    style = Object.keys(n).map(k => [k, n[k][0] + (boost[k] || 0) - (k === last ? 9 : 0) - 0.8 * rec.filter(x => x === k).length + Math.random() * 0.5]).sort((x, y) => y[1] - x[1])[0][0];
+    why = n[style][1];
+    const f = judgeFx(a, b, style, L.bpmNow);
+    fx = f[1] >= 1.9 && qm.fxGap >= 1 && f[0] !== qm.lastFx ? f[0] : '';
+    if (fx) why += ' + ' + f[2];
+  }
+  const bars = { fade: 4, filter: 4, loop: 2, echo: 1, roll: 2, riser: 2, cut: 0, beatdrop: 0, brake: 1, spin: 1 }[style] || 0;
+  const overlap = style === 'fade' || style === 'filter' || style === 'loop';
+  // 8 ou 12 mesures d'extrait, au plus près de 17 secondes
+  const nb = [8, 12].sort((x, y) => Math.abs(x * B / L.rate - 17) - Math.abs(y * B / L.rate - 17))[0];
+  const from = db + Math.round((L.qmFrom - db) / B) * B;
+  let at = from + nb * B - bars * B;
+  const margin = quick ? 0.15 : 0.3;
+  if (quick || at < now + margin * L.rate) at = db + Math.ceil((now + margin * L.rate - db) / B) * B;
+  if (at + (bars + 1) * B > L.end) at = Math.max(now + margin * L.rate, L.end - (bars + 1) * B);
+  const h = hotOf(N), inAt = overlap ? Math.max(0, h - bars * BT) : h;
+  return { style, bars, at, inAt, qmFrom: h, why: '⚡ Quick Mix IA · ' + why.replace(/^⚡ Quick Mix IA · /, ''), canSync: bpmMatch(L.bpmNow, b.bpm) <= 0.08, fx: fx === 'tease' ? '' : fx,
+    key: (a.key || a.name) + '>' + (b.key || b.name) + ((aiMix.on && aiMix.styles[b.key || b.name]) || $('#tStyle').value) + Math.max(4, +$('#tLen').value / 4) + 'qm' };
+}
 // le regard du DJ sur un passage : chaque technique notée selon tempo, tonalité, énergie et structure (même logique que le serveur)
 function judge(a, b, bpmA, quick) {
   const sync = bpmMatch(bpmA, b.bpm) <= 0.08, ck = camOk(a.cam, b.cam);
@@ -724,6 +823,7 @@ function judge(a, b, bpmA, quick) {
   return r;
 }
 function plan(L, N, quick, keep) {
+  if (qm.on && L.track.bpm && N.track.bpm) return qmPlan(L, N, quick, keep);
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
   const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
@@ -805,7 +905,7 @@ function plan(L, N, quick, keep) {
   else if (style === 'loop') inAt = bdb;
   else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
   if (aiSt && !keep) why = '🧠 Mix IA' + (aiWhy ? ' : ' + aiWhy : why ? ' · ' + why : '');
-  return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars };
+  return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars + (qm.on ? 'qm' : '') };
 }
 
 function peaks(buf, bins = 800) {
@@ -863,7 +963,7 @@ class Deck {
 
   async load(track) {
     audio();
-    this.stop(); this.loop = null; this.hold = false; this.track = track; this.buf = null;
+    this.stop(); this.loop = null; this.hold = false; this.track = track; this.buf = null; this.qmFrom = null;
     $('.ttl', this.el).textContent = 'Chargement… ' + track.name;
     $('.bv', this.el).textContent = '…';
     try {
@@ -1426,6 +1526,7 @@ async function aiStart() {
   aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
   if ($('#shuffle').checked) setShuffle(false);
   if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
+  else if (auto) toSelection();  // un titre de l'ancienne playlist joue encore : on passe direct à la nouvelle
   if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le Mix continue.'); return; }
   const folder = $('#folderSel').value || '';
   const only = spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '';
@@ -1463,7 +1564,19 @@ function aiStop() {
   makeOrder();
   if (radio.on) { const share = lsGet(); fetch(srvBase() + 'api/aimix?' + new URLSearchParams({ share, folder: spSel ? '' : $('#folderSel').value || '', only: spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '', apply: '0' })).catch(() => {}); }
 }
-$('#aiBtn').onclick = () => { if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
+function qmStop() { qm.on = false; $('#qmBtn').classList.remove('on'); $('#qmBtn').setAttribute('aria-pressed', false); curPlan = null; }
+$('#qmBtn').onclick = () => {
+  if (radio.on) {  // sur l'enceinte : le serveur relance le mix en Quick Mix (ou en Mix normal)
+    qm.on = !qm.on; $('#qmBtn').classList.toggle('on', qm.on); $('#qmBtn').setAttribute('aria-pressed', qm.on);
+    status(qm.on ? '⚡ Quick Mix IA sur l\'enceinte : le serveur prépare les extraits…' : 'Quick Mix IA arrêté sur l\'enceinte.'); radioStart(); return;
+  }
+  if (qm.on) { qmStop(); aiStop(); status('Quick Mix IA arrêté : retour au Mix normal.'); return; }
+  qm.on = true; qm.hist = []; qm.fxGap = 1; qm.lastFx = ''; curPlan = null; decks.forEach(d => { if (d.playing) d.qmFrom = null; });
+  $('#qmBtn').classList.add('on'); $('#qmBtn').setAttribute('aria-pressed', true);
+  status('⚡ Quick Mix IA : des extraits de 15 à 20 secondes, sur le meilleur passage de chaque titre');
+  if (!aiMix.on) aiStart(); else if (!auto) startAuto();
+};
+$('#aiBtn').onclick = () => { if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
 $('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
@@ -1496,11 +1609,12 @@ async function startAuto() {
   let L = liveDeck();
   // à l'arrêt, la platine doit avoir un titre de la liste choisie (dossier ou playlist), sinon on prend le 1er de la liste
   if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
-  if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
+  if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); const h = qm.on && L.track.bpm ? hotOf(L) : null; L.start(0, h != null ? h : L.track.start || 0); if (h != null) L.qmFrom = h; }
   status('Mix en route : ' + L.track.name);
+  if (await toSelection()) return;
   prepNext();
 }
-function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
+function stopAuto() { if (typeof qmStop === 'function' && qm.on) qmStop(); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
 $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
   const L = liveDeck(), N = other(L);
@@ -1525,7 +1639,7 @@ function holdLoop(L) {
 }
 function getPlan(L, N) {
   // même clé que plan() : sinon le plan est recalculé à chaque instant et le moment de la transition recule sans fin
-  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + ((aiMix.on && aiMix.styles[N.track.key || N.track.name]) || $('#tStyle').value) + (Math.max(4, +$('#tLen').value / 4));
+  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + ((aiMix.on && aiMix.styles[N.track.key || N.track.name]) || $('#tStyle').value) + (Math.max(4, +$('#tLen').value / 4)) + (qm.on ? 'qm' : '');
   if (!curPlan || curPlan.key !== k) curPlan = plan(L, N, false);
   else if (L.pos() > curPlan.at + 0.2) curPlan = plan(L, N, false, curPlan); // avance manuelle : on recale sur la mesure suivante
   return curPlan;
@@ -1605,6 +1719,7 @@ function scratch(N, from, when, dur) {
 async function doMix(L, N, p) {
   if (typeof p === 'string') p = { style: p, bars: 0, at: L.pos(), inAt: N.track.db || N.track.beat || 0, why: '' };
   const style = p.style; lastStyle = style;
+  if (qm.on && p.qmFrom != null) { qm.hist.push(style); if (p.fx) { qm.fxGap = 0; qm.lastFx = p.fx; } else qm.fxGap++; }
   const toN = N === decks[1] ? 1 : 0, fromX = xfv;
   // synchro du tempo si les BPM sont proches
   let synced = false;
@@ -1619,7 +1734,7 @@ async function doMix(L, N, p) {
   if (p.fx && FX[p.fx]) setTimeout(() => { if (auto && !radio.on) FX[p.fx](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
   const nameT = TECH[style] || 'Enchaînement';
   status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
-  const startN = when => N.start(when, p.inAt);
+  const startN = when => { N.start(when, p.inAt); if (p.qmFrom != null) N.qmFrom = p.qmFrom; };
   const len = p.bars * B;
   if (!L.playing) { startN(ctx.currentTime + 0.02); setXf(toN); }
   else if (style === 'fade') {
@@ -1756,7 +1871,7 @@ function drawVu() {
   if (!w) return;
   if (vu.width !== Math.round(w * dpr)) { vu.width = Math.round(w * dpr); vu.height = Math.round(h * dpr); }
   const g = vu.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const n = 14, seg = h / n, bw = w / 2 - 8;
+  const n = Math.max(8, Math.min(14, Math.round(h / 6))), seg = h / n, bw = w / 2 - 8;
   decks.forEach((d, i) => {
     let v = 0;
     if (ctx && d.meter) { d.meter.getFloatTimeDomainData(vbuf); let s = 0; for (const x of vbuf) s += x * x; v = Math.sqrt(s / vbuf.length) * (i ? Math.sin(xfv * Math.PI / 2) : Math.cos(xfv * Math.PI / 2)); }
@@ -1891,7 +2006,7 @@ async function radioStart() {
   const L = liveDeck(), cur = L.playing && L.track && L.track.key && L.track.key.startsWith('share|') ? L.track : null;
   radioMsg('Le serveur prépare le mix, la musique continue ici en attendant…');
   try {
-    const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: $('#tStyle').value, beats: $('#tLen').value, vol: $('#radioVol').value });
+    const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: qm.on ? 'quick' : $('#tStyle').value, beats: $('#tLen').value, vol: $('#radioVol').value });
     if (spSel) { const names = spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)); if (names.length) q.set('only', names.join('\n')); }
     if (cur) { q.set('first', cur.key.slice(6)); q.set('at', (L.pos() + 16 * L.rate).toFixed(1)); }
     let j = await radioApi('start?' + q);
@@ -1986,6 +2101,23 @@ async function skipNext() {
   finally { mixing = false; $('#nextBtn').classList.remove('on'); }
 }
 $('#nextBtn').onclick = skipNext;
+// le titre qui joue n'est pas dans la playlist choisie : on passe tout de suite (au prochain temps) au 1er titre de la playlist
+async function toSelection() {
+  if (radio.on || mixing || !order.length) return false;
+  const L = liveDeck(), N = other(L);
+  if (!L.playing || !L.track || order.includes(tracks.indexOf(L.track))) return false;
+  mixing = true;
+  try {
+    const t = tracks[order[0]];
+    if (N.track !== t || !N.buf || N.playing) { N.stop(); status('Nouvelle playlist : préparation de ' + t.name + '…'); if (!(await N.load(t))) return false; }
+    N.reset(); curPlan = null;
+    const T = L.T || 0.5, db = L.track.db || L.track.beat || 0, at = db + Math.ceil((L.pos() + 0.15 * L.rate - db) / T) * T;
+    const h = qm.on && t.bpm ? hotOf(N) : (t.start || 0);
+    await doMix(L, N, { style: 'cut', bars: 0, at, inAt: h, qmFrom: qm.on ? h : null, why: 'nouvelle playlist' });
+    return true;
+  } catch (e) { console.error(e); return false; }
+  finally { mixing = false; }
+}
 try {
   navigator.mediaSession.setActionHandler('play', () => { const d = liveDeck(); if (!d.playing) d.toggle(); });
   navigator.mediaSession.setActionHandler('pause', () => { decks.forEach(d => d.playing && d.stop()); stopAuto(); });
