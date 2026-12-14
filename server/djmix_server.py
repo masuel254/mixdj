@@ -1245,7 +1245,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 10, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 11, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1280,6 +1280,23 @@ class H(BaseHTTPRequestHandler):
                 if q.get('apply') == '0' and s:
                     s.ai_styles = {}
                 return self.send(200, j)
+            if path == '/api/file':  # secours : l'iPhone télécharge un MP3 par le serveur quand le relais échoue
+                url = q.get('url', '')
+                if not share_ok(url):
+                    raise ValueError('lien refusé')
+                safe = urllib.parse.quote(url, safe=":/%?=&#+@,;!$'()*~")
+                req = urllib.request.Request(safe, headers={'User-Agent': 'DJMix'})
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'audio/mpeg')
+                    ln = r.headers.get('Content-Length')
+                    if ln:
+                        self.send_header('Content-Length', ln)
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.end_headers()
+                    shutil.copyfileobj(r, self.wfile, 256 * 1024)
+                return
             if path == '/api/spotify':
                 return self.send(200, spotify_playlist(q.get('url', ''), q.get('fresh') == '1'))
             if path == '/api/durations':

@@ -424,9 +424,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.5';
+const VERSION = '3.6.6';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.6.6', ['Si le relais renvoie une erreur au lieu du MP3, DJMix le fait télécharger par ton serveur à la place']],
   ['3.6.5', ['Fichier illisible : DJMix le retélécharge une fois, puis le saute et passe au suivant (plus de boucle sans fin)', 'La raison est affichée dans la liste (page d\'erreur du relais, faux MP3, fichier abîmé…)']],
   ['3.6.4', ['Playlists Spotify remises à jour toutes seules à chaque ouverture de l\'appli, et bouton 🔄 Rafraîchir sous chaque playlist']],
   ['3.6.3', ['Playlists Spotify : sous chaque playlist, un bouton jaune « voir les X titres manquants » ouvre directement la liste', 'Toucher une playlist Spotify la choisit toujours (elle ne se désélectionne plus par erreur)']],
@@ -1956,8 +1957,13 @@ function ensureFile(t) {
   if (!t.href) return Promise.reject(new Error('introuvable'));
   if (dl.has(t.key)) return dl.get(t.key);
   const p = (async () => {
-    const r = await getShare(t.href); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const blob = await r.blob();
+    // un vrai fichier audio ? (le relais renvoie parfois une page d'erreur à la place)
+    const good = async r => { if (!r || !r.ok) return null; const ct = r.headers.get('content-type') || '', b = await r.blob(); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
+    let blob = null;
+    try { blob = await good(await getShare(t.href)); } catch (e) { shareLog('relais : ' + e.message); }
+    // secours : le serveur DJMix va chercher le fichier lui-même sur la Freebox
+    if (!blob && srvBase()) { try { blob = await good(await fetch(srvBase() + 'api/file?' + new URLSearchParams({ url: t.href }), { cache: 'no-store' })); if (blob) shareLog('téléchargé par le serveur : ' + t.name); } catch (e) { shareLog('serveur : ' + e.message); } }
+    if (!blob) throw new Error('téléchargement impossible');
     t.file = new File([blob], t.name + '.mp3', { type: blob.type || 'audio/mpeg' }); t.used = Date.now();
     await db.put(t); await evictCache(); renderList(); return t;
   })();
