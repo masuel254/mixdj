@@ -785,9 +785,7 @@ class Session:
         qm = self.style == 'quick' or self.dur != 0
         qm_target = self.dur if self.dur > 0 else 20
         qm_hist, qm_st = [], {'gap': 1}
-        p = int(cur.info['start'] * SR)
-        if qm:
-            p = int(hot_of(cur.x, cur.info) * SR)
+        p = int(cur.info['start'] * SR)  # Quick Mix aussi : le 1er titre part toujours du début
         frm = p / SR
         if cur.name == self.first and self.first_at > 0:
             p = max(p, min(int(self.first_at * SR), int(cur.info['end'] * SR) - 30 * SR))
@@ -1744,7 +1742,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 20, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 21, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

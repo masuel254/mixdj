@@ -492,9 +492,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.13.1';
+const VERSION = '3.13.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.13.2', ['Quick Mix IA : le tout premier titre commence toujours au début, les suivants s\'enchaînent ensuite sur leur meilleur passage']],
   ['3.13.1', ['Durée des transitions : 4, 8 ou 12 mesures au maximum, plus jamais 16 (Mix, Aléatoire et Mix IA)', 'Quick Mix IA « Aléatoire » : alterne maintenant 20, 30, 40, 60 et 80 secondes']],
   ['3.13.0', ['Les MP3 arrivent par ton serveur : chaque titre est gardé sur le VPS après une première lecture, la Freebox est beaucoup moins sollicitée (moins de « Pas de réseau »)', 'L\'appli s\'ouvre même sans réseau (tunnel, parking) et joue les titres déjà sur le téléphone', 'Les enchaînements sont confiés d\'avance au moteur audio : ils vont au bout même écran verrouillé ou dans CarPlay', 'Réglages → « Préparer la route » : en wifi avant de partir, 10, 20 ou 40 titres à venir sont téléchargés sur le téléphone', 'CarPlay et écran verrouillé : vrai titre, artiste et pochette du MP3, barre de progression, bouton « précédent » (reprend le titre au début)', 'Quick Mix IA : nouvelle durée de 80 secondes par titre (Réglages → Quick Mix IA)', 'Journal réseau plus précis (Réglages → Lien de partage → Détails techniques) : heure, durée, VPS ou Freebox']],
   ['3.12.1', ['File À suivre : Mix, Mix IA et Quick Mix IA enchaînent les titres fixés, même si le titre d\'avant est fini ou si la musique était en pause', 'File À suivre : choix de la platine de départ (A, B ou Auto)', 'Les fins de chanson muettes (blanc, fondu inaudible) sont coupées, même sans le Mix', 'Pause puis lecture (CarPlay, écouteurs) : le Mix reprend là où il était', '« Pas de réseau pour… » : 3 essais au lieu de 2, puis le titre est mis de côté 3 minutes et le Mix passe au suivant au lieu de boucler sans fin']],
@@ -1815,7 +1816,7 @@ async function startAuto() {
     } else if (!mid && (!L.buf || (order.length && !order.includes(tracks.indexOf(L.track))))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } L.offset = 0; }
     if (mid) { setXf(L === decks[0] ? 0 : 1); L.start(); }
   }
-  if (!L.playing) { qDone(L.track); L.reset(); setXf(L === decks[0] ? 0 : 1); const h = exDur() && L.track.bpm ? hotOf(L) : null; L.start(0, h != null ? h : L.track.start || 0); if (h != null) L.qmFrom = h; }
+  if (!L.playing) { qDone(L.track); L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); if (exDur()) L.qmFrom = L.track.start || 0; }  // Quick Mix : le 1er titre part toujours du début
   status('Mix en route : ' + L.track.name);
   if (await toSelection()) return;
   prepNext();
