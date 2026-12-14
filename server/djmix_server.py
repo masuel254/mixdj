@@ -9,7 +9,7 @@ API (préfixe retiré par Caddy) :
   GET /api/status
   GET /live/<id>/index.m3u8 (+ segments)
 """
-import json, os, random, re, shutil, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import html as html_mod, json, os, random, re, shutil, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -34,6 +34,7 @@ def share_ok(u):
 
 
 def fetch(u, timeout=60):
+    u = urllib.parse.quote(u, safe=":/%?=&#+@,;!$()*~")  # apostrophes, espaces, accents encodés proprement
     req = urllib.request.Request(u, headers={'User-Agent': 'DJMix'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
@@ -108,7 +109,7 @@ def list_share(share, folder=''):
         seen.add(url)
         html = fetch(url, 30).decode('utf-8', 'replace')
         for href in re.findall(r'href="([^"]+)"', html):
-            href = href.replace('&amp;', '&')
+            href = html_mod.unescape(href)  # la Freebox écrit ' en &#39; (et & en &amp;) dans ses liens
             u = urllib.parse.urljoin(url, href)
             pu = urllib.parse.urlparse(u)
             if pu.netloc != root.netloc or not pu.path.startswith(root.path):
@@ -1245,7 +1246,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 11, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 12, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
@@ -1284,7 +1285,7 @@ class H(BaseHTTPRequestHandler):
                 url = q.get('url', '')
                 if not share_ok(url):
                     raise ValueError('lien refusé')
-                safe = urllib.parse.quote(url, safe=":/%?=&#+@,;!$'()*~")
+                safe = urllib.parse.quote(url, safe=":/%?=&#+@,;!$()*~")
                 req = urllib.request.Request(safe, headers={'User-Agent': 'DJMix'})
                 with urllib.request.urlopen(req, timeout=120) as r:
                     self.send_response(200)
