@@ -652,7 +652,7 @@ def render(style, A, B, T, bars):
 
 # ---------------------------------------------------------------- session de mix
 class Session:
-    def __init__(self, share, folder, shuffle, style, beats, first='', first_at=0.0, gain=1.0, only=None):
+    def __init__(self, share, folder, shuffle, style, beats, first='', first_at=0.0, gain=1.0, only=None, dur=0):
         self.id = uuid.uuid4().hex[:10]
         self.dir = os.path.join(ROOT, self.id)
         os.makedirs(self.dir, exist_ok=True)
@@ -668,6 +668,7 @@ class Session:
         self.only = only or []
         self.gain = self.gain_now = gain
         self.ai_styles = {}
+        self.dur = dur
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
@@ -786,7 +787,8 @@ class Session:
                 enc.stdin.write((np.clip(limit(block), -1, 1) * 32767).astype('<i2').tobytes())
                 written += len(block)
 
-        qm = self.style == 'quick'
+        qm = self.style == 'quick' or self.dur > 0
+        qm_target = self.dur or 20
         qm_hist, qm_st = [], {'gap': 1}
         p = int(cur.info['start'] * SR)
         if qm:
@@ -832,7 +834,7 @@ class Session:
                     if qm and (pl is None or self.skip):
                         quick = quick or self.skip
                         self.skip = False
-                        pl = qm_plan(cur.info, nt.info, p / SR, quick, frm, qm_hist, hot_of(nt.x, nt.info), qm_st)
+                        pl = qm_plan(cur.info, nt.info, p / SR, quick, frm, qm_hist, hot_of(nt.x, nt.info), qm_st, qm_target)
                         if pl['fx'] == 'scratch':
                             add_scratch(cur, nt, pl, p)
                         self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + f" ({pl['why']})"
@@ -873,7 +875,7 @@ class Session:
                 if qm:
                     qm_hist.append(pl['style'])
                     qm_st.update(gap=0, fx=pl['fx']) if pl.get('fx') else qm_st.update(gap=qm_st.get('gap', 0) + 1)
-                    frm = pl['in_at'] + (pl['bars'] * 4 * 60 / nt.info['bpm'] if pl['style'] in ('fade', 'filter', 'loop') else 0)
+                    frm = pl.get('start', pl['in_at'])
                 p = q + used
                 cur.x = None
                 cur, i = nt, nidx
@@ -1354,27 +1356,32 @@ def hot_of(x, info):
 
 
 QM_BARS = {'fade': 4, 'filter': 4, 'loop': 2, 'echo': 1, 'roll': 2, 'riser': 2, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
-QM_BOOST = {'cut': 0.5, 'beatdrop': 0.6, 'roll': 0.4, 'echo': 0.2, 'spin': 0.3, 'loop': 0.2, 'filter': 0.1, 'riser': 0.1, 'fade': -0.6}
+QM_BARS_LONG = {'fade': 8, 'filter': 8, 'loop': 4, 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
 
 
-def qm_plan(a, b, now, quick, frm, hist, hot_b, st):
+def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
     """Quick Mix : extrait de 8 ou 12 mesures (au plus près de 17 s) à partir de frm, puis transition courte et réfléchie
     vers le passage fort du suivant."""
     T = 60 / a['bpm']
     B = 4 * T
     db = a['db']
-    notes = judge(a, b, True)
+    long, mid = target >= 40, target >= 30
+    notes = judge(a, b, quick or not mid)
     last, rec = (hist[-1] if hist else ''), hist[-4:]
-    style = max(notes, key=lambda k: notes[k][0] + QM_BOOST.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k) + random.random() * 0.5)
+    f = 1 if target <= 20 else 0.5 if target <= 30 else 0
+    boost = {'cut': 0.5 * f, 'beatdrop': 0.6 * f, 'roll': 0.4 * f, 'echo': 0.2 * f, 'spin': 0.3 * f, 'loop': 0.2,
+             'filter': 0.1 + (0.3 if long else 0), 'riser': 0.1, 'fade': -0.6 * f + (0.4 if long else 0)}
+    style = max(notes, key=lambda k: notes[k][0] + boost.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k) + random.random() * 0.5)
     if bpm_match(a['bpm'], b['bpm']) > 0.01 and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
         style = 'echo' if style != 'filter' else 'filter'
     why = notes.get(style, (0, ''))[1]
     fx, sc, fwhy = judge_fx(a, b, style)
-    fx = fx if fx and fx != 'tease' and sc >= 1.9 and st.get('gap', 1) >= 1 and fx != st.get('fx') else ''
+    fx = fx if fx and fx != 'tease' and sc >= 1.9 and st.get('gap', 1) >= (2 if long else 1) and fx != st.get('fx') else ''
     if fx:
         why += ' + ' + fwhy
-    bars = QM_BARS[style]
-    nb = min((8, 12), key=lambda n: abs(n * B - 17))
+    bars = (QM_BARS_LONG if mid else QM_BARS)[style]
+    goal = 17 if target <= 20 else target
+    nb = min(range(4, 49, 4), key=lambda n: abs(n * B - goal))
     f0 = db + round((frm - db) / B) * B
     at = f0 + nb * B - bars * B
     if quick or at < now + 0.3:
@@ -1382,8 +1389,12 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st):
     if at + (bars + 1) * B > a['end']:
         at = max(now + 0.3, a['end'] - (bars + 1) * B)
     overlap = style in ('fade', 'filter', 'loop')
-    in_at = max(0.0, hot_b - bars * 4 * 60 / b['bpm']) if overlap else hot_b
-    return dict(style=style, bars=bars, pre=0 if overlap else bars, at=float(at), in_at=float(in_at), why='Quick Mix IA : ' + why, T=T, fx=fx)
+    BT = 4 * 60 / b['bpm']
+    lead = min(8, (nb - 8) // 8 * 4) if long else 0  # extrait long : on commence avant le passage fort
+    s0 = max(b.get('db', 0), hot_b - lead * BT)
+    in_at = max(0.0, s0 - bars * BT) if overlap else s0
+    return dict(style=style, bars=bars, pre=0 if overlap else bars, at=float(at), in_at=float(in_at),
+                why=('Quick Mix IA : ' if target <= 20 else f'Mix IA {target} s : ') + why, T=T, fx=fx, start=float(s0))
 
 
 def clean_why(w):
@@ -1526,7 +1537,8 @@ def start_session(q):
         vol = max(0.0, min(1.0, num('vol', 1)))
         s = Session(share, q.get('folder', ''), q.get('shuffle') == '1', q.get('style', 'smart'),
                     int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32,
-                    q.get('first', ''), max(0.0, num('at', 0)), vol * vol, [n for n in q.get('only', '').split('\n') if n])
+                    q.get('first', ''), max(0.0, num('at', 0)), vol * vol, [n for n in q.get('only', '').split('\n') if n],
+                    int(max(0, min(90, num('dur', 0)))))
         SESSION['s'] = s
         return s
 
@@ -1560,7 +1572,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 16, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 17, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())
