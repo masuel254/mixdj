@@ -109,6 +109,7 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;background:#0d0f16;border:1px solid var(--line);border-radius:12px}
 .filters[hidden]{display:none}
 #listInfo{margin:8px 0 4px;color:#b9b3e6;font-size:13px}
+.lhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.lhead #listInfo{margin:0}#listName{background:linear-gradient(90deg,#ff2e88,#7b5cff);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
 #list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
 #list li:nth-child(odd){background:#ffffff05}
@@ -236,7 +237,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <label>Adresse du serveur<input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/djmix/"></label>
     <p class="small">Trouvée toute seule à partir du relais. Le bouton ci-dessous fait mixer ton serveur et envoie le mix comme une radio vers l'enceinte que tu choisis. Choisis « iPhone » dans le Centre de contrôle pour revenir, la chanson continue.</p>
     <div class="row"><button id="radioBtn">📡 Envoyer le mix sur l'enceinte</button></div>
-    <h3 style="margin-top:14px">Mode auto</h3>
+    <h3 style="margin-top:14px">Réglages du Mix</h3>
     <label>Transitions
       <select id="tStyle">
         <option value="smart" selected>Intelligent : choisies par l'analyse (conseillé)</option>
@@ -277,7 +278,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>1 · Platine</dt><dd>Le disque tourne quand la musique joue. Touche-le pour lancer ou arrêter. Fais-le tourner avec le doigt : ça accélère ou freine un instant le morceau (à l'arrêt, ça avance ou recule).</dd>
       <dt>2 · Lecture</dt><dd>Le bouton rond au centre du disque lance ou met en pause la platine.</dd>
       <dt>3 · Barre du morceau</dt><dd>Montre où tu en es. Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
-      <dt>4 · Auto</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
+      <dt>4 · Mix</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
       <dt>5 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant, avec une transition courte calée sur la mesure en cours au lieu d'une coupure.</dd>
       <dt>6 · Crossfader (barre rose → bleu)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
       <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
@@ -291,7 +292,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>15 · Volume</dt><dd>Le curseur debout à côté de chaque disque, avec + et − pour monter ou baisser.</dd>
       <dt>16 · Pads</dt><dd>Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
       <dt>17 · Aléatoire</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
-      <dt>18 · Auto IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
+      <dt>18 · Mix IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
       <dt>19 · ⏮ Début</dt><dd>Revient au premier temps du morceau qui joue.</dd>
       <dt>20 · Boucles</dt><dd>Le bouton à gauche du crossfader boucle les 4 derniers temps de la platine A, celui de droite ceux de la platine B. Retouche pour sortir de la boucle.</dd>
       <dt>En bas</dt><dd>Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : version, Freebox, serveur, mode auto.</dd>
@@ -312,8 +313,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <div class="center">
         <canvas id="vu"></canvas>
         <span class="hl" data-n="17"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
-        <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Auto</button></span>
-        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Auto IA</button></span>
+        <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Mix</button></span>
+        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
@@ -362,7 +363,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <input type="file" id="dir" webkitdirectory multiple>
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
       </div>
-      <p id="listInfo"></p>
+      <div class="lhead"><span id="listName"></span><p id="listInfo"></p></div>
       <details id="spMiss" hidden><summary></summary><ol id="spMissList"></ol></details>
       <ol id="list"></ol>
       <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
@@ -424,9 +425,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.6.7';
+const VERSION = '3.7.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.7.0', ['Mix IA : palette complète de DJ. Nouveaux : Loop Transition (la dernière mesure tourne en boucle pendant que le suivant arrive), Beat Drop (le suivant arrive direct sur son drop), Scratch Intro (petit scratch du suivant juste avant son entrée), Vocal tease (2 mesures du refrain suivant annoncent la suite, seulement si les tonalités vont ensemble). Avec Echo Out, Filter Sweep, Quick Cut, roll, montée, arrêt vinyle, backspin', 'Choix réfléchi, plus de hasard : chaque passage est jugé comme un DJ (écart de tempo, tonalités, énergie, intro du suivant, fin du titre en cours, drop) et la raison s\'affiche pendant la transition. Toujours de la variété : jamais deux fois la même technique de suite', 'SUIVANT : même réflexion, et la transition part au début de la prochaine phrase de 4 mesures si elle arrive vite (sinon à la prochaine mesure), calée sur le temps', 'Bibliothèque : le nom de la playlist en cours (dossier ou Spotify) s\'affiche au-dessus des titres', 'Les boutons Auto et Auto IA s\'appellent maintenant Mix et Mix IA']],
   ['3.6.7', ['BPM et tonalité de tous les titres : ton serveur les mesure en fond (une seule fois) et l\'appli les récupère à chaque ouverture, sans passer par Auto IA', 'Les titres avec une apostrophe (I\'m So Excited, L\'aventurier…) sont maintenant bien vus par le serveur']],
   ['3.6.6', ['Si le relais renvoie une erreur au lieu du MP3, DJMix le fait télécharger par ton serveur à la place']],
   ['3.6.5', ['Fichier illisible : DJMix le retélécharge une fois, puis le saute et passe au suivant (plus de boucle sans fin)', 'La raison est affichée dans la liste (page d\'erreur du relais, faux MP3, fichier abîmé…)']],
@@ -660,7 +662,8 @@ function structure(buf, bpm, beat, start, end) {
 /* ---------- le cerveau du mode auto : quelle technique, quand, combien de mesures ---------- */
 const TECH = {
   fade: 'Mix EQ (échange des basses)', filter: 'Mix au filtre', echo: 'Sortie en écho', roll: 'Loop roll + drop',
-  riser: 'Montée + drop', cut: 'Cut sur le temps', brake: 'Arrêt vinyle', spin: 'Backspin'
+  riser: 'Montée + drop', cut: 'Cut sur le temps', brake: 'Arrêt vinyle', spin: 'Backspin',
+  loop: 'Boucle de transition', beatdrop: 'Beat drop'
 };
 let lastStyle = '';
 const pick = arr => arr[Math.random() * arr.length | 0];
@@ -669,11 +672,34 @@ function bpmMatch(a, b) {
   let r = a / b; if (r > 1.5) r /= 2; else if (r < 0.67) r *= 2;
   return Math.abs(r - 1);
 }
+// le regard du DJ sur un passage : chaque technique notée selon tempo, tonalité, énergie et structure (même logique que le serveur)
+function judge(a, b, bpmA, quick) {
+  const sync = bpmMatch(bpmA, b.bpm) <= 0.08, ck = camOk(a.cam, b.cam);
+  const dE = a.energy && b.energy ? b.energy / a.energy : 1, bi = b.intro || 0, ao = a.outro || 0, drop = !!b.drop;
+  const up = dE > 1.12, down = dE < 0.85, r = {};
+  if (sync) {
+    r.fade = [(bi >= 8 && ck ? 3.2 : bi >= 8 ? 2.4 : ck ? 1.6 : 1) - (quick ? 1.5 : 0), bi >= 8 && ck ? 'intro de ' + bi + ' mesures et tonalités compatibles : long mélange des basses' : bi >= 8 ? 'intro de ' + bi + ' mesures : mélange progressif' : 'tempos calés : mélange en douceur'];
+    r.filter = [(ck ? 2 : 2.8) - (quick ? 0.8 : 0), ck ? 'transition filtrée, toute en souplesse' : 'tonalités qui ne vont pas ensemble : le filtre masque le frottement'];
+    r.loop = [ao < 4 ? 2.9 : 1.4, ao < 4 ? 'le titre finit sans outro : sa dernière mesure tourne en boucle pendant que le suivant arrive' : 'on boucle la dernière mesure pour tenir le groove'];
+    r.roll = [up && drop ? 3 : 1, up && drop ? 'le suivant a plus d\'énergie : boucle qui accélère puis on lâche son drop' : 'boucle qui accélère'];
+    r.riser = [up && bi >= 4 ? 2.6 : 0.9, 'énergie qui monte : montée puis drop'];
+    r.beatdrop = [drop && up ? 3.1 : drop && quick ? 2 : drop ? 1.3 : 0, drop && up ? 'le suivant arrive direct sur son drop, plus fort que le titre en cours' : 'on tombe directement sur le refrain du suivant'];
+    r.cut = [bi < 4 ? 2.6 : quick ? 2.2 : 1, bi < 4 ? 'le suivant démarre fort sans intro : coupure nette sur le temps' : 'coupure franche sur le temps'];
+    r.echo = [down ? 2.7 : 1, down ? 'le suivant est plus calme : le titre s\'éteint en écho' : 'sortie en écho'];
+  } else {
+    const w = 'tempos trop éloignés (' + Math.round(bpmA || 0) + ' → ' + Math.round(b.bpm || 0) + ' BPM)';
+    r.echo = [up ? 2.4 : 3, w + ' : le titre s\'éteint en écho et le suivant repart propre'];
+    r.brake = [down ? 2.8 : 2, w + ' : arrêt vinyle, puis le suivant démarre'];
+    r.spin = [up ? 2.9 : 2, w + ' : backspin énergique avant le suivant'];
+    r.filter = [2, w + ' : le filtre cache la différence de tempo'];
+  }
+  return r;
+}
 function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
-  const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/');
-  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12, 16].includes(+aiP[1]) ? +aiP[1] : 0, aiFx = FX[aiP[2]] ? aiP[2] : '';
+  const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
+  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12, 16].includes(+aiP[1]) ? +aiP[1] : 0, aiFx = FX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
   const chosen = aiSt || $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
@@ -682,7 +708,12 @@ function plan(L, N, quick, keep) {
   if (!style) {
     if (chosen === 'mix') style = pick(Object.keys(TECH));
     else if (chosen !== 'smart') style = chosen;
-    else if (!canSync) {
+    else if (b.bpm && a.bpm) {
+      // réfléchi : la technique la mieux notée pour ce passage, jamais deux fois la même de suite
+      const n = judge(a, b, L.bpmNow, quick);
+      style = Object.keys(n).sort((x, y) => (n[y][0] - (y === lastStyle ? 9 : 0)) - (n[x][0] - (x === lastStyle ? 9 : 0)))[0];
+      why = n[style][1];
+    } else if (!canSync) {
       style = pick(['echo', 'echo', 'filter', 'brake', 'spin']);
       why = 'tempos trop différents (' + bA + ' → ' + (bB || '?') + ' BPM), pas de calage possible';
     } else if (quick) {
@@ -702,20 +733,21 @@ function plan(L, N, quick, keep) {
       why = 'énergies proches, tempos calés (' + bA + ' → ' + bB + ' BPM)';
     }
     if (chosen === 'smart' && style === lastStyle) {
-      const alt = { fade: 'filter', filter: 'fade', echo: canSync ? 'filter' : 'brake', roll: 'riser', riser: 'roll', cut: 'echo', brake: 'echo', spin: 'echo' }[style];
+      const alt = { fade: 'filter', filter: 'fade', echo: canSync ? 'filter' : 'brake', roll: 'riser', riser: 'roll', cut: 'echo', brake: 'echo', spin: 'echo', loop: 'fade', beatdrop: 'cut' }[style];
       if (alt) style = alt;
     }
   }
-  if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut'].includes(style)) style = 'echo';
+  if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut', 'loop', 'beatdrop'].includes(style)) style = 'echo';
   // Mix IA, tempos calés : l'IA choisit la technique et la durée (8, 12 ou 16 mesures pour un mélange)
   const longAi = aiSt && canSync && !quick;
   // longueur : en mesures
-  let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1 }[style];
+  let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1, loop: 4, beatdrop: 0 }[style];
   // 8, 12 ou 16 mesures (16 plus rare), toujours le même choix pour un même enchaînement
   if (longAi && (style === 'fade' || style === 'filter')) { let h = 0; for (const ch of a.name + '>' + b.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; bars = Math.min(maxBars, aiBars >= 8 ? aiBars : [8, 12, 8, 12, 16][h % 5]); }
   if (longAi && style === 'riser' && aiBars >= 8) bars = 8;
+  if (longAi && style === 'loop' && aiBars >= 8) bars = 8;
   if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);
-  const overlap = style === 'fade' || style === 'filter';
+  const overlap = style === 'fade' || style === 'filter' || style === 'loop';
   // fin "utile" du morceau qui joue : début de l'outro (ou dernière mesure entière)
   const db = a.db || a.beat || 0, lastBar = Math.floor((L.end - db) / B - 0.001);
   const outroBar = a.outroAt ? Math.round((a.outroAt - db) / B) : lastBar;
@@ -731,7 +763,9 @@ function plan(L, N, quick, keep) {
   if (quick || at < now + margin * L.rate) {
     let k = Math.ceil((now + margin * L.rate - db) / B);
     at = db + k * B;
-    if (quick && (at - now) / L.rate > 2.2) { k = Math.ceil((now + margin * L.rate - db) / T); at = db + k * T; }
+    // SUIVANT : on part au début de la prochaine phrase (4 mesures) si elle arrive vite, sinon sur la prochaine mesure
+    if (quick) { const k4 = Math.ceil(k / 4) * 4, at4 = db + k4 * B; if (k4 !== k && (at4 - now) / L.rate <= 4.5 && at4 + B < L.end) at = at4; }
+    if (quick && at === db + k * B && (at - now) / L.rate > 2.2) { k = Math.ceil((now + margin * L.rate - db) / T); at = db + k * T; }
     const room = Math.floor((L.end - at) / B);
     if (overlap) bars = Math.max(1, Math.min(bars, room));
   }
@@ -739,8 +773,10 @@ function plan(L, N, quick, keep) {
   const bdb = b.db || b.beat || 0, BT = 4 * 60 / (b.bpm || 120);
   let inAt = bdb;
   if ((style === 'roll' || style === 'riser' || style === 'cut') && b.intro >= 4 && b.drop) inAt = b.drop;
+  else if (style === 'beatdrop') inAt = b.drop || bdb + Math.round(((N.dur || 180) / 3 - bdb) / BT) * BT; // direct sur le passage fort
+  else if (style === 'loop') inAt = bdb;
   else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
-  if (aiSt && !keep) why = '🧠 choix du Mix IA' + (why ? ' · ' + why : '');
+  if (aiSt && !keep) why = '🧠 Mix IA' + (aiWhy ? ' : ' + aiWhy : why ? ' · ' + why : '');
   return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars };
 }
 
@@ -1265,7 +1301,9 @@ function renderList() {
   else if (so === 'key') idx.sort((a, b) => camNum(tracks[a].cam) - camNum(tracks[b].cam));
   else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
   { const l = spM ? spM.filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
-    $('#listInfo').textContent = (spSel ? 'Spotify « ' + spSel.name + ' » · ' : '') + (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') + (l.some(t => t.bad) ? ' · ⚠️ ' + l.filter(t => t.bad).length + ' illisible(s), sautés' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
+    const fo = $('#folderSel').value;
+    $('#listName').textContent = spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox';
+    $('#listInfo').textContent = (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') + (l.some(t => t.bad) ? ' · ⚠️ ' + l.filter(t => t.bad).length + ' illisible(s), sautés' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
     if (tag) li.className = 'cur';
@@ -1360,17 +1398,17 @@ async function aiStart() {
   aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
   if ($('#shuffle').checked) setShuffle(false);
   if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
-  if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le mode AUTO continue.'); return; }
+  if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le Mix continue.'); return; }
   const folder = $('#folderSel').value || '';
   const only = spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '';
   const ask = async apply => { const r = await fetch(base + 'api/aimix?' + new URLSearchParams({ share, folder: spSel ? '' : folder, only, apply: apply ? '1' : '' }), { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   clearInterval(aiMix.poll);
   const tick = async () => {
     if (!aiMix.on) return clearInterval(aiMix.poll);
-    let j; try { j = await ask(false); } catch (e) { clearInterval(aiMix.poll); aiStop(); status('Le serveur ne répond pas pour le Mix IA : le mode AUTO continue.'); return; }
+    let j; try { j = await ask(false); } catch (e) { clearInterval(aiMix.poll); aiStop(); status('Le serveur ne répond pas pour le Mix IA : le Mix continue.'); return; }
     if (j.state === 'analyse') status('🧠 Le Mix IA écoute tes titres : ' + j.done + ' / ' + (j.total || '…') + ' (la musique continue)');
     else if (j.state === 'ia') status('🧠 L\'IA choisit l\'ordre et les transitions…');
-    else if (j.state === 'erreur') { clearInterval(aiMix.poll); aiStop(); status('Mix IA impossible (' + (j.error || 'erreur') + ') : le mode AUTO continue.'); }
+    else if (j.state === 'erreur') { clearInterval(aiMix.poll); aiStop(); status('Mix IA impossible (' + (j.error || 'erreur') + ') : le Mix continue.'); }
     else if (j.state === 'prêt') {
       clearInterval(aiMix.poll); if (aiMix.ready) return; aiMix.ready = true;
       const byKey = new Map(tracks.map((t, i) => [t.key, i])), idx = [];
@@ -1397,7 +1435,7 @@ function aiStop() {
   makeOrder();
   if (radio.on) { const share = lsGet(); fetch(srvBase() + 'api/aimix?' + new URLSearchParams({ share, folder: spSel ? '' : $('#folderSel').value || '', only: spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)).join('\n') : '', apply: '0' })).catch(() => {}); }
 }
-$('#aiBtn').onclick = () => { if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au mode AUTO normal.'); } else aiStart(); };
+$('#aiBtn').onclick = () => { if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
 $('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
@@ -1431,11 +1469,11 @@ async function startAuto() {
   // à l'arrêt, la platine doit avoir un titre de la liste choisie (dossier ou playlist), sinon on prend le 1er de la liste
   if (!L.buf || (!L.playing && order.length && !order.includes(tracks.indexOf(L.track)))) { if (!(await L.load(tracks[order[0]]))) { stopAuto(); return; } }
   if (!L.playing) { L.reset(); setXf(L === decks[0] ? 0 : 1); L.start(0, L.track.start || 0); }
-  status('Mix auto en route : ' + L.track.name);
+  status('Mix en route : ' + L.track.name);
   prepNext();
 }
 function stopAuto() { auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
-$('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix auto en pause. Les platines restent à toi.')) : startAuto();
+$('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
   const L = liveDeck(), N = other(L);
   if (prepping || !L.track) return; prepping = true;
@@ -1477,9 +1515,65 @@ setInterval(async () => {
   // le suivant vient d'arriver alors qu'on tournait en boucle : on enchaîne à la prochaine mesure
   if (L.hold) { L.hold = false; mixing = true; curPlan = null; try { await doMix(L, N, plan(L, N, true)); } catch (e) { console.error(e); } mixing = false; return; }
   const p = getPlan(L, N);
+  // « vocal tease » : 8 mesures avant l'enchaînement, un court extrait du suivant annonce la suite
+  if (p.fx === 'tease' && !p.teased && L.track.bpm) { const B = 4 * L.T, tAt = p.at - 8 * B; if (L.pos() >= tAt - 1.5 * L.rate && L.pos() < tAt) { p.teased = true; tease(L, N, tAt); } }
+  // « scratch intro » : sur le temps juste avant l'arrivée du suivant
+  if (p.fx === 'scratch' && !p.scratched && N.buf) {
+    const ov = p.style === 'fade' || p.style === 'filter' || p.style === 'loop', sPos = p.at + (ov ? 0 : p.bars) * 4 * L.T - L.T;
+    if (L.pos() >= sPos - 1.5 * L.rate && L.pos() < sPos) { p.scratched = true; scratch(N, p.inAt, ctx.currentTime + (sPos - L.pos()) / L.rate, L.T / L.rate); }
+  }
   if (L.pos() >= p.at - 0.25 * L.rate) { mixing = true; curPlan = null; try { await doMix(L, N, p); } catch (e) { console.error(e); } mixing = false; }
 }, 100);
 const waitUntil = t => wait(Math.max(0, t - ctx.currentTime));
+// tonalités qui vont ensemble sur la roue de Camelot : même case, voisine (±1) ou relative (A/B du même numéro)
+function camOk(a, b) {
+  const x = /^(\d+)([AB])$/.exec(a || ''), y = /^(\d+)([AB])$/.exec(b || '');
+  if (!x || !y) return false;
+  const d = Math.min((+x[1] - +y[1] + 12) % 12, (+y[1] - +x[1] + 12) % 12);
+  return x[2] === y[2] ? d <= 1 : d === 0;
+}
+// joue 2 mesures du refrain du suivant, filtrées sur les voix, calées sur la mesure du titre en cours
+function tease(L, N, at) {
+  const a = L.track, b = N.track;
+  if (!N.buf || !b || !b.bpm || bpmMatch(L.bpmNow, b.bpm) > 0.08) return;
+  if (!camOk(a.cam, b.cam)) { status('Teaser annulé : les tonalités de « ' + b.name + ' » et du titre en cours ne vont pas ensemble.'); return; }
+  const rate = L.bpmNow / b.bpm, BT = 4 * 60 / b.bpm, bdb = b.db || b.beat || 0;
+  // le refrain : 8 mesures après le drop (ou le milieu du morceau), sur un 1er temps
+  let s0 = b.drop ? b.drop + 8 * BT : bdb + Math.round((N.dur / 2 - bdb) / BT) * BT;
+  if (s0 + 3 * BT > N.dur) s0 = bdb + Math.max(0, Math.floor((N.dur * 0.4 - bdb) / BT)) * BT;
+  const len = 2 * BT / rate, t0 = ctx.currentTime + Math.max(0.05, (at - L.pos()) / L.rate);
+  const src = ctx.createBufferSource(); src.buffer = N.buf; src.playbackRate.value = rate;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 280;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
+  const g = ctx.createGain(), v = 0.75 * normGain(b);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + 0.08); g.gain.setValueAtTime(v, t0 + len - 0.4); g.gain.linearRampToValueAtTime(0, t0 + len);
+  // petit écho en fin d'extrait
+  const d = ctx.createDelay(2), fb = ctx.createGain(); d.delayTime.value = 60 / L.bpmNow / 2 * 1; fb.gain.value = 0.35;
+  src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master); g.connect(d); d.connect(fb); fb.connect(d); fb.connect(master);
+  src.start(t0, s0, len + 0.1); src.stop(t0 + len + 0.2);
+  setTimeout(() => { try { fb.gain.value = 0; } catch (e) {} }, (t0 - ctx.currentTime + len + 3) * 1000);
+  window.__tease = { t0, len, s0, rate };
+  status('🎤 Teaser : un extrait de « ' + b.name + ' » annonce la suite');
+}
+// « Scratch intro » : sur le temps juste avant son arrivée, deux allers-retours de disque sur un bout du suivant
+function scratch(N, from, when, dur) {
+  const buf = N.buf, sr = buf.sampleRate, L = Math.floor(0.3 * sr), i0 = Math.floor(from * sr);
+  if (i0 + L > buf.length || dur <= 0.05 || when < ctx.currentTime) return;
+  const n = Math.floor(dur * sr), out = ctx.createBuffer(buf.numberOfChannels, n, sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c), o = out.getChannelData(c);
+    for (let i = 0; i < n; i++) {
+      const x = (L - 1) * 0.5 * (1 - Math.cos(2 * Math.PI * 2 * i / n)), k = Math.floor(x), f = x - k;
+      o[i] = d[i0 + k] * (1 - f) + d[i0 + Math.min(L - 1, k + 1)] * f;
+    }
+  }
+  const src = ctx.createBufferSource(); src.buffer = out;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+  const g = ctx.createGain(), v = 0.9 * normGain(N.track);
+  g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(v, when + 0.01); g.gain.setValueAtTime(v, when + dur - 0.01); g.gain.linearRampToValueAtTime(0, when + dur);
+  src.connect(hp); hp.connect(g); g.connect(master); src.start(when); src.stop(when + dur + 0.05);
+  window.__scratch = { when, dur, from };
+}
 async function doMix(L, N, p) {
   if (typeof p === 'string') p = { style: p, bars: 0, at: L.pos(), inAt: N.track.db || N.track.beat || 0, why: '' };
   const style = p.style; lastStyle = style;
@@ -1491,7 +1585,7 @@ async function doMix(L, N, p) {
   const Tr = L.T / L.rate, B = 4 * Tr;
   // instant exact (horloge audio) où la transition commence : sur le 1er temps d'une mesure
   const t0 = L.playing ? ctx.currentTime + Math.max(0, (p.at - L.pos()) / L.rate) : ctx.currentTime + 0.05;
-  const pre = p.style === 'fade' || p.style === 'filter' ? 0 : p.bars;
+  const pre = p.style === 'fade' || p.style === 'filter' || p.style === 'loop' ? 0 : p.bars;
   const entry = t0 + pre * B;
   // effet choisi par l'IA : sur le drop, ou au moment où les basses s'échangent
   if (p.fx && FX[p.fx]) setTimeout(() => { if (auto && !radio.on) FX[p.fx](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
@@ -1527,6 +1621,16 @@ async function doMix(L, N, p) {
       for (const [f, lb] of steps) { await waitUntil(t0 + f * beats * Tr); if (!L.playing) break; L.loop = { s: s0, e: s0 + lb * L.T }; L.start(0, s0); }
     }
     await waitUntil(entry); L.loop = null; L.stop(); FX.drop(); setXf(toN);
+  } else if (style === 'loop') {
+    // Loop Transition : la dernière mesure tourne en boucle (de plus en plus filtrée) pendant que le suivant arrive
+    const s = Math.max(0, p.at - 4 * L.T);
+    await waitUntil(t0 - 0.2);
+    if (L.src) { L.loop = { s, e: p.at }; L.src.loop = true; L.src.loopStart = s; L.src.loopEnd = p.at; }
+    startN(t0); await waitUntil(t0);
+    await Promise.all([tween(0, 0.6, len, v => L.setFilter(v), x => x * x), tween(fromX, toN, len, setXf)]);
+  } else if (style === 'beatdrop') {
+    // Beat Drop : coupe nette sur le temps, le suivant arrive directement sur son drop, avec l'impact
+    startN(t0); if (L.src) L.src.stop(t0); await waitUntil(t0); FX.drop(); setXf(toN);
   } else if (style === 'cut') {
     startN(t0); if (L.src) L.src.stop(t0); await waitUntil(t0); setXf(toN);
   } else if (style === 'brake') {
@@ -1800,7 +1904,7 @@ async function backToPhone() {
   }
   radioEnd();
   if (ok) { startAuto(); status('🎧 Retour sur l\'iPhone : « ' + t.name + ' » continue sur les platines.'); }
-  else status('Retour sur l\'iPhone. Touche AUTO pour relancer le mix.');
+  else status('Retour sur l\'iPhone. Touche Mix pour relancer le mix.');
 }
 player.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
   const w = !!player.webkitCurrentPlaybackTargetIsWireless;
@@ -2022,7 +2126,7 @@ setInterval(() => { if (pending) applyUpdate(); else checkUpdate(false); }, 5 * 
 setInterval(() => { if (pending) applyUpdate(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 $('#newsBody').innerHTML = CHANGES.map(([v, l]) => '<b>v' + v + '</b><ul>' + l.map(x => '<li>' + x + '</li>').join('') + '</ul>').join('');
-window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, get state() { return { auto, mixing, prepping, hold: decks.map(d => d.hold) }; }, get ctx() { return ctx; } };
+window.djmix = { decks, tracks, setXf, startAuto, FX, plan, doMix, nextTrack, aiMix, tease, get state() { return { auto, mixing, prepping, hold: decks.map(d => d.hold) }; }, get ctx() { return ctx; } };
 }
 </script>
 </body>
