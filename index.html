@@ -313,14 +313,11 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       </select>
     </label>
     <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
-    <h3 style="margin-top:14px">Mix IA et Quick Mix IA</h3>
+    <h3 style="margin-top:14px">Quick Mix IA</h3>
     <label>Quick Mix IA : durée de chaque titre
       <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option></select>
     </label>
-    <label>Mix IA : durée de chaque titre
-      <select id="aiDur"><option value="0" selected>Titre entier</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option></select>
-    </label>
-    <p class="small">Chaque titre est joué sur son meilleur passage (refrain, drop). Tout s'adapte à la durée : à 20 s, transitions courtes et nerveuses (cut, beat drop, roll) ; à 40 ou 60 s, mélanges plus longs et effets plus rares.</p>
+    <p class="small">Chaque titre est joué sur son meilleur passage (refrain, drop). Le Mix IA, lui, joue toujours les titres en entier. Tout s'adapte à la durée : à 20 s, transitions courtes et nerveuses (cut, beat drop, roll) ; à 40 ou 60 s, mélanges plus longs et effets plus rares.</p>
     <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
     <p class="small">Colle le lien de partage de ton dossier. DJMix y va tout seul à chaque ouverture et ajoute les nouveaux titres. Le lien reste uniquement sur ton iPhone.</p>
     <label>Lien de partage<input id="shareUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://….freeboxos.fr:…/share/…/"></label>
@@ -490,10 +487,11 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.11.0';
+const VERSION = '3.11.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
-  ['3.11.0', ['Réglages → « Mix IA et Quick Mix IA » : durée de chaque titre au choix, 20, 30, 40 ou 60 secondes (et « Titre entier » pour le Mix IA)', 'Tout s\'adapte : chaque titre part de son meilleur passage ; à 20 s transitions courtes et nerveuses, à 40 ou 60 s mélanges plus longs (8 mesures) et effets plus rares. Marche aussi sur l\'enceinte']],
+  ['3.11.1', ['Le réglage de durée ne concerne que le Quick Mix IA ; le Mix IA joue toujours les titres en entier']],
+  ['3.11.0', ['Réglages → « Quick Mix IA » : durée de chaque titre au choix, 20, 30, 40 ou 60 secondes', 'Tout s\'adapte : chaque titre part de son meilleur passage ; à 20 s transitions courtes et nerveuses, à 40 ou 60 s mélanges plus longs (8 mesures) et effets plus rares. Marche aussi sur l\'enceinte']],
   ['3.10.0', ['Nouvelle file « À suivre » : touche + sur un titre pour l\'ajouter (le numéro donne sa place, touche-le pour le retirer). Mix, Mix IA et Quick Mix IA jouent ces titres d\'abord, dans l\'ordre, avec leurs transitions', 'Choisis « Ensuite » dans la barre À suivre : une fois la file finie, le mix bascule tout seul sur cette playlist', 'La recherche 🔍 fouille toute la Freebox : pratique pour piocher des titres dans plusieurs playlists']],
   ['3.9.0', ['Plus fluide en voiture (CarPlay, 4G) : si le réseau bloque pendant le téléchargement du titre suivant, nouvel essai automatique, le mix boucle les dernières mesures en attendant au lieu de s\'arrêter', 'Après un appel, Siri ou une annonce GPS, le son repart tout seul', 'Bouton lecture de CarPlay / de l\'écran verrouillé : relance le son']],
   ['3.8.3', ['Ligne de la bibliothèque : la flèche pour replier est retirée, plus de place pour le nom de la playlist']],
@@ -746,8 +744,8 @@ function bpmMatch(a, b) {
   return Math.abs(r - 1);
 }
 /* ---------- Quick Mix IA : extraits de 15 à 20 s, sur le passage le plus fort de chaque titre ---------- */
-['qmDur', 'aiDur'].forEach(id => { const el = $('#' + id); try { const v = localStorage.getItem('djmix-' + id); if (v !== null) el.value = v; } catch (e) {} el.onchange = () => { try { localStorage.setItem('djmix-' + id, el.value); } catch (e) {} curPlan = null; }; });
-const exDur = () => qm.on ? +$('#qmDur').value || 20 : aiMix.on ? +$('#aiDur').value || 0 : 0;  // durée des extraits (0 = titre entier)
+['qmDur'].forEach(id => { const el = $('#' + id); try { const v = localStorage.getItem('djmix-' + id); if (v !== null) el.value = v; } catch (e) {} el.onchange = () => { try { localStorage.setItem('djmix-' + id, el.value); } catch (e) {} curPlan = null; }; });
+const exDur = () => qm.on ? +$('#qmDur').value || 20 : 0;  // durée des extraits du Quick Mix IA (0 = titre entier)
 const modeTag = () => { const d = exDur(); return d ? (qm.on ? 'qm' : 'ad') + d : ''; };
 const qm = { on: false, hist: [], fxGap: 0 };
 // le passage le plus « reconnaissable » : la fenêtre de 8 mesures la plus forte et la plus brillante, qui revient dans le titre (refrain)
