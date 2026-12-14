@@ -309,14 +309,14 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <select id="tLen">
         <option value="16">Courte (4 mesures max)</option>
         <option value="32">Moyenne (8 mesures max)</option>
-        <option value="64" selected>Longue (16 mesures max)</option>
-        <option value="rand">Aléatoire (alterne 4, 8 et 16 mesures)</option>
+        <option value="64" selected>Longue (12 mesures max)</option>
+        <option value="rand">Aléatoire (alterne 4, 8 et 12 mesures)</option>
       </select>
     </label>
     <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
     <h3 style="margin-top:14px">Quick Mix IA</h3>
     <label>Quick Mix IA : durée de chaque titre
-      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option><option value="80">80 secondes</option><option value="rand">Aléatoire (alterne 20, 30, 40 et 60 s)</option></select>
+      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option><option value="80">80 secondes</option><option value="rand">Aléatoire (alterne 20, 30, 40, 60 et 80 s)</option></select>
     </label>
     <p class="small">Chaque titre est joué sur son meilleur passage (refrain, drop). Le Mix IA, lui, joue toujours les titres en entier. Tout s'adapte à la durée : à 20 s, transitions courtes et nerveuses (cut, beat drop, roll) ; à 40 ou 60 s, mélanges plus longs et effets plus rares.</p>
     <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
@@ -492,9 +492,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.13.0';
+const VERSION = '3.13.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.13.1', ['Durée des transitions : 4, 8 ou 12 mesures au maximum, plus jamais 16 (Mix, Aléatoire et Mix IA)', 'Quick Mix IA « Aléatoire » : alterne maintenant 20, 30, 40, 60 et 80 secondes']],
   ['3.13.0', ['Les MP3 arrivent par ton serveur : chaque titre est gardé sur le VPS après une première lecture, la Freebox est beaucoup moins sollicitée (moins de « Pas de réseau »)', 'L\'appli s\'ouvre même sans réseau (tunnel, parking) et joue les titres déjà sur le téléphone', 'Les enchaînements sont confiés d\'avance au moteur audio : ils vont au bout même écran verrouillé ou dans CarPlay', 'Réglages → « Préparer la route » : en wifi avant de partir, 10, 20 ou 40 titres à venir sont téléchargés sur le téléphone', 'CarPlay et écran verrouillé : vrai titre, artiste et pochette du MP3, barre de progression, bouton « précédent » (reprend le titre au début)', 'Quick Mix IA : nouvelle durée de 80 secondes par titre (Réglages → Quick Mix IA)', 'Journal réseau plus précis (Réglages → Lien de partage → Détails techniques) : heure, durée, VPS ou Freebox']],
   ['3.12.1', ['File À suivre : Mix, Mix IA et Quick Mix IA enchaînent les titres fixés, même si le titre d\'avant est fini ou si la musique était en pause', 'File À suivre : choix de la platine de départ (A, B ou Auto)', 'Les fins de chanson muettes (blanc, fondu inaudible) sont coupées, même sans le Mix', 'Pause puis lecture (CarPlay, écouteurs) : le Mix reprend là où il était', '« Pas de réseau pour… » : 3 essais au lieu de 2, puis le titre est mis de côté 3 minutes et le Mix passe au suivant au lieu de boucler sans fin']],
   ['3.12.0', ['Réglages du Mix → Durée : nouveau choix « Aléatoire », qui alterne 4, 8 et 16 mesures d\'un enchaînement à l\'autre', 'Quick Mix IA → durée : nouveau choix « Aléatoire », qui alterne 20, 30, 40 et 60 secondes d\'un titre à l\'autre (jamais deux fois la même de suite)']],
@@ -820,10 +821,10 @@ const pairPick = (() => { const memo = new Map(), last = {}; return (kind, a, b,
   return memo.get(k);
 }; })();
 // durée des extraits du Quick Mix IA (0 = titre entier)
-const exDur = (a, b) => { if (!qm.on) return 0; const v = $('#qmDur').value; return v === 'rand' ? (a && b ? pairPick('dur', a, b, [20, 30, 40, 60]) : 30) : +v || 20; };
+const exDur = (a, b) => { if (!qm.on) return 0; const v = $('#qmDur').value; return v === 'rand' ? (a && b ? pairPick('dur', a, b, [20, 30, 40, 60, 80]) : 30) : +v || 20; };
 const modeTag = (a, b) => { const d = exDur(a, b); return d ? (qm.on ? 'qm' : 'ad') + d : ''; };
 // longueur max des transitions, en mesures
-const lenBars = (a, b) => { const v = $('#tLen').value; return v === 'rand' ? pairPick('len', a, b, [4, 8, 16]) : Math.max(4, +v / 4); };
+const lenBars = (a, b) => { const v = $('#tLen').value; return v === 'rand' ? pairPick('len', a, b, [4, 8, 12]) : Math.min(12, Math.max(4, +v / 4)); };
 const qm = { on: false, hist: [], fxGap: 0 };
 // le passage le plus « reconnaissable » : la fenêtre de 8 mesures la plus forte et la plus brillante, qui revient dans le titre (refrain)
 function hotOf(D) {
@@ -934,7 +935,7 @@ function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
   const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
-  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12, 16].includes(+aiP[1]) ? +aiP[1] : 0, aiFx = FX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
+  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12].includes(+aiP[1]) ? +aiP[1] : +aiP[1] > 12 ? 12 : 0, aiFx = FX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
   const chosen = aiSt || $('#tStyle').value, maxBars = lenBars(a, b);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
@@ -973,12 +974,12 @@ function plan(L, N, quick, keep) {
     }
   }
   if (aiSt && !canSync && ['fade', 'roll', 'riser', 'cut', 'loop', 'beatdrop'].includes(style)) style = 'echo';
-  // Mix IA, tempos calés : l'IA choisit la technique et la durée (8, 12 ou 16 mesures pour un mélange)
+  // Mix IA, tempos calés : l'IA choisit la technique et la durée (8 ou 12 mesures pour un mélange)
   const longAi = aiSt && canSync && !quick;
   // longueur : en mesures
   let bars = { fade: b.intro >= 8 ? Math.min(maxBars, Math.floor(b.intro / 4) * 4) : Math.min(maxBars, 8), filter: Math.min(maxBars, 8), echo: 1, roll: 2, riser: 4, cut: 0, brake: 1, spin: 1, loop: 4, beatdrop: 0 }[style];
-  // 8, 12 ou 16 mesures (16 plus rare), toujours le même choix pour un même enchaînement
-  if (longAi && (style === 'fade' || style === 'filter')) { let h = 0; for (const ch of a.name + '>' + b.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; bars = Math.min(maxBars, aiBars >= 8 ? aiBars : [8, 12, 8, 12, 16][h % 5]); }
+  // 8 ou 12 mesures (jamais plus de 12), toujours le même choix pour un même enchaînement
+  if (longAi && (style === 'fade' || style === 'filter')) { let h = 0; for (const ch of a.name + '>' + b.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; bars = Math.min(maxBars, aiBars >= 8 ? aiBars : [8, 12, 8, 12, 4][h % 5]); }
   if (longAi && style === 'riser' && aiBars >= 8) bars = 8;
   if (longAi && style === 'loop' && aiBars >= 8) bars = 8;
   if (quick) bars = Math.min(bars, style === 'fade' || style === 'filter' ? 4 : bars, 2);

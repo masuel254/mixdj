@@ -508,16 +508,16 @@ def plan(a, b, now, quick, chosen, max_bars, last_style, ai='', ai_bars=0):
                  'riser': 'roll', 'cut': 'echo', 'brake': 'echo', 'spin': 'echo', 'loop': 'fade', 'beatdrop': 'cut'}[style]
     if not can_sync and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
         style = 'echo' if style != 'filter' else 'filter'
-    # Mix IA, tempos calés : l'IA choisit la technique et la durée (8, 12 ou 16 mesures pour un mélange)
+    # Mix IA, tempos calés : l'IA choisit la technique et la durée (8 ou 12 mesures pour un mélange)
     long_ai = ai and can_sync and not quick
     bars = {'fade': min(max_bars, b['intro'] // 4 * 4) if b['intro'] >= 8 else min(max_bars, 8),
             'filter': min(max_bars, 8), 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'brake': 1, 'spin': 1,
             'loop': 4, 'beatdrop': 0}[style]
-    if long_ai and style in ('fade', 'filter'):  # 8, 12 ou 16 mesures, toujours le même choix pour un même enchaînement
+    if long_ai and style in ('fade', 'filter'):  # 8 ou 12 mesures, toujours le même choix pour un même enchaînement
         h = 0
         for ch in str(ai):
             h = (h * 31 + ord(ch)) & 0xFFFFFFFF
-        bars = min(max_bars, ai_bars if ai_bars >= 8 else [8, 12, 8, 12, 16][h % 5])
+        bars = min(max_bars, ai_bars if ai_bars >= 8 else [8, 12, 8, 12, 4][h % 5])
     if long_ai and style == 'riser' and ai_bars >= 8:
         bars = 8
     if long_ai and style == 'loop' and ai_bars >= 8:
@@ -793,7 +793,7 @@ class Session:
             p = max(p, min(int(self.first_at * SR), int(cur.info['end'] * SR) - 30 * SR))
             frm = p / SR
         self.state = 'lecture'
-        max_bars = max(4, self.beats // 4)
+        max_bars = min(12, max(4, self.beats // 4))  # jamais plus de 12 mesures
         last_len = last_dur = 0
         try:
             while not self.stop_ev.is_set():
@@ -827,11 +827,11 @@ class Session:
                     p = int(cur.info['start'] * SR)
                     continue
                 while True:
-                    if self.beats == 0 and pl is None:  # « Aléatoire » : 4, 8 ou 16 mesures, jamais deux fois la même
-                        max_bars = random.choice([v for v in (4, 8, 16) if v != last_len])
+                    if self.beats == 0 and pl is None:  # « Aléatoire » : 4, 8 ou 12 mesures, jamais deux fois la même
+                        max_bars = random.choice([v for v in (4, 8, 12) if v != last_len])
                         last_len = max_bars
                     if self.dur < 0 and pl is None:  # Quick Mix « Aléatoire » : 20, 30, 40 ou 60 s
-                        qm_target = random.choice([v for v in (20, 30, 40, 60) if v != last_dur])
+                        qm_target = random.choice([v for v in (20, 30, 40, 60, 80) if v != last_dur])
                         last_dur = qm_target
                     if qm and (pl is None or self.skip):
                         quick = quick or self.skip
@@ -1358,7 +1358,7 @@ def ask_ai(tr, order, journal=None):
         "loop (Loop Transition : la dernière mesure tourne en boucle pendant que le suivant arrive), "
         "beatdrop (Beat Drop : coupe sur le temps et le suivant arrive directement sur son refrain ou son drop), "
         "brake ou spin (arrêt vinyle ou backspin, surtout si les tempos diffèrent de plus de 8 %) ; "
-        "une durée en mesures pour fade et filter : 8, 12 ou 16 (16 plus rare), pour loop : 4 ou 8 ; "
+        "une durée en mesures pour fade et filter : 8 ou 12 (jamais plus de 12), pour loop : 4 ou 8 ; "
         "et un effet parmi horn (corne), siren (sirène), laser, drop, scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
         "tease (vocal tease : 8 mesures avant le passage, un court extrait du refrain suivant annonce la suite ; seulement si tempos proches et tonalités compatibles), ou \"\" pour aucun (au plus un enchaînement sur trois). "
         "Utilise toute la palette (Echo Out = echo, Filter Sweep = filter, Quick Cut = cut, Loop Transition = loop, Beat Drop = beatdrop), "
@@ -1425,7 +1425,7 @@ def ai_trans(x):
         t, m, fx, why = str(x).strip().lower(), 0, '', ''
     if t not in TECH:
         return ''
-    return f"{t}/{m if m in (4, 8, 12, 16) else 0}/{fx if fx in FXS else ''}/{why}"
+    return f"{t}/{m if m in (4, 8, 12) else (12 if m > 12 else 0)}/{fx if fx in FXS else ''}/{why}"
 
 
 def judge(a, b, quick=False):
@@ -1575,7 +1575,7 @@ def clean_why(w):
 def vary(tx, infos, seed=''):
     """Choix réfléchi de chaque enchaînement : on garde l'idée de l'IA si elle colle au passage, sinon la technique la
     mieux notée pour ce passage. Variété : jamais deux fois la même technique de suite, ni la même technique + durée
-    sur 3 enchaînements, 16 mesures plus rares, un effet au plus un enchaînement sur trois (là où il sert le plus)."""
+    sur 3 enchaînements, jamais plus de 12 mesures, un effet au plus un enchaînement sur trois (là où il sert le plus)."""
     rnd = random.Random(seed + str(len(tx)))
     out, hist = [], []
     for j, x in enumerate(tx):
@@ -1600,11 +1600,11 @@ def vary(tx, infos, seed=''):
             why = notes[t][1]
         if t in ('fade', 'filter'):
             bi = b.get('intro', 0)
-            if m not in (8, 12, 16):
-                m = 16 if bi >= 16 and cam_dist(a.get('camelot'), b.get('camelot')) <= 1 else 12 if bi >= 12 else 8
+            if m not in (8, 12):
+                m = 12 if bi >= 12 else 8
             same = [h for h in hist[-3:] if h[0] == t]
             if any(h[1] == m for h in same):
-                m = next((v for v in (12, 8, 16) if all(h[1] != v for h in same)), 8)
+                m = next((v for v in (12, 8) if all(h[1] != v for h in same)), 8)
             if m == 16 and any(h[1] == 16 for h in hist[-3:]):  # 16 mesures : plus rare
                 m = 12 if all(h != (t, 12) for h in hist[-3:]) else 8
         elif t == 'loop':
@@ -1744,7 +1744,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 19, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 20, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
