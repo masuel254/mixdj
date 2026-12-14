@@ -157,8 +157,8 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 @media(max-width:699px){
 /* boutons jusqu'au bas des platines, VU-mètre dessous jusqu'au bas des cartes */
 .center{gap:5px}
-.center>.hl{flex:none;display:flex;height:calc((var(--ch,180px) - 15px) / 4)}
-#vu{order:9;flex:1;height:auto;min-height:30px}
+.center>.hl{flex:1;display:flex;min-height:36px}
+#vu{flex:none;height:52px}
 .cbtn{min-height:30px;height:100%;gap:1px}
 .cbtn svg.i{width:19px;height:19px}
 #viz{height:20px}
@@ -361,8 +361,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <canvas id="vu"></canvas>
         <span class="hl" data-n="17"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
         <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Mix</button></span>
-        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
         <span class="hl" data-n="21"><button id="qmBtn" class="cbtn" aria-pressed="false" aria-label="Quick Mix IA"><svg class="i"><use href="#i-qm"/></svg>Quick Mix IA</button></span>
+        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
@@ -473,9 +473,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.8.0';
+const VERSION = '3.8.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.8.1', ['Colonne du milieu : VU-mètre en haut, puis Aléatoire, Mix, Quick Mix IA, et Mix IA tout en bas']],
   ['3.8.0', ['Nouveau bouton ⚡ Quick Mix IA : 15 à 20 secondes de chaque titre, sur son passage le plus fort et le plus reconnaissable (refrain ou drop), enchaînées avec des transitions courtes et des effets choisis pour chaque passage. Marche aussi sur l\'enceinte', 'Le VU-mètre (les deux barres) est revenu, sous les boutons', 'Bibliothèque plus compacte : la liste des titres commence plus haut', 'Changement de playlist : Mix, Mix IA et Quick Mix IA partent tout de suite (au prochain temps) sur un titre de la nouvelle playlist, plus de titre de l\'ancienne']],
   ['3.7.1', ['Écran Mix figé : tout le haut reste en place jusqu\'à la recherche, seule la liste des titres défile', 'Pour gagner de la place : Aléatoire, Mix et Mix IA remontés (le bas de Mix IA tombe au bas des platines), pads d\'effets plus petits et remontés']],
   ['3.7.0', ['Mix IA : palette complète de DJ. Nouveaux : Loop Transition (la dernière mesure tourne en boucle pendant que le suivant arrive), Beat Drop (le suivant arrive direct sur son drop), Scratch Intro (petit scratch du suivant juste avant son entrée), Vocal tease (2 mesures du refrain suivant annoncent la suite, seulement si les tonalités vont ensemble). Avec Echo Out, Filter Sweep, Quick Cut, roll, montée, arrêt vinyle, backspin', 'Choix réfléchi, plus de hasard : chaque passage est jugé comme un DJ (écart de tempo, tonalités, énergie, intro du suivant, fin du titre en cours, drop) et la raison s\'affiche pendant la transition. Toujours de la variété : jamais deux fois la même technique de suite', 'SUIVANT : même réflexion, et la transition part au début de la prochaine phrase de 4 mesures si elle arrive vite (sinon à la prochaine mesure), calée sur le temps', 'Bibliothèque : le nom de la playlist en cours (dossier ou Spotify) s\'affiche au-dessus des titres', 'Les boutons Auto et Auto IA s\'appellent maintenant Mix et Mix IA']],
