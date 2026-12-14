@@ -787,8 +787,8 @@ class Session:
                 enc.stdin.write((np.clip(limit(block), -1, 1) * 32767).astype('<i2').tobytes())
                 written += len(block)
 
-        qm = self.style == 'quick' or self.dur > 0
-        qm_target = self.dur or 20
+        qm = self.style == 'quick' or self.dur != 0
+        qm_target = self.dur if self.dur > 0 else 20
         qm_hist, qm_st = [], {'gap': 1}
         p = int(cur.info['start'] * SR)
         if qm:
@@ -799,6 +799,7 @@ class Session:
             frm = p / SR
         self.state = 'lecture'
         max_bars = max(4, self.beats // 4)
+        last_len = last_dur = 0
         try:
             while not self.stop_ev.is_set():
                 self.now = cur.title
@@ -831,6 +832,12 @@ class Session:
                     p = int(cur.info['start'] * SR)
                     continue
                 while True:
+                    if self.beats == 0 and pl is None:  # « Aléatoire » : 4, 8 ou 16 mesures, jamais deux fois la même
+                        max_bars = random.choice([v for v in (4, 8, 16) if v != last_len])
+                        last_len = max_bars
+                    if self.dur < 0 and pl is None:  # Quick Mix « Aléatoire » : 20, 30, 40 ou 60 s
+                        qm_target = random.choice([v for v in (20, 30, 40, 60) if v != last_dur])
+                        last_dur = qm_target
                     if qm and (pl is None or self.skip):
                         quick = quick or self.skip
                         self.skip = False
@@ -1394,7 +1401,7 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
     s0 = max(b.get('db', 0), hot_b - lead * BT)
     in_at = max(0.0, s0 - bars * BT) if overlap else s0
     return dict(style=style, bars=bars, pre=0 if overlap else bars, at=float(at), in_at=float(in_at),
-                why=('Quick Mix IA : ' if target <= 20 else f'Mix IA {target} s : ') + why, T=T, fx=fx, start=float(s0))
+                why=f'Quick Mix IA {target} s : ' + why, T=T, fx=fx, start=float(s0))
 
 
 def clean_why(w):
@@ -1536,9 +1543,9 @@ def start_session(q):
                 return float(d)
         vol = max(0.0, min(1.0, num('vol', 1)))
         s = Session(share, q.get('folder', ''), q.get('shuffle') == '1', q.get('style', 'smart'),
-                    int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32,
+                    0 if q.get('beats') == 'rand' else int(q.get('beats', '32')) if q.get('beats', '32').isdigit() else 32,
                     q.get('first', ''), max(0.0, num('at', 0)), vol * vol, [n for n in q.get('only', '').split('\n') if n],
-                    int(max(0, min(90, num('dur', 0)))))
+                    -1 if q.get('dur') == 'rand' else int(max(0, min(90, num('dur', 0)))))
         SESSION['s'] = s
         return s
 
@@ -1572,7 +1579,7 @@ class H(BaseHTTPRequestHandler):
         s = SESSION['s']
         try:
             if path == '/api/health':
-                return self.send(200, {'ok': True, 'version': 17, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
+                return self.send(200, {'ok': True, 'version': 18, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()]})
             if path == '/api/start':
                 s = start_session(q)
                 return self.send(200, s.status())

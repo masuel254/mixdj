@@ -310,12 +310,13 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <option value="16">Courte (4 mesures max)</option>
         <option value="32">Moyenne (8 mesures max)</option>
         <option value="64" selected>Longue (16 mesures max)</option>
+        <option value="rand">Aléatoire (alterne 4, 8 et 16 mesures)</option>
       </select>
     </label>
     <label><input type="checkbox" id="shuffle"> Ordre aléatoire</label>
     <h3 style="margin-top:14px">Quick Mix IA</h3>
     <label>Quick Mix IA : durée de chaque titre
-      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option></select>
+      <select id="qmDur"><option value="20" selected>20 secondes</option><option value="30">30 secondes</option><option value="40">40 secondes</option><option value="60">60 secondes</option><option value="rand">Aléatoire (alterne 20, 30, 40 et 60 s)</option></select>
     </label>
     <p class="small">Chaque titre est joué sur son meilleur passage (refrain, drop). Le Mix IA, lui, joue toujours les titres en entier. Tout s'adapte à la durée : à 20 s, transitions courtes et nerveuses (cut, beat drop, roll) ; à 40 ou 60 s, mélanges plus longs et effets plus rares.</p>
     <h3 style="margin-top:14px">Dossier Freebox partagé</h3>
@@ -487,9 +488,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.11.1';
+const VERSION = '3.12.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.12.0', ['Réglages du Mix → Durée : nouveau choix « Aléatoire », qui alterne 4, 8 et 16 mesures d\'un enchaînement à l\'autre', 'Quick Mix IA → durée : nouveau choix « Aléatoire », qui alterne 20, 30, 40 et 60 secondes d\'un titre à l\'autre (jamais deux fois la même de suite)']],
   ['3.11.1', ['Le réglage de durée ne concerne que le Quick Mix IA ; le Mix IA joue toujours les titres en entier']],
   ['3.11.0', ['Réglages → « Quick Mix IA » : durée de chaque titre au choix, 20, 30, 40 ou 60 secondes', 'Tout s\'adapte : chaque titre part de son meilleur passage ; à 20 s transitions courtes et nerveuses, à 40 ou 60 s mélanges plus longs (8 mesures) et effets plus rares. Marche aussi sur l\'enceinte']],
   ['3.10.0', ['Nouvelle file « À suivre » : touche + sur un titre pour l\'ajouter (le numéro donne sa place, touche-le pour le retirer). Mix, Mix IA et Quick Mix IA jouent ces titres d\'abord, dans l\'ordre, avec leurs transitions', 'Choisis « Ensuite » dans la barre À suivre : une fois la file finie, le mix bascule tout seul sur cette playlist', 'La recherche 🔍 fouille toute la Freebox : pratique pour piocher des titres dans plusieurs playlists']],
@@ -744,9 +746,18 @@ function bpmMatch(a, b) {
   return Math.abs(r - 1);
 }
 /* ---------- Quick Mix IA : extraits de 15 à 20 s, sur le passage le plus fort de chaque titre ---------- */
-['qmDur'].forEach(id => { const el = $('#' + id); try { const v = localStorage.getItem('djmix-' + id); if (v !== null) el.value = v; } catch (e) {} el.onchange = () => { try { localStorage.setItem('djmix-' + id, el.value); } catch (e) {} curPlan = null; }; });
-const exDur = () => qm.on ? +$('#qmDur').value || 20 : 0;  // durée des extraits du Quick Mix IA (0 = titre entier)
-const modeTag = () => { const d = exDur(); return d ? (qm.on ? 'qm' : 'ad') + d : ''; };
+['qmDur', 'tLen', 'tStyle'].forEach(id => { const el = $('#' + id); try { const v = localStorage.getItem('djmix-' + id); if (v !== null) el.value = v; } catch (e) {} el.onchange = () => { try { localStorage.setItem('djmix-' + id, el.value); } catch (e) {} curPlan = null; }; });
+// « Aléatoire » : une valeur tirée pour chaque enchaînement (gardée pour cet enchaînement), jamais la même deux fois de suite
+const pairPick = (() => { const memo = new Map(), last = {}; return (kind, a, b, opts) => {
+  const k = kind + '|' + (a ? a.key || a.name : '') + '>' + (b ? b.key || b.name : '');
+  if (!memo.has(k)) { const c = opts.filter(v => v !== last[kind]); const v = c[Math.random() * c.length | 0]; memo.set(k, v); last[kind] = v; }
+  return memo.get(k);
+}; })();
+// durée des extraits du Quick Mix IA (0 = titre entier)
+const exDur = (a, b) => { if (!qm.on) return 0; const v = $('#qmDur').value; return v === 'rand' ? (a && b ? pairPick('dur', a, b, [20, 30, 40, 60]) : 30) : +v || 20; };
+const modeTag = (a, b) => { const d = exDur(a, b); return d ? (qm.on ? 'qm' : 'ad') + d : ''; };
+// longueur max des transitions, en mesures
+const lenBars = (a, b) => { const v = $('#tLen').value; return v === 'rand' ? pairPick('len', a, b, [4, 8, 16]) : Math.max(4, +v / 4); };
 const qm = { on: false, hist: [], fxGap: 0 };
 // le passage le plus « reconnaissable » : la fenêtre de 8 mesures la plus forte et la plus brillante, qui revient dans le titre (refrain)
 function hotOf(D) {
@@ -798,7 +809,7 @@ function judgeFx(a, b, st, bpmA) {
 }
 function qmPlan(L, N, quick, keep, target = 20) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos(), db = a.db || a.beat || 0, BT = 4 * 60 / b.bpm;
-  const long = target >= 40, mid = target >= 30, tag = qm.on ? '⚡ Quick Mix IA · ' : '🧠 Mix IA (' + target + ' s) · ';
+  const long = target >= 40, mid = target >= 30, tag = '⚡ Quick Mix IA (' + target + ' s) · ';
   if (L.qmFrom == null) L.qmFrom = now;
   let style = keep && keep.style, why = keep ? keep.why : '', fx = keep ? keep.fx : '';
   if (!style) {
@@ -826,8 +837,8 @@ function qmPlan(L, N, quick, keep, target = 20) {
   // extrait long : on commence un peu avant le passage fort pour qu'il tombe au milieu
   const h = hotOf(N), lead = long ? Math.min(8, Math.floor((nb - 8) / 2 / 4) * 4) : 0, st = Math.max(b.db || b.beat || 0, h - lead * BT);
   const inAt = overlap ? Math.max(0, st - bars * BT) : st;
-  return { style, bars, at, inAt, qmFrom: st, why: tag + why.replace(/^(⚡ Quick Mix IA|🧠 Mix IA \(\d+ s\)) · /, ''), canSync: bpmMatch(L.bpmNow, b.bpm) <= 0.08, fx: fx === 'tease' ? '' : fx,
-    key: (a.key || a.name) + '>' + (b.key || b.name) + ((aiMix.on && aiMix.styles[b.key || b.name]) || $('#tStyle').value) + Math.max(4, +$('#tLen').value / 4) + modeTag() };
+  return { style, bars, at, inAt, qmFrom: st, why: tag + why.replace(/^⚡ Quick Mix IA \(\d+ s\) · /, ''), canSync: bpmMatch(L.bpmNow, b.bpm) <= 0.08, fx: fx === 'tease' ? '' : fx,
+    key: (a.key || a.name) + '>' + (b.key || b.name) + ((aiMix.on && aiMix.styles[b.key || b.name]) || $('#tStyle').value) + lenBars(a, b) + modeTag(a, b) };
 }
 // le regard du DJ sur un passage : chaque technique notée selon tempo, tonalité, énergie et structure (même logique que le serveur)
 function judge(a, b, bpmA, quick) {
@@ -853,12 +864,12 @@ function judge(a, b, bpmA, quick) {
   return r;
 }
 function plan(L, N, quick, keep) {
-  if (exDur() && L.track.bpm && N.track.bpm) return qmPlan(L, N, quick, keep, exDur());
+  if (exDur() && L.track.bpm && N.track.bpm) return qmPlan(L, N, quick, keep, exDur(L.track, N.track));
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
   const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
   const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12, 16].includes(+aiP[1]) ? +aiP[1] : 0, aiFx = FX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
-  const chosen = aiSt || $('#tStyle').value, maxBars = Math.max(4, +$('#tLen').value / 4);
+  const chosen = aiSt || $('#tStyle').value, maxBars = lenBars(a, b);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
   const bA = Math.round(L.bpmNow), bB = Math.round(b.bpm || 0);
@@ -935,7 +946,7 @@ function plan(L, N, quick, keep) {
   else if (style === 'loop') inAt = bdb;
   else if (overlap && b.intro >= bars && b.drop) inAt = b.drop - bars * BT;
   if (aiSt && !keep) why = '🧠 Mix IA' + (aiWhy ? ' : ' + aiWhy : why ? ' · ' + why : '');
-  return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars + modeTag() };
+  return { style, bars, at, inAt, why, canSync, fx: aiSt && !quick ? aiFx : '', key: (a.key || a.name) + '>' + (b.key || b.name) + (aiRaw || $('#tStyle').value) + maxBars + modeTag(a, b) };
 }
 
 function peaks(buf, bins = 800) {
@@ -1728,7 +1739,7 @@ function holdLoop(L) {
 }
 function getPlan(L, N) {
   // même clé que plan() : sinon le plan est recalculé à chaque instant et le moment de la transition recule sans fin
-  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + ((aiMix.on && aiMix.styles[N.track.key || N.track.name]) || $('#tStyle').value) + (Math.max(4, +$('#tLen').value / 4)) + modeTag();
+  const k = (L.track.key || L.track.name) + '>' + (N.track.key || N.track.name) + ((aiMix.on && aiMix.styles[N.track.key || N.track.name]) || $('#tStyle').value) + lenBars(L.track, N.track) + modeTag(L.track, N.track);
   if (!curPlan || curPlan.key !== k) curPlan = plan(L, N, false);
   else if (L.pos() > curPlan.at + 0.2) curPlan = plan(L, N, false, curPlan); // avance manuelle : on recale sur la mesure suivante
   return curPlan;
@@ -2105,7 +2116,7 @@ async function radioStart() {
   const L = liveDeck(), cur = L.playing && L.track && L.track.key && L.track.key.startsWith('share|') ? L.track : null;
   radioMsg('Le serveur prépare le mix, la musique continue ici en attendant…');
   try {
-    const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: qm.on ? 'quick' : $('#tStyle').value, dur: String(exDur()), beats: $('#tLen').value, vol: $('#radioVol').value });
+    const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: qm.on ? 'quick' : $('#tStyle').value, dur: qm.on ? $('#qmDur').value : '0', beats: $('#tLen').value, vol: $('#radioVol').value });
     if (spSel) { const names = spMatch(spSel).filter(i => i >= 0).map(i => tracks[i].key).filter(k => k.startsWith('share|')).map(k => k.slice(6)); if (names.length) q.set('only', names.join('\n')); }
     if (cur) { q.set('first', cur.key.slice(6)); q.set('at', (L.pos() + 16 * L.rate).toFixed(1)); }
     let j = await radioApi('start?' + q);
