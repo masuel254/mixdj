@@ -5,7 +5,7 @@
 set -e
 HOST="${1:?adresse du serveur manquante (ex. https://xxx.vps.ovh.net)}"; HOST="${HOST%/}"
 D=docker; $D ps >/dev/null 2>&1 || D="sudo docker"
-RAW="https://raw.githubusercontent.com/masuel254/mixdj/main"
+RAW="${DJMIX_RAW:-https://raw.githubusercontent.com/masuel254/mixdj/main}"  # DJMIX_RAW : tester une version avant publication
 CADDY=$($D ps --format '{{.Names}} {{.Image}}' | awk 'tolower($0) ~ /caddy/ {print $1; exit}')
 [ -n "$CADDY" ] || { echo "❌ Conteneur Caddy introuvable. Envoie à Claude : $D ps"; exit 1; }
 NET=$($D inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$CADDY" | awk '{print $1}')
