@@ -102,6 +102,14 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .tabs .sp{flex:1}
 #libFold{width:36px;min-height:36px;padding:0;border-radius:50%}
 #lib.folded #libFold svg{transform:rotate(180deg)}
+.lrow{display:flex;align-items:center;gap:4px;margin:-2px 0 6px}
+#listName{flex:0 1 auto;max-width:42%;min-height:30px;padding:0 9px;border:0;border-radius:999px;background:linear-gradient(90deg,#ff2e88,#7b5cff);color:#fff;font:700 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:30px}
+#listName.sel{box-shadow:0 0 0 2px #fff}
+#listInfo{flex:1 0 auto;max-width:46%;padding-left:2px;color:#b9b3e6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.lrow .ib{flex:none;width:31px;min-height:31px;padding:0;border-radius:50%;background:#181b27}
+.lrow .ib svg.i{width:18px;height:18px}
+.lrow .ib.on{background:#2b2350;border-color:#7d6bff;color:#fff}
+.sbar{margin-bottom:6px}
 #lib.folded .pane{display:none}
 .sbar{display:flex;gap:6px}
 .search{flex:1;display:flex;align-items:center;gap:6px;background:#0d0f16;border:1px solid var(--line);border-radius:12px;padding:0 10px;color:var(--dim)}
@@ -110,8 +118,6 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #filtBtn.on::after{display:none}
 .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;background:#0d0f16;border:1px solid var(--line);border-radius:12px}
 .filters[hidden]{display:none}
-#listInfo{margin:8px 0 4px;color:#b9b3e6;font-size:13px}
-.lhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 4px}.lhead #listInfo{margin:0}#listName{background:linear-gradient(90deg,#ff2e88,#7b5cff);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;border-radius:999px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
 #list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
 #list li:nth-child(odd){background:#ffffff05}
@@ -179,20 +185,12 @@ body.fix #lib{flex:1;min-height:110px;display:flex;flex-direction:column;overflo
 body.fix #lib .pane{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 body.fix #lib .pane[data-pane=tracks]{display:flex;flex-direction:column;overflow:hidden}
 body.fix #lib .pane[hidden]{display:none}
-body.fix #list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-right:-4px;padding-right:4px}
+body.fix #list{flex:1;min-height:0;align-content:start;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-right:-4px;padding-right:4px}
 body.fix #lib.folded{flex:none}
 /* iPhone : bibliothèque compacte pour que la liste commence plus haut */
 @media(max-width:699px){
 body.fix #lib{padding:6px 8px 4px;border-radius:16px}
-body.fix .tabs{margin:-2px -4px 6px}
-body.fix .tabs .tab{min-height:32px;font-size:13px;padding:0 8px}
-body.fix #libFold{width:30px;min-height:30px}
 body.fix .search input{min-height:34px;font-size:15px}
-body.fix #filtBtn{min-height:36px;width:40px;padding:0}
-body.fix #filtBtn .ft{display:none}
-body.fix .lhead{margin:5px 0 3px;gap:6px;flex-wrap:nowrap}
-body.fix #listName{font-size:11.5px;padding:2px 8px;max-width:55%}
-body.fix #listInfo{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.fix #list li{padding:4px 4px;gap:6px}
 body.fix #list{margin-top:2px}
 }
@@ -384,17 +382,17 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
   </section>
 
   <section class="box lib" id="lib">
-    <div class="tabs" role="tablist">
-      <button class="tab sel" data-tab="tracks" role="tab">Bibliothèque</button>
-      <button class="tab" data-tab="lists" role="tab">Playlists</button>
-      <button class="tab" data-tab="fxs" role="tab">Effets</button>
-      <span class="sp"></span>
-      <button id="libFold" aria-label="Replier"><svg class="i"><use href="#i-up"/></svg></button>
+    <div class="lrow">
+      <button id="listName" aria-label="Choisir la playlist"></button>
+      <span id="listInfo"></span>
+      <button class="ib" id="srchBtn" aria-label="Rechercher" aria-expanded="false"><svg class="i"><use href="#i-search"/></svg></button>
+      <button class="ib" id="filtBtn" aria-label="Filtres" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg></button>
+      <button class="ib" id="fxsBtn" aria-label="Effets"><svg class="i"><use href="#i-ai"/></svg></button>
+      <button class="ib" id="libFold" aria-label="Replier"><svg class="i"><use href="#i-up"/></svg></button>
     </div>
     <div class="pane" data-pane="tracks">
-      <div class="sbar">
+      <div class="sbar" id="sbar" hidden>
         <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher un titre, artiste…" autocomplete="off" enterkeyhint="search"></label>
-        <button id="filtBtn" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg><span class="ft">Filtres</span></button>
       </div>
       <div class="filters" id="filters" hidden>
         <select id="folderSel" aria-label="Dossier"><option value="">Tous les dossiers</option></select>
@@ -411,7 +409,6 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <input type="file" id="dir" webkitdirectory multiple>
         <input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.aac" multiple>
       </div>
-      <div class="lhead"><span id="listName"></span><p id="listInfo"></p></div>
       <details id="spMiss" hidden><summary></summary><ol id="spMissList"></ol></details>
       <ol id="list"></ol>
       <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
@@ -473,9 +470,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.8.1';
+const VERSION = '3.8.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.8.2', ['Bibliothèque sur une seule ligne (maquette 2) : la pastille de la playlist ouvre le choix des playlists, puis nombre de titres et durée, puis 🔍 recherche, filtres, ✨ effets et replier. Les onglets disparaissent et la liste commence plus haut']],
   ['3.8.1', ['Colonne du milieu : VU-mètre en haut, puis Aléatoire, Mix, Quick Mix IA, et Mix IA tout en bas']],
   ['3.8.0', ['Nouveau bouton ⚡ Quick Mix IA : 15 à 20 secondes de chaque titre, sur son passage le plus fort et le plus reconnaissable (refrain ou drop), enchaînées avec des transitions courtes et des effets choisis pour chaque passage. Marche aussi sur l\'enceinte', 'Le VU-mètre (les deux barres) est revenu, sous les boutons', 'Bibliothèque plus compacte : la liste des titres commence plus haut', 'Changement de playlist : Mix, Mix IA et Quick Mix IA partent tout de suite (au prochain temps) sur un titre de la nouvelle playlist, plus de titre de l\'ancienne']],
   ['3.7.1', ['Écran Mix figé : tout le haut reste en place jusqu\'à la recherche, seule la liste des titres défile', 'Pour gagner de la place : Aléatoire, Mix et Mix IA remontés (le bas de Mix IA tombe au bas des platines), pads d\'effets plus petits et remontés']],
@@ -1431,8 +1429,10 @@ function renderList() {
   else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
   { const l = spM ? spM.filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
     const fo = $('#folderSel').value;
-    $('#listName').textContent = spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox';
-    $('#listInfo').textContent = (l.length ? (q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' sur ' : '') + l.length + ' titre' + (l.length > 1 ? 's' : '') + (d ? ' · durée totale ' + d : '') + ($('#shuffle').checked ? ' · 🔀 aléatoire' : '') + (l.some(t => t.bad) ? ' · ⚠️ ' + l.filter(t => t.bad).length + ' illisible(s), sautés' : '') : (spSel ? 'aucun titre trouvé sur ta Freebox' : '')); }
+    $('#listName').textContent = (spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox') + ' ▾';
+    const nb = l.filter(t => t.bad).length;
+    $('#listInfo').textContent = l.length ? (q ? idx.length + '/' : '') + l.length + (d ? ' · ' + d : '') + ($('#shuffle').checked ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
+    $('#listInfo').title = l.length + ' titres' + (d ? ', durée totale ' + d : ''); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
     if (tag) li.className = 'cur';
@@ -1903,14 +1903,23 @@ try { advSet(localStorage.getItem('djmix-adv') === '1'); } catch (e) {}
 $('#advBtn').onclick = () => advSet(!document.body.classList.contains('pro'));
 $('#listBtn').onclick = () => { showTab('tracks'); navSel('mix'); $('#lib').scrollIntoView({ behavior: 'smooth' }); };
 /* ---------- interface : onglets, recherche, barre du bas, historique ---------- */
+let curTab = 'tracks';
 function showTab(name) {
+  curTab = name;
   $('#lib').classList.remove('folded');
-  $$('#lib .tab').forEach(b => b.classList.toggle('sel', b.dataset.tab === name));
+  $('#listName').classList.toggle('sel', name === 'lists'); $('#fxsBtn').classList.toggle('on', name === 'fxs');
   $$('#lib .pane').forEach(p => p.hidden = p.dataset.pane !== name);
 }
-$$('#lib .tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+// la pastille ouvre le choix de playlist, ✨ les effets ; une 2e touche revient à la liste
+$('#listName').onclick = () => showTab(curTab === 'lists' ? 'tracks' : 'lists');
+$('#fxsBtn').onclick = () => showTab(curTab === 'fxs' ? 'tracks' : 'fxs');
 $('#libFold').onclick = () => $('#lib').classList.toggle('folded');
-$('#filtBtn').onclick = () => { const f = $('#filters'); f.hidden = !f.hidden; $('#filtBtn').classList.toggle('on', !f.hidden); $('#filtBtn').setAttribute('aria-expanded', !f.hidden); };
+$('#srchBtn').onclick = () => {
+  const b = $('#sbar'), open = b.hidden; showTab('tracks'); b.hidden = !open;
+  $('#srchBtn').classList.toggle('on', open); $('#srchBtn').setAttribute('aria-expanded', open);
+  if (open) $('#search').focus(); else if ($('#search').value) { $('#search').value = ''; renderList(); }
+};
+$('#filtBtn').onclick = () => { const f = $('#filters'); showTab('tracks'); f.hidden = !f.hidden; $('#filtBtn').classList.toggle('on', !f.hidden); $('#filtBtn').setAttribute('aria-expanded', !f.hidden); };
 { let st = 0; $('#search').oninput = () => { clearTimeout(st); st = setTimeout(renderList, 150); }; }
 $('#sortSel').onchange = renderList;
 function styleChips() {
