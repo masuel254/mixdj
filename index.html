@@ -511,9 +511,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.17.0';
+const VERSION = '3.18.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.18.0', ['Quick Mix IA : la sortie de chaque extrait n\'est plus au chrono pile ; l\'IA écoute la structure et choisit le meilleur moment à quelques secondes près (fin de phrase, changement de section, titre qui retombe)', 'L\'entrée du suivant tombe sur la mesure où son passage fort décolle', 'Plus aucun tirage au hasard : la technique est choisie par la note de chaque passage, l\'avis de l\'IA du serveur et l\'alternance ; la raison s\'affiche (ex. « sortie à 58 s, fin de phrase de 8 mesures »)']],
   ['3.17.0', ['Liste : un petit point vert devant les titres déjà écoutés (12 dernières heures), pour voir ceux qui restent à passer']],
   ['3.16.1', ['Petite croix × en haut de chaque platine : retire la chanson chargée (si elle jouait pendant le Mix, l\'autre platine prend le relais)']],
   ['3.16.0', ['Scratch à la main : pose le doigt sur le disque qui tourne, il s\'arrête et suit ton doigt en avant et en arrière comme un vrai vinyle ; lâche, la musique repart', 'Petit toucher rapide sur le disque : pause / lecture, comme avant']],
@@ -874,6 +875,49 @@ const modeTag = (a, b) => { const d = exDur(a, b); return d ? (qm.on ? 'qm' : 'a
 const lenBars = (a, b) => { const v = $('#tLen').value; return v === 'rand' ? pairPick('len', a, b, [4, 8, 12]) : Math.min(12, Math.max(4, +v / 4)); };
 const qm = { on: false, hist: [], fxGap: 0 };
 // le passage le plus « reconnaissable » : la fenêtre de 8 mesures la plus forte et la plus brillante, qui revient dans le titre (refrain)
+function barsOf(D) {
+  const t = D.track;
+  if (t._bars && t._bars.n === D.buf.length) return t._bars;
+  const buf = D.buf, sr = buf.sampleRate, B = 4 * 60 / (t.bpm || 120), db = t.db || t.beat || 0, nb = Math.max(0, Math.floor((buf.duration - db) / B));
+  const d0 = buf.getChannelData(0), d1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d0, E = new Float32Array(nb);
+  for (let k = 0; k < nb; k++) {
+    const i0 = Math.floor((db + k * B) * sr), i1 = Math.min(d0.length, Math.floor((db + (k + 1) * B) * sr));
+    let e = 0, n = 0; for (let i = i0; i < i1; i += 8) { const x = (d0[i] + d1[i]) * 0.5; e += x * x; n++; }
+    E[k] = Math.sqrt(e / Math.max(1, n));
+  }
+  let mx = 1e-9; for (const v of E) mx = Math.max(mx, v);
+  return (t._bars = { E, mx, B, db, nb, n: buf.length });
+}
+// le meilleur moment pour sortir d'un extrait, près de la durée voulue (± quelques secondes) :
+// fin de phrase, changement de section, titre qui retombe… comme un DJ qui écoute la structure
+function exitPoint(L, from, goal, bars, now) {
+  const P = barsOf(L), B = P.B, w = Math.max(2.5, goal * 0.12), cands = [];
+  const k0 = Math.round((from - P.db) / B);
+  for (let k = 4; k <= 64; k++) {
+    const sec = k * B / L.rate, off = sec - goal;
+    if (Math.abs(off) > w) continue;
+    const ke = k0 + k, e = P.db + ke * B, at = e - bars * B;
+    if (at < now + 0.3 * L.rate || e + B > L.end || ke < 1 || ke >= P.nb) continue;
+    const E = P.E, cur = E[ke] / P.mx, prev = E[ke - 1] / P.mx, prev2 = ke > 1 ? E[ke - 2] / P.mx : prev;
+    const phrase = ke % 16 === 0 ? 1.4 : ke % 8 === 0 ? 1.2 : ke % 4 === 0 ? 0.6 : -0.4;
+    const change = Math.abs(cur - prev) * 2.5, dip = cur < prev * 0.75 && prev2 > cur ? 0.9 : 0, peak = cur > prev * 1.3 ? -0.6 : 0;
+    const sc = phrase + change + dip + peak - Math.abs(off) / w * 1.2;
+    cands.push({ e, at, sec, sc, why: (ke % 8 === 0 ? 'fin de phrase de 8 mesures' : ke % 4 === 0 ? 'fin de phrase de 4 mesures' : 'sur la mesure') + (dip ? ', juste quand le titre retombe' : change > 0.6 ? ', au changement de section' : '') });
+  }
+  return cands.sort((x, y) => y.sc - x.sc)[0] || null;
+}
+// l'entrée du suivant : le début de son passage fort, sur la mesure où l'énergie décolle
+function entryPoint(N, h) {
+  const P = barsOf(N), kh = Math.round((h - P.db) / P.B);
+  let best = null;
+  for (let k = kh - 4; k <= kh + 4; k++) {
+    if (k < 1 || k >= P.nb - 8) continue;
+    const rise = P.E[k] / Math.max(1e-9, P.E[k - 1]), phrase = k % 8 === 0 ? 0.6 : k % 4 === 0 ? 0.35 : -0.5;
+    const sc = Math.min(2, rise - 1) * 1.5 + phrase - Math.abs(k - kh) * 0.08;
+    if (!best || sc > best.sc) best = { sc, at: P.db + k * P.B, rise };
+  }
+  return best;
+}
 function hotOf(D) {
   const t = D.track;
   if (t.hotv === 1 && t.hot != null) return t.hot;
@@ -940,8 +984,10 @@ function qmPlan(L, N, quick, keep, target = 20) {
     // extraits courts : techniques nerveuses ; extraits longs : mélanges plus longs. Jamais la même deux fois de suite
     const k = target <= 20 ? 1 : target <= 30 ? 0.5 : 0;
     const boost = { cut: 0.5 * k, beatdrop: 0.6 * k, roll: 0.4 * k, echo: 0.2 * k, spin: 0.3 * k, loop: 0.2, filter: 0.1 + (long ? 0.3 : 0), riser: 0.1, fade: -0.6 * k + (long ? 0.4 : 0), brake: 0 };
-    style = Object.keys(n).map(x => [x, n[x][0] + (boost[x] || 0) - (x === last ? 9 : 0) - 0.8 * rec.filter(y => y === x).length + Math.random() * 0.5]).sort((x, y) => y[1] - x[1])[0][0];
-    why = n[style][1];
+    // l'avis de l'IA du serveur (Mix IA) pour ce passage compte aussi
+    const ai = aiMix.on && (aiMix.styles[b.key] || aiMix.styles[b.key || b.name] || '').split('/')[0];
+    style = Object.keys(n).map(x => [x, n[x][0] + (boost[x] || 0) + (x === ai ? 0.8 : 0) - (x === last ? 9 : 0) - 0.8 * rec.filter(y => y === x).length]).sort((x, y) => y[1] - x[1])[0][0];
+    why = n[style][1] + (style === ai ? ' (choix de l\'IA)' : '');
     const f = judgeFx(a, b, style, L.bpmNow);
     fx = f[1] >= 1.9 && qm.fxGap >= (long ? 2 : 1) && f[0] !== qm.lastFx ? f[0] : '';
     if (fx) why += ' + ' + f[2];
@@ -953,14 +999,21 @@ function qmPlan(L, N, quick, keep, target = 20) {
   const goal = target <= 20 ? 17 : target;
   let nb = 4; for (let c = 4; c <= 48; c += 4) if (Math.abs(c * B / L.rate - goal) < Math.abs(nb * B / L.rate - goal)) nb = c;
   const from = db + Math.round((L.qmFrom - db) / B) * B;
-  let at = from + nb * B - bars * B;
+  let at = from + nb * B - bars * B, when = '';
   const margin = quick ? 0.15 : 0.3;
+  if (!quick && !keep && a.bpm) {
+    const x = exitPoint(L, from, goal, bars, now);
+    if (x) { at = x.at; when = 'sortie à ' + Math.round(x.sec) + ' s, ' + x.why; }
+  }
   if (quick || at < now + margin * L.rate) at = db + Math.ceil((now + margin * L.rate - db) / B) * B;
   if (at + (bars + 1) * B > L.end) at = Math.max(now + margin * L.rate, L.end - (bars + 1) * B);
   // extrait long : on commence un peu avant le passage fort pour qu'il tombe au milieu
-  const h = hotOf(N), lead = long ? Math.min(8, Math.floor((nb - 8) / 2 / 4) * 4) : 0, st = Math.max(b.db || b.beat || 0, h - lead * BT);
+  let h = hotOf(N), ent = '';
+  if (b.bpm) { const en = entryPoint(N, h); if (en) { h = en.at; if (en.rise > 1.25) ent = 'entrée pile quand le suivant décolle'; } }
+  const lead = long ? Math.min(8, Math.floor((nb - 8) / 2 / 4) * 4) : 0, st = Math.max(b.db || b.beat || 0, h - lead * BT);
+  if (!keep) { if (when) why += ' · ' + when; if (ent) why += ' · ' + ent; }
   const inAt = overlap ? Math.max(0, st - bars * BT) : st;
-  return { style, bars, at, inAt, qmFrom: st, why: tag + why.replace(/^⚡ Quick Mix IA \(\d+ s\) · /, ''), canSync: bpmMatch(L.bpmNow, b.bpm) <= 0.08, fx: fx === 'tease' ? '' : fx,
+  return { style, bars, at, when, inAt, qmFrom: st, why: tag + why.replace(/^⚡ Quick Mix IA \(\d+ s\) · /, ''), canSync: bpmMatch(L.bpmNow, b.bpm) <= 0.08, fx: fx === 'tease' ? '' : fx,
     key: (a.key || a.name) + '>' + (b.key || b.name) + ((aiMix.on && aiMix.styles[b.key || b.name]) || $('#tStyle').value) + lenBars(a, b) + modeTag(a, b) };
 }
 // le regard du DJ sur un passage : chaque technique notée selon tempo, tonalité, énergie et structure (même logique que le serveur)

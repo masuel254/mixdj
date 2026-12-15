@@ -834,7 +834,8 @@ class Session:
                     if qm and (pl is None or self.skip):
                         quick = quick or self.skip
                         self.skip = False
-                        pl = qm_plan(cur.info, nt.info, p / SR, quick, frm, qm_hist, hot_of(nt.x, nt.info), qm_st, qm_target)
+                        pl = qm_plan(cur.info, nt.info, p / SR, quick, frm, qm_hist, hot_of(nt.x, nt.info), qm_st, qm_target,
+                                     bar_energy(cur.x, cur.info), bar_energy(nt.x, nt.info))
                         if pl['fx'] == 'scratch':
                             add_scratch(cur, nt, pl, p)
                         self.plan = TECH[pl['style']] + (f" sur {pl['bars']} mesure{'s' if pl['bars'] > 1 else ''}" if pl['bars'] else '') + f" ({pl['why']})"
@@ -1546,7 +1547,76 @@ QM_BARS = {'fade': 4, 'filter': 4, 'loop': 2, 'echo': 1, 'roll': 2, 'riser': 2, 
 QM_BARS_LONG = {'fade': 8, 'filter': 8, 'loop': 4, 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
 
 
-def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
+_BE = {}
+
+
+def bar_energy(x, info):
+    """Énergie de chaque mesure (à partir du 1er temps), gardée en mémoire pour les titres en cours."""
+    k = id(x)
+    if k in _BE:
+        return _BE[k]
+    B, db = 4 * 60 / info['bpm'], info.get('db', 0)
+    m = x[::8].mean(axis=1)
+    sr = SR / 8
+    nb = max(0, int((len(x) / SR - db) / B))
+    E = np.zeros(nb)
+    for i in range(nb):
+        seg = m[int((db + i * B) * sr):int((db + (i + 1) * B) * sr)]
+        E[i] = float(np.sqrt(np.mean(seg * seg))) if len(seg) else 0.0
+    if len(_BE) > 6:
+        _BE.clear()
+    _BE[k] = E
+    return E
+
+
+def exit_point(E, a, frm, goal, bars, now, B):
+    """Le meilleur moment pour sortir d'un extrait, à quelques secondes de la durée voulue : fin de phrase,
+    changement de section, titre qui retombe (même logique que le téléphone)."""
+    if E is None or not len(E):
+        return None
+    db, w, mx = a['db'], max(2.5, goal * 0.12), max(float(E.max()), 1e-9)
+    k0, best = round((frm - db) / B), None
+    for k in range(4, 65):
+        sec = k * B
+        off = sec - goal
+        if abs(off) > w:
+            continue
+        ke = k0 + k
+        e = db + ke * B
+        at = e - bars * B
+        if at < now + 0.3 or e + B > a['end'] or ke < 1 or ke >= len(E):
+            continue
+        cur, prev = E[ke] / mx, E[ke - 1] / mx
+        prev2 = E[ke - 2] / mx if ke > 1 else prev
+        phrase = 1.4 if ke % 16 == 0 else 1.2 if ke % 8 == 0 else 0.6 if ke % 4 == 0 else -0.4
+        change = abs(cur - prev) * 2.5
+        dip = 0.9 if cur < prev * 0.75 and prev2 > cur else 0
+        peak = -0.6 if cur > prev * 1.3 else 0
+        sc = phrase + change + dip + peak - abs(off) / w * 1.2
+        why = ('fin de phrase de 8 mesures' if ke % 8 == 0 else 'fin de phrase de 4 mesures' if ke % 4 == 0 else 'sur la mesure') + \
+              (', juste quand le titre retombe' if dip else ', au changement de section' if change > 0.6 else '')
+        if best is None or sc > best[0]:
+            best = (sc, at, sec, why)
+    return best
+
+
+def entry_point(E, b, h):
+    """L'entrée du suivant : le début de son passage fort, sur la mesure où l'énergie décolle."""
+    if E is None or not len(E):
+        return h, 1.0
+    BT, db = 4 * 60 / b['bpm'], b.get('db', 0)
+    kh, best = round((h - db) / BT), None
+    for k in range(kh - 4, kh + 5):
+        if k < 1 or k >= len(E) - 8:
+            continue
+        rise = E[k] / max(E[k - 1], 1e-9)
+        sc = min(2, rise - 1) * 1.5 + (0.6 if k % 8 == 0 else 0.35 if k % 4 == 0 else -0.5) - abs(k - kh) * 0.08
+        if best is None or sc > best[0]:
+            best = (sc, db + k * BT, rise)
+    return (best[1], best[2]) if best else (h, 1.0)
+
+
+def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20, Ea=None, Eb=None):
     """Quick Mix : extrait de 8 ou 12 mesures (au plus près de 17 s) à partir de frm, puis transition courte et réfléchie
     vers le passage fort du suivant."""
     T = 60 / a['bpm']
@@ -1558,7 +1628,7 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
     f = 1 if target <= 20 else 0.5 if target <= 30 else 0
     boost = {'cut': 0.5 * f, 'beatdrop': 0.6 * f, 'roll': 0.4 * f, 'echo': 0.2 * f, 'spin': 0.3 * f, 'loop': 0.2,
              'filter': 0.1 + (0.3 if long else 0), 'riser': 0.1, 'fade': -0.6 * f + (0.4 if long else 0)}
-    style = max(notes, key=lambda k: notes[k][0] + boost.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k) + random.random() * 0.5)
+    style = max(notes, key=lambda k: notes[k][0] + boost.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k))
     if bpm_match(a['bpm'], b['bpm']) > 0.01 and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
         style = 'echo' if style != 'filter' else 'filter'
     why = notes.get(style, (0, ''))[1]
@@ -1571,6 +1641,11 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
     nb = min(range(4, 49, 4), key=lambda n: abs(n * B - goal))
     f0 = db + round((frm - db) / B) * B
     at = f0 + nb * B - bars * B
+    if not quick:
+        x = exit_point(Ea, a, frm, goal, bars, now, B)
+        if x:
+            at = x[1]
+            why += f' · sortie à {round(x[2])} s, {x[3]}'
     if quick or at < now + 0.3:
         at = db + np.ceil((now + 0.3 - db) / B) * B
     if at + (bars + 1) * B > a['end']:
@@ -1578,6 +1653,9 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20):
     overlap = style in ('fade', 'filter', 'loop')
     BT = 4 * 60 / b['bpm']
     lead = min(8, (nb - 8) // 8 * 4) if long else 0  # extrait long : on commence avant le passage fort
+    hot_b, rise = entry_point(Eb, b, hot_b)
+    if rise > 1.25:
+        why += ' · entrée pile quand le suivant décolle'
     s0 = max(b.get('db', 0), hot_b - lead * BT)
     in_at = max(0.0, s0 - bars * BT) if overlap else s0
     return dict(style=style, bars=bars, pre=0 if overlap else bars, at=float(at), in_at=float(in_at),
@@ -1760,7 +1838,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 22, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 23, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
