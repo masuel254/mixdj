@@ -1357,7 +1357,9 @@ def ask_ai(tr, order, journal=None):
         "beatdrop (Beat Drop : coupe sur le temps et le suivant arrive directement sur son refrain ou son drop), "
         "brake ou spin (arrêt vinyle ou backspin, surtout si les tempos diffèrent de plus de 8 %) ; "
         "une durée en mesures pour fade et filter : 8 ou 12 (jamais plus de 12), pour loop : 4 ou 8 ; "
-        "et un effet parmi horn (corne), siren (sirène), laser, drop, scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
+        "et un effet parmi horn (corne), siren (sirène), laser, drop, reverb (réverb sur le titre qui part), delay (delay en sortie), "
+        "phaser ou flanger (sur le titre qui part pendant le mélange), hpf (filtre passe-haut qui vide le titre qui part), "
+        "repeat (beat repeat : le dernier temps se répète avant l'arrivée du suivant), scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
         "tease (vocal tease : 8 mesures avant le passage, un court extrait du refrain suivant annonce la suite ; seulement si tempos proches et tonalités compatibles), ou \"\" pour aucun (au plus un enchaînement sur trois). "
         "Utilise toute la palette (Echo Out = echo, Filter Sweep = filter, Quick Cut = cut, Loop Transition = loop, Beat Drop = beatdrop), "
         "mais RÉFLÉCHIS chaque passage comme un DJ pro, jamais au hasard : regarde l'écart de tempo, la compatibilité des tonalités, "
@@ -1406,7 +1408,7 @@ def ask_ai(tr, order, journal=None):
     return None
 
 
-FXS = ('horn', 'siren', 'laser', 'drop', 'tease', 'scratch')
+FXS = ('horn', 'siren', 'laser', 'drop', 'tease', 'scratch', 'reverb', 'delay', 'phaser', 'flanger', 'hpf', 'repeat')
 
 
 def ai_trans(x):
@@ -1481,6 +1483,22 @@ def judge_fx(a, b, t):
         c.append(('laser', 2.0, 'laser sur le backspin'))
     if t == 'riser' and dE > 1.4:
         c.append(('siren', 1.9, 'sirène pour la montée'))
+    if t in ('cut', 'beatdrop'):
+        c.append(('repeat', 2.6 if dE >= 1 else 2.3, 'beat repeat juste avant la coupure'))
+    if t == 'brake':
+        c.append(('reverb', 2.6, 'réverb qui fait traîner la fin du titre'))
+    if t == 'echo' and not sync:
+        c.append(('delay', 2.4, 'delay sur la sortie, les tempos ne collent pas'))
+    if t == 'fade' and dE < 0.95:
+        c.append(('hpf', 2.1, 'passe-haut sur le titre qui part, le suivant est plus calme'))
+    if t == 'fade' and sync and ck and 0.95 <= dE <= 1.05:
+        c.append(('phaser', 1.9, 'phaser léger pendant le mélange'))
+    if t == 'filter' and sync:
+        c.append(('flanger', 2.0, 'flanger dans le filtre'))
+    if t == 'loop':
+        c.append(('delay', 2.2, 'delay en sortie de boucle'))
+    if t == 'spin':
+        c.append(('reverb', 1.8, 'réverb sur le backspin'))
     return max(c, key=lambda x: x[1]) if c else ('', 0, '')
 
 
@@ -1742,7 +1760,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 21, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 22, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

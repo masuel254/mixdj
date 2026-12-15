@@ -63,6 +63,8 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#0
 .pads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .pads button{min-height:42px;padding:0 1px;font-size:11px;letter-spacing:-.2px;border:0;color:#111;font-weight:700;box-shadow:inset 0 -3px 0 #0004,0 0 10px -2px var(--pc);background:var(--pc)}
 .pads button.on{outline:3px solid #fff;filter:brightness(1.25)}
+.hcs{display:flex;align-items:center;gap:5px;margin-top:6px}.hcs span{font-size:11px;color:var(--dim);margin-right:2px}
+.hcs .hc{flex:1;min-height:34px;padding:0;font-weight:800;border-radius:10px}.hcs .hc.set{background:var(--c);border-color:var(--c);color:#111}
 .center{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 #vu{width:100%;height:84px;display:block}
 .cbtn{flex-direction:column;gap:2px;width:100%;min-height:58px;padding:4px 0;border-radius:14px;font:700 10px "Chakra Petch";letter-spacing:.3px;background:#181b27}
@@ -356,7 +358,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <dt>13 · Tempo</dt><dd>La vitesse du morceau, en battements par minute (BPM). Plus vite à droite, plus lent à gauche.</dd>
       <dt>14 · SYNC</dt><dd>Met cette platine exactement à la même vitesse que l'autre et cale les temps ensemble, pour que les deux grosses caisses tapent au même moment. Indispensable avant de mélanger deux morceaux.</dd>
       <dt>15 · Volume</dt><dd>Le curseur debout à côté de chaque disque, avec + et − pour monter ou baisser.</dd>
-      <dt>16 · Pads</dt><dd>Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
+      <dt>22 · Hot cues</dt><dd>4 repères par titre. Touche un numéro vide : il retient l'endroit (sur le temps). Touche-le ensuite : la platine saute à ce repère. Appui long : le repère est effacé. Ils restent enregistrés pour chaque titre.</dd>
+      <dt>16 · Pads</dt><dd>Réverb : le son résonne comme dans une grande salle. Delay : le son se répète en rythme (croches). Phaser : son qui tourne et ondule. Beat repeat : le dernier temps se répète. Passe-haut / Passe-bas : le filtre enlève les basses ou les aigus en douceur. Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
       <dt>17 · Aléatoire</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
       <dt>18 · Mix IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
       <dt>19 · ⏮ Début</dt><dd>Revient au premier temps du morceau qui joue.</dd>
@@ -490,16 +493,24 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
         <button data-p="flanger" style="--pc:#c86bfa">Flanger</button>
         <button data-p="brake" style="--pc:#ff4d6d">Arrêt</button>
         <button data-p="spin" style="--pc:#3ddc84">Backspin</button>
+        <button data-p="reverb" style="--pc:#7ad7ff">Réverb</button>
+        <button data-p="delay" style="--pc:#5b7bff">Delay</button>
+        <button data-p="phaser" style="--pc:#ff6bd6">Phaser</button>
+        <button data-p="loop1" style="--pc:#ffe680">Beat repeat</button>
+        <button data-p="hp" style="--pc:#9ef0c8">Passe-haut</button>
+        <button data-p="lp" style="--pc:#f0b27a">Passe-bas</button>
       </div>
+      <div class="hcs hl" data-n="22"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
     </div>
   </div>
 </template>
 
 <script>
 {
-const VERSION = '3.14.0';
+const VERSION = '3.15.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.15.0', ['Mode avancé : nouveaux pads Réverb, Delay, Phaser, Beat repeat, Passe-haut et Passe-bas (en plus d\'Écho, Boucle, Roll, Flanger, Arrêt, Backspin)', 'Mode avancé : 4 hot cues par platine (touche = poser puis sauter au repère, appui long = effacer), gardés pour chaque titre', 'Mix IA et Quick Mix IA : l\'IA peut maintenant poser réverb, delay, phaser, flanger, passe-haut ou beat repeat sur le titre qui part, quand ça sert l\'enchaînement']],
   ['3.14.0', ['Bouton Pause (jaune) à gauche du crossfader : tout se fige, même en pleine transition ; retouche pour reprendre exactement au même endroit', 'Bouton Arrêt (rouge) à droite du crossfader : tout s\'arrête (musique, Mix, Mix IA, Quick Mix)', 'Les boutons Boucle A / Boucle B sont rangés dans ✨ Effets']],
   ['3.13.3', ['Changement de playlist pendant le Mix : le titre en cours s\'efface en fondu (8 mesures, 4 en Quick Mix) au lieu d\'être coupé net']],
   ['3.13.2', ['Quick Mix IA : le tout premier titre commence toujours au début, les suivants s\'enchaînent ensuite sur leur meilleur passage']],
@@ -880,6 +891,15 @@ function judgeFx(a, b, st, bpmA) {
   if (st === 'spin') c.push(['laser', 2.2, 'laser sur le backspin']);
   if (st === 'riser') c.push(['siren', 2, 'sirène pour la montée']);
   if (st === 'filter') c.push(['laser', 1.9, 'laser dans le filtre']);
+  if (st === 'cut' || st === 'beatdrop') c.push(['repeat', dE >= 1 ? 2.6 : 2.3, 'beat repeat juste avant la coupure']);
+  if (st === 'brake') c.push(['reverb', 2.6, 'réverb qui fait traîner la fin du titre']);
+  if (st === 'echo' && !sync) c.push(['delay', 2.4, 'delay sur la sortie, les tempos ne collent pas']);
+  if (st === 'fade' && dE < 0.95) c.push(['hpf', 2.1, 'passe-haut sur le titre qui part, le suivant est plus calme']);
+  if (st === 'fade' && sync && ck && dE >= 0.95 && dE <= 1.05) c.push(['phaser', 1.9, 'phaser léger pendant le mélange']);
+  if (st === 'filter' && sync) c.push(['flanger', 2, 'flanger dans le filtre']);
+  if (st === 'loop') c.push(['delay', 2.2, 'delay en sortie de boucle']);
+  if (st === 'spin') c.push(['reverb', 1.8, 'réverb sur le backspin']);
+  if (qm.lastFx) for (const x of c) if (x[0] === qm.lastFx) x[1] -= 1;
   return c.sort((x, y) => y[1] - x[1])[0] || ['', 0, ''];
 }
 function qmPlan(L, N, quick, keep, target = 20) {
@@ -943,7 +963,7 @@ function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
   const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
-  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12].includes(+aiP[1]) ? +aiP[1] : +aiP[1] > 12 ? 12 : 0, aiFx = FX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
+  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12].includes(+aiP[1]) ? +aiP[1] : +aiP[1] > 12 ? 12 : 0, aiFx = FX[aiP[2]] || DFX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
   const chosen = aiSt || $('#tStyle').value, maxBars = lenBars(a, b);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
@@ -1057,11 +1077,22 @@ class Deck {
     this.flL = c.createOscillator(); this.flL.frequency.value = 0.25; this.flD = c.createGain(); this.flD.gain.value = 0.003;
     this.flL.connect(this.flD); this.flD.connect(this.fl.delayTime); this.flL.start();
     this.fader = c.createGain(); this.xf = c.createGain(); this.meter = c.createAnalyser(); this.meter.fftSize = 512;
+    // réverb et delay : la queue continue même quand le crossfader a basculé (comme sur une vraie table)
+    this.tail = c.createGain(); this.tail.connect(master);
+    this.rvS = c.createGain(); this.rvS.gain.value = 0; this.rv = c.createConvolver(); this.rv.buffer = revIR();
+    this.d2S = c.createGain(); this.d2S.gain.value = 0; this.d2 = c.createDelay(4); this.d2fb = c.createGain(); this.d2fb.gain.value = 0.45;
+    this.d2lp = c.createBiquadFilter(); this.d2lp.type = 'lowpass'; this.d2lp.frequency.value = 5000;
+    this.phG = c.createGain(); this.phG.gain.value = 0; this.phL = c.createOscillator(); this.phL.frequency.value = 0.4; this.phD = c.createGain(); this.phD.gain.value = 700;
+    this.ap = [0, 1, 2, 3].map(() => { const f = c.createBiquadFilter(); f.type = 'allpass'; f.frequency.value = 900; f.Q.value = 0.6; this.phD.connect(f.frequency); return f; });
+    this.phL.connect(this.phD); this.phL.start();
     this.in.connect(this.low); this.low.connect(this.mid); this.mid.connect(this.high); this.high.connect(this.lpf);
     this.lpf.connect(this.hpf); this.hpf.connect(this.gate);
     this.gate.connect(this.dry); this.dry.connect(this.fader);
     this.gate.connect(this.send); this.send.connect(this.dly); this.dly.connect(this.dlyF); this.dlyF.connect(this.fb); this.fb.connect(this.dly); this.dlyF.connect(this.fader);
     this.gate.connect(this.fl); this.fl.connect(this.flG); this.flG.connect(this.fader);
+    this.gate.connect(this.rvS); this.rvS.connect(this.rv); this.rv.connect(this.tail);
+    this.gate.connect(this.d2S); this.d2S.connect(this.d2); this.d2.connect(this.d2lp); this.d2lp.connect(this.d2fb); this.d2fb.connect(this.d2); this.d2lp.connect(this.tail);
+    this.gate.connect(this.ap[0]); this.ap[0].connect(this.ap[1]); this.ap[1].connect(this.ap[2]); this.ap[2].connect(this.ap[3]); this.ap[3].connect(this.phG); this.phG.connect(this.fader);
     this.fader.connect(this.xf); this.xf.connect(master); this.fader.connect(this.meter);
     this.applyEq(); this.applyFilter(); this.applyVol();
   }
@@ -1110,7 +1141,7 @@ class Deck {
       this.offset = 0; this.setTempo(0);
       // volume égalisé : chaque titre est ramené au même niveau sonore (mesuré pendant l'analyse)
       this.norm = normGain(track); if (this.in) setP(this.in.gain, this.norm, 0.05);
-      $('.ttl', this.el).textContent = track.name;
+      $('.ttl', this.el).textContent = track.name; this.cueUi();
       $('.bv', this.el).textContent = track.bpm ? track.bpm.toFixed(1) : '?';
       renderList(); this.draw();
       return true;
@@ -1186,7 +1217,7 @@ class Deck {
   reset() {
     this.setFilter(0); ['low', 'mid', 'high'].forEach(b => { this.kills[b] = false; this.setEq(b, 0); });
     $$('.kill', this.el).forEach(k => k.classList.remove('on')); this.setVol(1);
-    if (ctx) { setP(this.send.gain, 0); setP(this.flG.gain, 0); setP(this.gate.gain, 1); setP(this.dry.gain, 1); }
+    if (ctx) { setP(this.send.gain, 0); setP(this.flG.gain, 0); setP(this.gate.gain, 1); setP(this.dry.gain, 1); if (this.rvS) { setP(this.rvS.gain, 0); setP(this.d2S.gain, 0); setP(this.phG.gain, 0); } }
     $$('.pads button', this.el).forEach(b => b.classList.remove('on'));
   }
 
@@ -1210,6 +1241,21 @@ class Deck {
     this.fb.gain.value = on ? 0.6 : 0.45;
   }
   flanger(on) { audio(); this.flL.frequency.value = 1 / (this.T * 8); setP(this.flG.gain, on ? 0.8 : 0, 0.05); }
+  reverb(on, v = 0.7) { audio(); setP(this.rvS.gain, on ? v : 0, 0.05); }
+  delay(on) { audio(); this.d2.delayTime.value = clamp(this.T / 2, 0.05, 3.9); setP(this.d2S.gain, on ? 0.7 : 0, 0.02); }
+  phaser(on) { audio(); this.phL.frequency.value = 1 / (this.T * 4); setP(this.phG.gain, on ? 0.9 : 0, 0.05); }
+  // passe-haut / passe-bas : le filtre glisse en douceur sur 1 temps
+  sweep(dir) { audio(); const from = this.fv; tween(from, dir * 0.72, this.T, v => this.setFilter(v)); }
+  // hot cues : 4 repères par titre, calés sur le temps
+  cue(i, del) {
+    const t = this.track; if (!t || !this.buf) return;
+    t.cues = t.cues || [null, null, null, null];
+    if (del) { t.cues[i] = null; status('Repère ' + (i + 1) + ' effacé'); }
+    else if (t.cues[i] == null) { const p = this.pos(), T = this.T, b = t.bpm ? (t.beat || 0) + Math.round((p - (t.beat || 0)) / T) * T : p; t.cues[i] = Math.max(0, b); status('Repère ' + (i + 1) + ' posé à ' + fmt(t.cues[i])); }
+    else { audio(); this.loop = null; if (this.playing) this.start(0, t.cues[i]); else { this.offset = t.cues[i]; this.start(); } }
+    if (t.key) db.put(t); this.cueUi();
+  }
+  cueUi() { const c = this.track && this.track.cues || []; this.el.querySelectorAll('.hc').forEach((b, i) => b.classList.toggle('set', c[i] != null)); }
   gateFx(on) {
     audio(); clearInterval(this.gateI);
     if (!on) { setP(this.gate.gain, 1); return; }
@@ -1267,9 +1313,15 @@ class Deck {
       if (p === 'loop1' || p === 'loop4') { const r = this.setLoop(p === 'loop1' ? 1 : 4); e.querySelectorAll('[data-p^=loop]').forEach(x => x.classList.remove('on')); if (r) b.classList.add('on'); return; }
       if (p === 'brake') return this.brake();
       if (p === 'spin') return this.spin();
+      if (p === 'hp' || p === 'lp') { e.querySelectorAll('[data-p=hp],[data-p=lp]').forEach(x => x.classList.remove('on')); if (on) b.classList.add('on'); this.sweep(on ? (p === 'hp' ? 1 : -1) : 0); return; }
       b.classList.toggle('on', on);
+      if (p === 'reverb') this.reverb(on); else if (p === 'delay') this.delay(on); else if (p === 'phaser') this.phaser(on);
       if (p === 'roll') this.roll(on); else if (p === 'echo') this.echo(on); else if (p === 'flanger') this.flanger(on); else if (p === 'gate') this.gateFx(on);
     });
+    e.querySelectorAll('.hc').forEach(b => { let tm = null, long = false; const i = +b.dataset.i;
+      b.addEventListener('pointerdown', () => { long = false; tm = setTimeout(() => { long = true; this.cue(i, true); }, 650); });
+      const up = () => clearTimeout(tm); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+      b.onclick = () => { if (!long) this.cue(i, false); }; b.oncontextmenu = ev => ev.preventDefault(); });
     const seekAt = ev => { if (!this.buf) return; const r = this.wave.getBoundingClientRect(); this.loop = null; this.seek((ev.clientX - r.left) / r.width * this.dur); };
     let seeking = false;
     this.wave.addEventListener('pointerdown', ev => { ev.preventDefault(); seeking = true; try { this.wave.setPointerCapture(ev.pointerId); } catch (e) {} seekAt(ev); });
@@ -1326,6 +1378,29 @@ function liveMark() { decks[0].el.classList.toggle('live', xfv < 0.5); decks[1].
 
 /* ---------- effets globaux ---------- */
 function noiseBuf(sec) { const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
+// réponse impulsionnelle de la réverb (grande salle, 2,6 s), créée une seule fois
+let _ir = null;
+function revIR() {
+  if (_ir) return _ir;
+  const sr = ctx.sampleRate, n = Math.floor(sr * 2.6); _ir = ctx.createBuffer(2, n, sr);
+  for (let c = 0; c < 2; c++) { const d = _ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) * 0.6; }
+  return _ir;
+}
+// effets posés sur le titre qui PART pendant l'enchaînement (programmés d'avance sur l'horloge audio)
+const DFX = {
+  reverb(L, o) { const s = o.pre ? o.entry - 2 * o.B : o.t0 + o.len * 0.4, e = o.pre ? o.entry : o.t0 + o.len; glide(0, 0.85, s, Math.max(0.1, e - s), v => setP(L.rvS.gain, v)); atTime(e + 0.05, () => setP(L.rvS.gain, 0, 0.3)); },
+  delay(L, o) { L.d2.delayTime.value = clamp(L.T / 2, 0.05, 3.9); const s = (o.pre ? o.entry : o.t0 + o.len) - o.Tr; atTime(s, () => setP(L.d2S.gain, 0.8, 0.01)); atTime(s + o.Tr, () => setP(L.d2S.gain, 0, 0.01)); },
+  phaser(L, o) { L.phL.frequency.value = 1 / (L.T * 4); const e = o.pre ? o.entry : o.t0 + o.len; glide(0, 0.9, o.t0, Math.max(0.1, (e - o.t0) * 0.3), v => setP(L.phG.gain, v)); atTime(e, () => setP(L.phG.gain, 0, 0.1)); },
+  flanger(L, o) { L.flL.frequency.value = 1 / (L.T * 8); const e = o.pre ? o.entry : o.t0 + o.len; atTime(o.t0, () => setP(L.flG.gain, 0.8, 0.2)); atTime(e, () => setP(L.flG.gain, 0, 0.1)); },
+  hpf(L, o) { const e = o.pre ? o.entry : o.t0 + o.len; glide(L.fv, 0.8, o.t0, Math.max(0.1, e - o.t0), v => L.setFilter(v)); },
+  // beat repeat : le dernier temps avant l'arrivée du suivant se répète en 1/2 puis 1/4 de temps
+  async repeat(L, o) {
+    const s = (o.pre ? o.entry : o.t0) - o.Tr; await waitUntil(s - 0.02);
+    if (!L.playing || !L.src) return; const p = L.pos(); L.loop = { s: p, e: p + L.T / 2 }; L.start(0, p);
+    await waitUntil(s + o.Tr / 2 - 0.02); if (L.loop && L.playing) { L.loop = { s: p, e: p + L.T / 4 }; L.start(0, p); }
+  }
+};
+const DFX_NAME = { reverb: 'réverb', delay: 'delay', phaser: 'phaser', flanger: 'flanger', hpf: 'passe-haut', repeat: 'beat repeat' };
 const FX = {
   horn() {
     const t0 = ctx.currentTime, pat = [[0, .12], [.16, .12], [.32, .12], [.48, .55]];
@@ -1627,7 +1702,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm, bad: t.bad })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm, bad: t.bad, cues: t.cues })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -1954,9 +2029,10 @@ async function doMix(L, N, p) {
   const pre = p.style === 'fade' || p.style === 'filter' || p.style === 'loop' ? 0 : p.bars;
   const entry = t0 + pre * B;
   // effet choisi par l'IA : sur le drop, ou au moment où les basses s'échangent
+  if (p.fx && DFX[p.fx] && L.playing && !radio.on) { try { DFX[p.fx](L, { t0, entry, len: p.bars * B, pre, Tr, B }); } catch (e) { console.error(e); } }
   if (p.fx && FX[p.fx]) setTimeout(() => { if (auto && !radio.on) FX[p.fx](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
   const nameT = TECH[style] || 'Enchaînement';
-  status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
+  status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + (DFX_NAME[p.fx] ? ' + ' + DFX_NAME[p.fx] : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
   const startN = when => { N.start(when, p.inAt); if (p.qmFrom != null) N.qmFrom = p.qmFrom; qDone(N.track); };
   const len = p.bars * B;
   if (!L.playing) { startN(ctx.currentTime + 0.02); setXf(toN); }
