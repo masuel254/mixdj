@@ -80,6 +80,8 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#0
 .xrow button{min-height:44px;padding:0;border-radius:14px}
 #loopA.on{background:var(--a);border-color:var(--a)}#loopB.on{background:var(--b);border-color:var(--b)}
 #nextBtn{background:#fff;color:#000;border-color:#fff}
+#pauseBtn{color:#ffd23f}#stopBtn{color:#ff4d6d}#pauseBtn svg{fill:currentColor}
+#pauseBtn.on{background:#ffd23f;border-color:#ffd23f;color:#111;animation:pulse .8s infinite alternate}
 #nextBtn.on{background:var(--hot);border-color:var(--hot)}
 .xf{position:relative;height:44px;display:flex;align-items:center}
 .xf::before{content:"";position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:6px;background:linear-gradient(90deg,var(--a),#8a5cff,var(--b));box-shadow:0 0 14px -4px #8a5cff}
@@ -255,6 +257,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5L9 12l10 7z" fill="currentColor"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></symbol>
   <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 1118 6.3L21 9"/><path d="M21 3.5V9h-5.5"/><path d="M9.5 15.5l2.5-7 2.5 7M10.4 13h3.2"/></symbol>
@@ -386,9 +389,9 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     </div>
     <div class="xrow">
       <span class="hl" data-n="19"><button id="cueBtn" aria-label="Revenir au début du titre"><svg class="i"><use href="#i-prev"/></svg></button></span>
-      <span class="hl" data-n="20"><button id="loopA" aria-label="Boucle platine A"><svg class="i"><use href="#i-loop"/></svg></button></span>
+      <span class="hl" data-n="20"><button id="pauseBtn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></span>
       <div class="xf hl" data-n="6"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
-      <span class="hl"><button id="loopB" aria-label="Boucle platine B"><svg class="i"><use href="#i-loop"/></svg></button></span>
+      <span class="hl"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
       <span class="hl" data-n="5"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
     </div>
     <div class="fx hl" data-n="7">
@@ -448,6 +451,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <div class="pane" data-pane="fxs" hidden>
       <p class="small">La façon dont le mode Auto passe d'un titre à l'autre. « Intelligent » choisit tout seul selon les morceaux.</p>
       <div class="chips" id="styleChips"></div>
+      <p class="small" style="margin-top:14px">Boucle : rejoue les 4 dernières mesures (retouche pour sortir).</p>
+      <div class="chips"><button id="loopA" aria-label="Boucle platine A"><svg class="i"><use href="#i-loop"/></svg>Boucle A</button><button id="loopB" aria-label="Boucle platine B"><svg class="i"><use href="#i-loop"/></svg>Boucle B</button></div>
       <p class="small" style="margin-top:14px">Les réglages de DJ (égaliseur, filtre, tempo, SYNC, pads) sont rangés ici :</p>
       <span class="hl" data-n="10"><button id="advBtn"><svg class="i"><use href="#i-mix"/></svg>Mode avancé</button></span>
     </div>
@@ -492,9 +497,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.13.3';
+const VERSION = '3.14.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.14.0', ['Bouton Pause (jaune) à gauche du crossfader : tout se fige, même en pleine transition ; retouche pour reprendre exactement au même endroit', 'Bouton Arrêt (rouge) à droite du crossfader : tout s\'arrête (musique, Mix, Mix IA, Quick Mix)', 'Les boutons Boucle A / Boucle B sont rangés dans ✨ Effets']],
   ['3.13.3', ['Changement de playlist pendant le Mix : le titre en cours s\'efface en fondu (8 mesures, 4 en Quick Mix) au lieu d\'être coupé net']],
   ['3.13.2', ['Quick Mix IA : le tout premier titre commence toujours au début, les suivants s\'enchaînent ensuite sur leur meilleur passage']],
   ['3.13.1', ['Durée des transitions : 4, 8 ou 12 mesures au maximum, plus jamais 16 (Mix, Aléatoire et Mix IA)', 'Quick Mix IA « Aléatoire » : alterne maintenant 20, 30, 40, 60 et 80 secondes']],
@@ -560,7 +566,7 @@ function route() {
   routed = want;
 }
 function audio() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
+  if (ctx) { if (paused) { paused = false; pauseUi(); } if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -2153,6 +2159,32 @@ function styleChips() {
   }
 }
 $('#tStyle').addEventListener('change', styleChips); styleChips();
+/* Pause : on fige le moteur audio entier (platines, transitions, effets) : la reprise repart exactement au même endroit */
+var paused = false;
+async function setPause(on) {
+  if (radio.on) { if (on) player.pause(); else player.play().catch(() => {}); paused = on; }
+  else {
+    if (on) audio();
+    if (on && !decks.some(d => d.playing)) return;
+    paused = on;
+    try { if (on) await ctx.suspend(); else await ctx.resume(); } catch (e) {}
+  }
+  pauseUi();
+  status(paused ? '⏸ En pause : retouche pour reprendre exactement où tu en étais.' : '▶ C\'est reparti.');
+}
+function pauseUi() { const b = $('#pauseBtn'); b.classList.toggle('on', paused); b.setAttribute('aria-label', paused ? 'Reprendre' : 'Pause'); $('use', b).setAttribute('href', paused ? '#i-play' : '#i-pause'); }
+$('#pauseBtn').onclick = () => setPause(!paused);
+/* Arrêt : tout s'arrête (musique, Mix, Mix IA, Quick Mix, boucles), les platines reviennent au début */
+async function stopAll() {
+  if (paused) await setPause(false);
+  if (radio.on) radioEnd();
+  if (qm.on) qmStop();
+  if (aiMix.on) aiStop();
+  stopAuto(); autoPaused = false; curPlan = null;
+  decks.forEach(d => { d.loop = null; d.hold = false; d.stop(); d.reset(); d.offset = d.track && d.track.start || 0; d.qmFrom = null; d.ui(); d.draw(); });
+  status('⏹ Tout est arrêté.');
+}
+$('#stopBtn').onclick = () => stopAll();
 $('#cueBtn').onclick = () => { audio(); const L = liveDeck(); if (L.track) { L.loop = null; L.seek(L.track.bpm ? L.track.beat : 0); } };
 ['A', 'B'].forEach((id, i) => $('#loop' + id).onclick = () => { audio(); const p = decks[i].el.querySelector('[data-p=loop4]'); if (p) p.click(); });
 setInterval(() => decks.forEach((d, i) => $('#loop' + 'AB'[i]).classList.toggle('on', !!d.loop)), 250);
@@ -2356,7 +2388,7 @@ async function toSelection() {
 // iOS coupe le son de la page pendant un appel, Siri ou une annonce GPS (CarPlay) : on relance dès que c'est possible
 let audioWant = 0;
 function keepAlive() {
-  if (!ctx || radio.on) return;
+  if (!ctx || radio.on || paused) return;
   const busy = auto || decks.some(d => d.playing);
   if (busy && ctx.state !== 'running') {
     audioWant++;
@@ -2368,8 +2400,8 @@ setInterval(keepAlive, 1000);
 ['visibilitychange', 'pageshow', 'focus'].forEach(ev => addEventListener(ev, () => setTimeout(keepAlive, 300)));
 document.addEventListener('visibilitychange', () => setTimeout(keepAlive, 300));
 try {
-  navigator.mediaSession.setActionHandler('play', () => { audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
-  navigator.mediaSession.setActionHandler('pause', () => { const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
+  navigator.mediaSession.setActionHandler('play', () => { if (paused) { setPause(false); return; } audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
+  navigator.mediaSession.setActionHandler('pause', () => { if (decks.some(d => d.playing)) { setPause(true); return; } const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
   navigator.mediaSession.setActionHandler('nexttrack', skipNext);
   // précédent : on reprend le titre en cours au début
   navigator.mediaSession.setActionHandler('previoustrack', () => { const d = liveDeck(); if (d.buf && !radio.on) { cancelSched(); d.seek((d.track && d.track.start) || 0); } });
