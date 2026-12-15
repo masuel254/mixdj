@@ -492,9 +492,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.13.2';
+const VERSION = '3.13.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.13.3', ['Changement de playlist pendant le Mix : le titre en cours s\'efface en fondu (8 mesures, 4 en Quick Mix) au lieu d\'être coupé net']],
   ['3.13.2', ['Quick Mix IA : le tout premier titre commence toujours au début, les suivants s\'enchaînent ensuite sur leur meilleur passage']],
   ['3.13.1', ['Durée des transitions : 4, 8 ou 12 mesures au maximum, plus jamais 16 (Mix, Aléatoire et Mix IA)', 'Quick Mix IA « Aléatoire » : alterne maintenant 20, 30, 40, 60 et 80 secondes']],
   ['3.13.0', ['Les MP3 arrivent par ton serveur : chaque titre est gardé sur le VPS après une première lecture, la Freebox est beaucoup moins sollicitée (moins de « Pas de réseau »)', 'L\'appli s\'ouvre même sans réseau (tunnel, parking) et joue les titres déjà sur le téléphone', 'Les enchaînements sont confiés d\'avance au moteur audio : ils vont au bout même écran verrouillé ou dans CarPlay', 'Réglages → « Préparer la route » : en wifi avant de partir, 10, 20 ou 40 titres à venir sont téléchargés sur le téléphone', 'CarPlay et écran verrouillé : vrai titre, artiste et pochette du MP3, barre de progression, bouton « précédent » (reprend le titre au début)', 'Quick Mix IA : nouvelle durée de 80 secondes par titre (Réglages → Quick Mix IA)', 'Journal réseau plus précis (Réglages → Lien de partage → Détails techniques) : heure, durée, VPS ou Freebox']],
@@ -2341,9 +2342,13 @@ async function toSelection() {
     const t = tracks[order[0]];
     if (N.track !== t || !N.buf || N.playing) { N.stop(); status('Nouvelle playlist : préparation de ' + t.name + '…'); if (!(await N.load(t))) return false; }
     N.reset(); curPlan = null;
-    const T = L.T || 0.5, db = L.track.db || L.track.beat || 0, at = db + Math.ceil((L.pos() + 0.15 * L.rate - db) / T) * T;
+    // fondu (pas de coupure nette) : le titre en cours s'efface sur 8 mesures (4 en Quick Mix) dès la prochaine mesure
+    const T = L.T || 0.5, B = 4 * T, db = L.track.db || L.track.beat || 0;
+    const at = db + Math.ceil((L.pos() + 0.3 * L.rate - db) / B) * B;
+    let bars = qm.on ? 4 : 8; while (bars > 2 && at + bars * B > L.end) bars /= 2;
+    const sync = L.bpmNow && t.bpm && bpmMatch(L.bpmNow, t.bpm) <= 0.08;
     const h = qm.on && t.bpm ? hotOf(N) : (t.start || 0);
-    await doMix(L, N, { style: 'cut', bars: 0, at, inAt: h, qmFrom: qm.on ? h : null, why: 'nouvelle playlist' });
+    await doMix(L, N, { style: sync ? 'fade' : 'filter', bars, at, inAt: h, qmFrom: qm.on ? h : null, why: 'fondu vers la nouvelle playlist' });
     return true;
   } catch (e) { console.error(e); return false; }
   finally { mixing = false; }
