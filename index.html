@@ -169,6 +169,21 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #spMiss summary::-webkit-details-marker{display:none}
 #spMiss summary::after{content:' ▾'}#spMiss[open] summary::after{content:' ▴'}
 #spMiss ol{margin:4px 0 0;padding-left:22px;font-size:13px;color:var(--dim)}
+.prog{display:flex;align-items:center;flex-wrap:wrap;gap:5px;row-gap:6px;margin:0 0 7px}
+.prog .pc{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 4px 0 9px;border-radius:999px;background:#181b27;border:1px solid #2a2f45;color:#c9cbe0;font:600 11px Inter,sans-serif;max-width:46%}
+.prog .pc>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog .pc.cur{background:linear-gradient(90deg,#ff2e88,#7b5cff);border-color:transparent;color:#fff}
+.prog .pc.done{opacity:.45}.prog .pc.done>span{text-decoration:line-through}
+.prog .pc .x{flex:none;width:18px;min-height:18px;height:18px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:inherit;font-size:10px}
+.prog .ar{color:#666a85;font-size:11px;flex:none}
+.prog .add{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:#181b27;border:1px dashed #555b7a;color:#c9cbe0;font:700 15px Inter}
+.prog .lp{flex:none;margin-left:auto;min-height:26px;height:26px;padding:0 9px;border-radius:999px;background:#181b27;border:1px solid #2a2f45;color:#8a8fa8;font:700 11px Inter,sans-serif}
+.prog .lp.on{background:#2b2350;border-color:#7d6bff;color:#fff}
+.pw{display:inline-flex;gap:4px;align-items:center}
+.chips button.pa{min-height:40px;padding:0 11px;font-size:12px}
+.chips button.pa.in{background:#2b2350;border-color:#7d6bff;color:#fff}
+.ploop{margin-top:12px;padding:8px;border-radius:12px;background:#12141d}
+.ploop b{display:block;font:700 12px Inter,sans-serif;color:#c9cbe0;margin-bottom:6px}
 .chips small{color:inherit;opacity:.7;font-weight:400}
 .empty{color:var(--dim);margin:10px 0 0}
 #hist ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px}
@@ -420,6 +435,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <button class="ib" id="filtBtn" aria-label="Filtres" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg></button>
       <button class="ib" id="fxsBtn" aria-label="Effets"><svg class="i"><use href="#i-ai"/></svg></button>
     </div>
+    <div class="prog" id="prog" hidden></div>
     <div class="pane" data-pane="tracks">
       <div class="sbar" id="sbar" hidden>
         <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Rechercher un titre, artiste…" autocomplete="off" enterkeyhint="search"></label>
@@ -450,6 +466,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
     <div class="pane" data-pane="lists" hidden>
       <p class="small">Chaque dossier de ta Freebox est une playlist. Touche-en une pour ne mixer qu'elle.</p>
       <div class="chips" id="folderChips"></div>
+      <div class="ploop"><b>🔁 Quand la playlist (ou le programme) est finie</b><div class="chips" id="loopChips"></div></div>
       <h3 class="sph">Spotify</h3>
       <p class="small">Colle le lien d'une playlist Spotify (Partager → Copier le lien). DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox. Spotify ne laisse pas mixer sa musique : les titres manquants sont listés.</p>
       <div class="sbar"><label class="search"><input id="spUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></label><button id="spGo">Importer</button></div>
@@ -513,9 +530,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.21.0';
+const VERSION = '3.22.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.0', ['Plusieurs playlists à la suite : dans la liste des playlists, « + à la suite » ; la ligne programme sous le nom montre l\'ordre (× pour en retirer une, + pour en ajouter)', '🔁 À la fin : arrêter, rejouer la dernière playlist ou tout le programme ; une playlist qui repart efface ses points verts', 'Le titre en cours finit normalement avant de passer à la playlist suivante']],
   ['3.21.0', ['Point vert = titre déjà passé depuis que la playlist a été chargée et lancée ; changer de playlist efface tous les points', 'Mix, Mix IA et Quick Mix IA ne jouent que les titres sans point vert, et s\'arrêtent quand toute la playlist est passée (appuie sur Mix pour la relancer)']],
   ['3.20.3', ['Point vert : il marque seulement les titres écoutés au moins 15 s depuis l\'ouverture de l\'appli (avant : toute la journée)']],
   ['3.20.2', ['À l\'ouverture, les deux platines sont vides : rien n\'est chargé tant que tu n\'appuies pas sur Mix, Mix IA, Quick Mix IA ou A / B']],
@@ -1748,7 +1766,7 @@ function renderSp() {
     b.className = spSel && spSel.id === pl.id ? 'sel sp' : 'sp'; b.append('● ' + pl.name);
     const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length + (m < pl.items.length ? ' · ' + (pl.items.length - m) + ' manquant' + (pl.items.length - m > 1 ? 's' : '') : ''); b.append(s);
     b.onclick = () => { spSelect(pl); showTab('tracks'); };
-    box.append(b);
+    const w = document.createElement('span'); w.className = 'pw'; w.append(b, progBtn('sp:' + pl.id)); box.append(w);
   }
   // sous les playlists : pour chacune, la liste des titres manquants à ouvrir d'un geste
   const mb = $('#spMissBox'); mb.textContent = '';
@@ -1790,9 +1808,11 @@ function renderList() {
     b.className = sel.value === f && !spSel ? 'sel' : ''; b.append(f || 'Tout');
     const s = document.createElement('small'); s.textContent = ' ' + l.length + (d ? ' · ' + d : ''); b.append(s);
     b.onclick = () => { if (spSel) { spSel = null; spSave(); } sel.value = f; sel.onchange(); showTab('tracks'); };
-    ch.append(b);
+    if (!f) { ch.append(b); return; }
+    const w = document.createElement('span'); w.className = 'pw'; w.append(b, progBtn('f:' + f)); ch.append(w);
   });
   if (!fs.length) ch.textContent = 'Pas encore de dossier : mets ton lien Freebox dans les Réglages.';
+  renderProg();
   const q = normTxt($('#search').value.trim());
   renderSp();
   const spM = spSel ? spMatch(spSel) : null;
@@ -2070,6 +2090,71 @@ async function startAuto() {
   if (await toSelection()) return;
   prepNext();
 }
+/* ---------- programme : plusieurs playlists à la suite, boucle à la fin ---------- */
+let prog = [], progLoop = 'stop';
+try { prog = JSON.parse(localStorage.getItem('djmix-prog') || '[]'); progLoop = localStorage.getItem('djmix-progl') || 'stop'; } catch (e) {}
+const LOOPS = { stop: 'Arrêter', last: 'Rejouer la dernière playlist', all: 'Rejouer tout le programme' };
+function progSave() { try { localStorage.setItem('djmix-prog', JSON.stringify(prog)); localStorage.setItem('djmix-progl', progLoop); } catch (e) {} }
+const curSel = () => spSel ? 'sp:' + spSel.id : 'f:' + ($('#folderSel').value || '');
+function progName(k) { if (k.startsWith('sp:')) { const pl = spLists.find(x => x.id === k.slice(3)); return pl ? pl.name : null; } return k.slice(2) || 'Toute la Freebox'; }
+function selectKey(k) {
+  if (k.startsWith('sp:')) { const pl = spLists.find(x => x.id === k.slice(3)); if (!pl) return false; const ai = aiMix.on; spSelect(pl); if (ai) aiStart(); return true; }
+  if (spSel) { spSel = null; spSave(); }
+  $('#folderSel').value = k.slice(2); $('#folderSel').onchange(); return true;
+}
+function progToggle(k) {
+  const i = prog.indexOf(k);
+  if (i >= 0) prog.splice(i, 1);
+  else { if (!prog.length && curSel() !== k) prog.push(curSel()); prog.push(k); status('➕ « ' + progName(k) + ' » passera après (' + prog.length + ' playlists à la suite).'); }
+  if (prog.length === 1 && prog[0] === curSel()) prog = [];
+  progSave(); renderList();
+}
+function progBtn(k) {
+  const b = document.createElement('button'), i = prog.indexOf(k);
+  b.className = 'pa' + (i >= 0 ? ' in' : ''); b.textContent = i >= 0 ? '✓ ' + (i + 1) : '+ à la suite';
+  b.setAttribute('aria-label', i >= 0 ? 'Retirer du programme' : 'Jouer après la playlist en cours');
+  b.onclick = e => { e.stopPropagation(); progToggle(k); };
+  return b;
+}
+function renderProg() {
+  prog = prog.filter(k => progName(k) !== null);
+  const box = $('#prog'), cur = prog.indexOf(curSel());
+  const lc = $('#loopChips'); lc.textContent = '';
+  for (const m in LOOPS) { const b = document.createElement('button'); b.textContent = LOOPS[m]; b.className = progLoop === m ? 'sel' : ''; b.onclick = () => { progLoop = m; progSave(); renderList(); }; lc.append(b); }
+  box.hidden = !prog.length && progLoop === 'stop'; box.textContent = '';
+  if (box.hidden) return;
+  prog.forEach((k, i) => {
+    if (i) { const a = document.createElement('span'); a.className = 'ar'; a.textContent = '›'; box.append(a); }
+    const c = document.createElement('span'); c.className = 'pc' + (i === cur ? ' cur' : cur >= 0 && i < cur ? ' done' : '');
+    const n = document.createElement('span'); n.textContent = (i === cur ? '▶ ' : '') + progName(k); c.append(n);
+    c.onclick = () => { if (i !== cur) selectKey(k); };
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Retirer du programme');
+    x.onclick = e => { e.stopPropagation(); prog.splice(i, 1); if (prog.length === 1 && prog[0] === curSel()) prog = []; progSave(); renderList(); };
+    c.append(x); box.append(c);
+  });
+  const add = document.createElement('button'); add.className = 'add'; add.textContent = '+'; add.setAttribute('aria-label', 'Ajouter une playlist à la suite'); add.onclick = () => showTab('lists'); box.append(add);
+  const lp = document.createElement('button'); lp.className = 'lp' + (progLoop !== 'stop' ? ' on' : '');
+  lp.textContent = progLoop === 'stop' ? '🔁 Boucle' : progLoop === 'all' && prog.length > 1 ? '🔁 Tout' : '🔁 Boucle';
+  lp.setAttribute('aria-label', 'À la fin : ' + LOOPS[progLoop]);
+  lp.onclick = () => { const ks = Object.keys(LOOPS); progLoop = ks[(ks.indexOf(progLoop) + 1) % ks.length]; if (progLoop === 'all' && prog.length < 2) progLoop = 'stop'; progSave(); renderList(); status('🔁 À la fin : ' + LOOPS[progLoop].toLowerCase() + '.'); };
+  box.append(lp);
+}
+// la playlist en cours est finie : playlist suivante du programme, ou boucle, sinon false (le Mix s'arrête)
+function progAdvance(L) {
+  const cur = prog.indexOf(curSel());
+  let k = null;
+  if (cur >= 0 && cur + 1 < prog.length) k = prog[cur + 1];
+  else if (progLoop === 'all' && cur >= 0 && prog.length > 1) k = prog[0];
+  else if (progLoop === 'stop') return false;
+  decks.forEach(d => d.endMsg = false);
+  if (L && L.track) qKeep = L.track;  // le titre en cours finit normalement, puis enchaînement habituel
+  if (k && k !== curSel()) { if (!selectKey(k)) return false; status('▶ Playlist suivante : « ' + progName(k) + ' » (après ce titre).'); return true; }
+  // boucle sur la même playlist : ses points verts s'effacent et elle repart
+  HEARD.clear(); played.clear(); renderList();
+  if (!nextTrack(L && L.track)) return false;  // un seul titre : rien à reboucler
+  status('🔁 « ' + progName(curSel()) + ' » est finie : elle repart pour un tour.');
+  return true;
+}
 function mixEnd() { const ai = aiMix.on; stopAuto(); if (ai) aiStop(); decks.forEach(d => d.endMsg = false); status('🏁 Toute la playlist est passée : le Mix est terminé. Appuie sur Mix pour la relancer.'); }
 function stopAuto() { if (typeof qmStop === 'function' && qm.on) qmStop(); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
 $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix en pause. Les platines restent à toi.')) : startAuto();
@@ -2118,9 +2203,9 @@ setInterval(async () => {
   if (L.playing && !L.loop && !L.hold && L.track && L.end < L.dur - 0.5 && L.pos() >= L.end && N.buf && !N.playing && !prepping) { mixing = true; curPlan = null; try { await doMix(L, N, 'cut'); } finally { mixing = false; } return; }
   // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
   if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
-  if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } else if (!nextTrack(L.track)) mixEnd(); return; }
+  if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } else if (!nextTrack(L.track) && !progAdvance(L)) mixEnd(); return; }
   if (!N.buf || N.playing) {
-    if (!N.buf) { if (!nextTrack(L.track)) { if (!L.endMsg) { L.endMsg = true; status('🏁 Dernier titre de la playlist : le Mix s\'arrêtera à la fin.'); } return; } prepNext(); holdLoop(L); }
+    if (!N.buf) { if (!nextTrack(L.track)) { if (progAdvance(L)) return; if (!L.endMsg) { L.endMsg = true; status('🏁 Dernier titre de la playlist : le Mix s\'arrêtera à la fin.'); } return; } prepNext(); holdLoop(L); }
     return;
   }
   // le suivant vient d'arriver alors qu'on tournait en boucle : on enchaîne à la prochaine mesure
