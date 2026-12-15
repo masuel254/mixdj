@@ -584,9 +584,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.0';
+const VERSION = '3.27.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.1', ['Quick Mix IA : la sortie peut se placer jusqu\'à 7 s avant ou après la durée choisie (avant 5 s), pour toutes les durées']],
   ['3.27.0', ['Bouton d\'ordre à 3 états : Aléatoire (vrai hasard) → À la suite (ordre de la liste) → Plus adapté (le titre restant qui fera la meilleure transition : tempo, tonalité, énergie)', 'Mix IA et Quick Mix IA se mettent d\'office sur « Plus adapté » (l\'ordre de l\'IA), tu peux changer']],
   ['3.26.0', ['Écran resserré (maquette 1) : barre du haut, disques, Écho/Filtre et lignes de titres plus fins, pour voir plus de titres', 'La ligne de sélection n\'apparaît que si plusieurs playlists sont choisies']],
   ['3.25.0', ['Console : Écho et Filtre (grave ⟷ aigu) sur le titre en cours à la place des bruitages ; Corne, Sirène, Laser et Drop rangés dans 🎺 Sons', 'Tonalité (Camelot) affichée sur chaque platine', 'Aléatoire (Mix normal) : il prend le titre restant dont le tempo et la tonalité vont avec le titre en cours', 'Key lock : quand le Mix cale le tempo d\'un titre, sa hauteur ne change plus (les voix ne montent plus dans les aigus)']],
@@ -1025,7 +1026,7 @@ function aiCues(D) {
   t.cues = c; t.cueAuto = auto; if (t.key) db.put(t); D.cueUi();
 }
 function exitPoint(L, from, goal, bars, now) {
-  const P = barsOf(L), B = P.B, w = 5, cands = [];  // jusqu'à 5 s avant ou après la durée voulue
+  const P = barsOf(L), B = P.B, w = 7, cands = [];  // jusqu'à 7 s avant ou après la durée voulue (demande de Samuel), quelle que soit la durée
   const k0 = Math.round((from - P.db) / B);
   for (let k = 4; k <= 64; k++) {
     const sec = k * B / L.rate, off = sec - goal;

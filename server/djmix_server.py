@@ -1624,7 +1624,7 @@ def exit_point(E, a, frm, goal, bars, now, B):
     changement de section, titre qui retombe (même logique que le téléphone)."""
     if E is None or not len(E):
         return None
-    db, w, mx = a['db'], max(2.5, goal * 0.12), max(float(E.max()), 1e-9)
+    db, w, mx = a['db'], 7.0, max(float(E.max()), 1e-9)  # ±7 s autour de la durée voulue, comme le téléphone
     k0, best = round((frm - db) / B), None
     for k in range(4, 65):
         sec = k * B
@@ -1891,7 +1891,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 27, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 28, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
