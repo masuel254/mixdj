@@ -301,6 +301,20 @@ body.help .hl::after{content:attr(data-n);position:absolute;top:-9px;left:-9px;z
 body.radio #radioBtn{background:var(--hot);color:#000}
 button.on,button.act{position:relative}
 button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 2px #0008,0 0 8px var(--ok)}
+/* écran resserré (maquette 1 choisie par Samuel) : plus de titres visibles sous la console */
+@media(max-width:699px){
+header{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+header button{width:34px;height:34px;min-height:34px}
+#viz{height:8px}
+canvas.plat{width:80%;margin:0 auto}
+.center>.hl{min-height:30px}#vu{height:38px}
+.xrow{margin-top:4px}.xrow button,.xf,#xf{min-height:34px;height:34px}
+.nfx{margin-top:5px}.nfx .eb,.nfx .sb{min-height:36px;flex-direction:row;gap:4px}.nfx .fl{padding-bottom:1px}#mFilt{height:22px}
+.nfx .fl .lb{top:1px;font-size:8px}
+#status{font-size:11px;margin-top:3px;min-height:0}
+#lib{padding-top:6px}.lrow{margin-bottom:2px}
+#list li{padding:3px 4px}#list .ab button{min-height:34px;height:34px}
+}
 </style>
 </head>
 <body>
@@ -567,9 +581,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.25.0';
+const VERSION = '3.26.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.26.0', ['Écran resserré (maquette 1) : barre du haut, disques, Écho/Filtre et lignes de titres plus fins, pour voir plus de titres', 'La ligne de sélection n\'apparaît que si plusieurs playlists sont choisies']],
   ['3.25.0', ['Console : Écho et Filtre (grave ⟷ aigu) sur le titre en cours à la place des bruitages ; Corne, Sirène, Laser et Drop rangés dans 🎺 Sons', 'Tonalité (Camelot) affichée sur chaque platine', 'Aléatoire (Mix normal) : il prend le titre restant dont le tempo et la tonalité vont avec le titre en cours', 'Key lock : quand le Mix cale le tempo d\'un titre, sa hauteur ne change plus (les voix ne montent plus dans les aigus)']],
   ['3.23.0', ['Choix des playlists plus clair : touche une playlist, elle prend le numéro suivant (1, 2, 3…) ; retouche pour l\'enlever ; cadre « Ma sélection » avec Effacer ; rien de coché = toute la Freebox', 'Sous chaque platine : la playlist 📁 du titre chargé', 'Ligne de la sélection numérotée sur l\'écran Mix']],
   ['3.22.5', ['Recherche : plus de zoom ni d\'écran qui flotte quand le clavier s\'ouvre ; la console se range le temps de taper pour voir les résultats']],
@@ -2245,7 +2260,7 @@ function renderProg() {
   const box = $('#prog'), cur = prog.indexOf(curSel());
   const lc = $('#loopChips'); lc.textContent = '';
   for (const m in LOOPS) { const b = document.createElement('button'); b.textContent = LOOPS[m]; b.className = progLoop === m ? 'sel' : ''; b.onclick = () => { progLoop = m; progSave(); renderList(); }; lc.append(b); }
-  box.hidden = !prog.length && progLoop === 'stop'; box.textContent = '';
+  box.hidden = prog.length < 2; box.textContent = '';  // une seule playlist : la ligne ne sert à rien (le nom est déjà au-dessus)
   if (box.hidden) return;
   prog.forEach((k, i) => {
     const c = document.createElement('span'); c.className = 'pc' + (i === cur ? ' cur' : cur >= 0 && i < cur ? ' done' : '');
