@@ -120,7 +120,14 @@ def list_share(share, folder=''):
             elif AUDIO.search(last):
                 out.setdefault(last, (last, u, fname))
 
-    crawl(share if share.endswith('/') else share + '/', '', 0)
+    top = share if share.endswith('/') else share + '/'
+    if folder:  # un seul dossier : on ne lit que lui (bien plus rapide qu'un tour de toute la Freebox)
+        try:
+            crawl(top + urllib.parse.quote(folder) + '/', folder, 1)
+        except Exception as e:  # noqa
+            log('dossier direct impossible, tour complet', folder, e)
+    if not out:
+        crawl(top, '', 0)
     items = list(out.values())
     base = lambda n: re.sub(r'\.[^.]+$', '', n).strip().lower()
     names = {base(n) for n, _, _ in items}
@@ -1884,7 +1891,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 26, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 27, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

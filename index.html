@@ -530,9 +530,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.0';
+const VERSION = '3.22.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.1', ['Mix IA : pendant que le serveur écoute les titres, le Mix ne suit plus l\'ordre de la liste ; il prend le titre qui va le mieux (tempo, tonalité) dans un ordre mélangé', 'Serveur : le Mix IA lit seulement le dossier choisi (plus rapide), message « lit la playlist » au lieu de « 0 / … »']],
   ['3.22.0', ['Plusieurs playlists à la suite : dans la liste des playlists, « + à la suite » ; la ligne programme sous le nom montre l\'ordre (× pour en retirer une, + pour en ajouter)', '🔁 À la fin : arrêter, rejouer la dernière playlist ou tout le programme ; une playlist qui repart efface ses points verts', 'Le titre en cours finit normalement avant de passer à la playlist suivante']],
   ['3.21.0', ['Point vert = titre déjà passé depuis que la playlist a été chargée et lancée ; changer de playlist efface tous les points', 'Mix, Mix IA et Quick Mix IA ne jouent que les titres sans point vert, et s\'arrêtent quand toute la playlist est passée (appuie sur Mix pour la relancer)']],
   ['3.20.3', ['Point vert : il marque seulement les titres écoutés au moins 15 s depuis l\'ouverture de l\'appli (avant : toute la journée)']],
@@ -1926,7 +1927,7 @@ $('#shuffle').onchange = () => setShuffle($('#shuffle').checked);
 async function aiStart() {
   audio();
   const share = lsGet(), base = srvBase();
-  aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
+  aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; aiMix.seed = String(Date.now() % 1000); $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
   if ($('#shuffle').checked) setShuffle(false);
   if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
   else if (auto) toSelection();  // un titre de l'ancienne playlist joue encore : on passe direct à la nouvelle
@@ -1938,7 +1939,7 @@ async function aiStart() {
   const tick = async () => {
     if (!aiMix.on) return clearInterval(aiMix.poll);
     let j; try { j = await ask(false); } catch (e) { clearInterval(aiMix.poll); aiStop(); status('Le serveur ne répond pas pour le Mix IA : le Mix continue.'); return; }
-    if (j.state === 'analyse') status('🧠 Le Mix IA écoute tes titres : ' + j.done + ' / ' + (j.total || '…') + ' (la musique continue)');
+    if (j.state === 'analyse') status(j.total ? '🧠 Le Mix IA écoute tes titres : ' + j.done + ' / ' + j.total + ' (en attendant, le Mix choisit les titres qui vont ensemble)' : '🧠 Le Mix IA lit la playlist sur ta Freebox… (la musique continue)');
     else if (j.state === 'ia') status('🧠 L\'IA choisit l\'ordre et les transitions…');
     else if (j.state === 'erreur') { clearInterval(aiMix.poll); aiStop(); status('Mix IA impossible (' + (j.error || 'erreur') + ') : le Mix continue.'); }
     else if (j.state === 'prêt') {
@@ -2043,6 +2044,18 @@ function nextTrack0(current) {
   if (!tracks.length) return null;
   { const q = queue.find(t => t !== current && !t.bad && !missed(t)); if (q) return q; }
   const i = order.indexOf(tracks.indexOf(current));
+  // Mix IA pas encore prêt (le serveur écoute encore les titres) : pas l'ordre de la liste,
+  // on prend le titre qui va le mieux après celui-ci (tempo, tonalité), sinon un ordre mélangé
+  if (aiMix.on && !aiMix.ready && !radio.on && order.length > 1) {
+    const cb = current && (current.bpm || current.sbpm), h = k => { let x = 7; for (const c of k) x = (x * 31 + c.charCodeAt(0)) % 9973; return x / 9973; };
+    let best = null, bs = -1;
+    for (const k of order) {
+      const t = tracks[k]; if (!t || t === current || t.bad || missed(t) || heard(t) || qPlayed.has(t)) continue;
+      const m = bpmMatch(cb, t.bpm || t.sbpm), sc = (m <= 0.04 ? 2 : m <= 0.08 ? 1 : 0) + (current && camOk(current.cam, t.cam) ? 1 : 0) + h((t.key || t.name) + aiMix.seed);
+      if (sc > bs) { bs = sc; best = t; }
+    }
+    return best;
+  }
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
     if (current) played.add(current);
