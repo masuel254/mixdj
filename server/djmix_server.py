@@ -466,7 +466,7 @@ def fit(a, n):
 
 TECH = {'fade': 'Mix EQ', 'filter': 'Mix au filtre', 'echo': 'Sortie en écho', 'roll': 'Loop roll + drop',
         'riser': 'Montée + drop', 'cut': 'Cut sur le temps', 'brake': 'Arrêt vinyle', 'spin': 'Backspin',
-        'loop': 'Boucle de transition', 'beatdrop': 'Beat drop'}
+        'loop': 'Boucle de transition', 'beatdrop': 'Beat drop', 'layer': 'Intro filtrée', 'swap': 'Inversion des basses'}
 
 
 def plan(a, b, now, quick, chosen, max_bars, last_style, ai='', ai_bars=0):
@@ -505,15 +505,15 @@ def plan(a, b, now, quick, chosen, max_bars, last_style, ai='', ai_bars=0):
         why = 'énergies proches'
     if chosen == 'smart' and style == last_style:
         style = {'fade': 'filter', 'filter': 'fade', 'echo': 'filter' if can_sync else 'brake', 'roll': 'riser',
-                 'riser': 'roll', 'cut': 'echo', 'brake': 'echo', 'spin': 'echo', 'loop': 'fade', 'beatdrop': 'cut'}[style]
-    if not can_sync and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
+                 'riser': 'roll', 'cut': 'echo', 'brake': 'echo', 'spin': 'echo', 'loop': 'fade', 'beatdrop': 'cut', 'layer': 'filter', 'swap': 'fade'}[style]
+    if not can_sync and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop', 'layer', 'swap'):
         style = 'echo' if style != 'filter' else 'filter'
     # Mix IA, tempos calés : l'IA choisit la technique et la durée (8 ou 12 mesures pour un mélange)
     long_ai = ai and can_sync and not quick
     bars = {'fade': min(max_bars, b['intro'] // 4 * 4) if b['intro'] >= 8 else min(max_bars, 8),
-            'filter': min(max_bars, 8), 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'brake': 1, 'spin': 1,
+            'filter': min(max_bars, 8), 'layer': max(8, min(max_bars, 12)), 'swap': max(4, min(max_bars, 8)), 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'brake': 1, 'spin': 1,
             'loop': 4, 'beatdrop': 0}[style]
-    if long_ai and style in ('fade', 'filter'):  # 8 ou 12 mesures, toujours le même choix pour un même enchaînement
+    if long_ai and style in ('fade', 'filter', 'layer'):  # 8 ou 12 mesures, toujours le même choix pour un même enchaînement
         h = 0
         for ch in str(ai):
             h = (h * 31 + ord(ch)) & 0xFFFFFFFF
@@ -524,7 +524,7 @@ def plan(a, b, now, quick, chosen, max_bars, last_style, ai='', ai_bars=0):
         bars = 8
     if quick:
         bars = min(bars, 2)
-    overlap = style in ('fade', 'filter', 'loop')
+    overlap = style in ('fade', 'filter', 'loop', 'layer', 'swap')
     db = a['db']
     last_bar = int((a['end'] - db) / B - 0.001)
     outro_bar = int(round((a['outroAt'] - db) / B))
@@ -560,6 +560,33 @@ def render(style, A, B, T, bars):
     """Fabrique la transition. Retourne (audio, échantillons du suivant déjà joués)."""
     beat = int(T * SR)
     bar = 4 * beat
+    if style == 'layer':
+        # Intro filtrée : le suivant entre tôt, sans basses et très filtré, sous l'ancien ; le filtre s'ouvre, puis échange des basses
+        n = bars * bar
+        A, Bx = fit(A, n), fit(B, n)
+        t = np.linspace(0, 1, n, dtype=np.float32)[:, None]
+        k = int(n * 0.7)
+        b = np.empty_like(Bx)
+        b[:k] = sweep(Bx[:k], 'highpass', 2500, 450)
+        b[k:] = sweep(Bx[k:], 'highpass', 450, 30)
+        alo, ahi = band_split(A)
+        swap = np.clip((t * n - n * 0.85) / beat, 0, 1)
+        ga = np.clip((1 - t) / 0.15, 0, 1)
+        gb = 0.45 + 0.55 * np.clip((t - 0.7) / 0.3, 0, 1)
+        y = (ahi + alo * (1 - swap)) * ga + b * gb
+        return np.clip(y * 0.9, -1, 1).astype(np.float32), n
+    if style == 'swap':
+        # Inversion des basses : les deux ensemble, échange des basses d'un coup à la moitié (sur un 1er temps), puis l'ancien sort
+        n = bars * bar
+        A, Bx = fit(A, n), fit(B, n)
+        t = np.linspace(0, 1, n, dtype=np.float32)[:, None]
+        alo, ahi = band_split(A)
+        blo, bhi = band_split(Bx)
+        swap = np.clip((t * n - n // 2) / (SR * 0.01), 0, 1)
+        ga = np.clip((1 - t) / 0.5, 0, 1)
+        gb = np.clip(t / 0.25, 0, 1)
+        y = ahi * np.sqrt(ga) + alo * (1 - swap) + bhi * np.sqrt(gb) + blo * swap
+        return np.clip(y * 0.9, -1, 1).astype(np.float32), n
     if style in ('fade', 'filter'):
         n = bars * bar
         A, Bx = fit(A, n), fit(B, n)
@@ -1352,7 +1379,8 @@ def ask_ai(tr, order, journal=None):
         "Tu es un DJ de club professionnel, inventif. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
         "tempos proches, tonalités compatibles sur la roue de Camelot (même numéro, ±1, ou A/B du même numéro), "
         "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis : "
-        "une technique parmi fade (mix EQ, échange des basses), filter (mix au filtre), echo (sortie en écho), "
+        "une technique parmi fade (mix EQ, échange des basses), filter (mix au filtre), layer (Intro filtrée : le suivant entre tôt, filtré et sans basses, "
+        "sous le titre en cours, puis le filtre s'ouvre ; tempos proches seulement), swap (inversion des basses d'un coup sur le temps fort), echo (sortie en écho), "
         "roll (boucle qui accélère puis drop, quand l'énergie monte), riser (montée puis drop), cut (coupe nette sur le temps), "
         "loop (Loop Transition : la dernière mesure tourne en boucle pendant que le suivant arrive), "
         "beatdrop (Beat Drop : coupe sur le temps et le suivant arrive directement sur son refrain ou son drop), "
@@ -1360,7 +1388,7 @@ def ask_ai(tr, order, journal=None):
         "une durée en mesures pour fade et filter : 8 ou 12 (jamais plus de 12), pour loop : 4 ou 8 ; "
         "et un effet parmi horn (corne), siren (sirène), laser, drop, reverb (réverb sur le titre qui part), delay (delay en sortie), "
         "phaser ou flanger (sur le titre qui part pendant le mélange), hpf (filtre passe-haut qui vide le titre qui part), "
-        "repeat (beat repeat : le dernier temps se répète avant l'arrivée du suivant), scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
+        "repeat (beat repeat : le dernier temps se répète avant l'arrivée du suivant), duck (jeu de volume : le titre en cours baisse juste avant l'arrivée), scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
         "tease (vocal tease : 8 mesures avant le passage, un court extrait du refrain suivant annonce la suite ; seulement si tempos proches et tonalités compatibles), ou \"\" pour aucun (au plus un enchaînement sur trois). "
         "Utilise toute la palette (Echo Out = echo, Filter Sweep = filter, Quick Cut = cut, Loop Transition = loop, Beat Drop = beatdrop), "
         "mais RÉFLÉCHIS chaque passage comme un DJ pro, jamais au hasard : regarde l'écart de tempo, la compatibilité des tonalités, "
@@ -1409,7 +1437,7 @@ def ask_ai(tr, order, journal=None):
     return None
 
 
-FXS = ('horn', 'siren', 'laser', 'drop', 'tease', 'scratch', 'reverb', 'delay', 'phaser', 'flanger', 'hpf', 'repeat')
+FXS = ('horn', 'siren', 'laser', 'drop', 'tease', 'scratch', 'reverb', 'delay', 'phaser', 'flanger', 'hpf', 'repeat', 'duck')
 
 
 def ai_trans(x):
@@ -1444,6 +1472,9 @@ def judge(a, b, quick=False):
         r['fade'] = ((3.2 if bi >= 8 and ck else 2.4 if bi >= 8 else 1.6 if ck else 1.0) - (1.5 if quick else 0),
                      f"intro de {bi} mesures et tonalités compatibles : long mélange des basses" if bi >= 8 and ck
                      else f"intro de {bi} mesures : mélange progressif" if bi >= 8 else "tempos calés : mélange en douceur")
+        r['swap'] = ((2.6 if ck else 1.9) + (0.3 if dE > 1.05 else 0) - (0.3 if quick else 0), "inversion des basses d'un coup sur le temps fort : le suivant prend la place")
+        r['layer'] = ((2.75 if ck else 2.2) + (0.2 if bi >= 8 else 0) - (0.6 if quick else 0),
+                      "le suivant entre filtré, sans basses, sous le titre en cours bien avant la transition, puis le filtre s'ouvre")
         r['filter'] = ((2.8 if not ck else 2.0) - (0.8 if quick else 0),
                        "tonalités qui ne vont pas ensemble : le filtre masque le frottement" if not ck else "transition filtrée, toute en souplesse")
         r['loop'] = (2.9 if ao < 4 else 1.4, "le titre finit sans outro : on fait tourner sa dernière mesure pendant que le suivant arrive"
@@ -1509,6 +1540,8 @@ def judge_fx(a, b, t, avoid=''):
         c.append((base[t][0], 1.7, base[t][1]))
     for alt, why in (('reverb', 'réverb sur le titre qui part'), ('delay', 'delay sur la sortie'), ('hpf', 'passe-haut sur le titre qui part')):
         c.append((alt, 1.6, why))
+    if t in ('cut', 'beatdrop', 'swap', 'riser', 'roll'):
+        c.append(('duck', 1.75, "jeu de volume : le titre baisse juste avant pour faire exploser l'arrivée"))
     c = [x for x in c if x[0] != avoid]
     return max(c, key=lambda x: x[1]) if c else ('', 0, '')
 
@@ -1553,8 +1586,8 @@ def hot_of(x, info):
     return pick[2]
 
 
-QM_BARS = {'fade': 4, 'filter': 4, 'loop': 2, 'echo': 1, 'roll': 2, 'riser': 2, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
-QM_BARS_LONG = {'fade': 8, 'filter': 8, 'loop': 4, 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
+QM_BARS = {'swap': 4, 'layer': 8, 'fade': 4, 'filter': 4, 'loop': 2, 'echo': 1, 'roll': 2, 'riser': 2, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
+QM_BARS_LONG = {'swap': 8, 'layer': 12, 'fade': 8, 'filter': 8, 'loop': 4, 'echo': 1, 'roll': 2, 'riser': 4, 'cut': 0, 'beatdrop': 0, 'brake': 1, 'spin': 1}
 
 
 _BE = {}
@@ -1639,7 +1672,7 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20, Ea=None, Eb=None)
     boost = {'cut': 0.5 * f, 'beatdrop': 0.6 * f, 'roll': 0.4 * f, 'echo': 0.2 * f, 'spin': 0.3 * f, 'loop': 0.2,
              'filter': 0.1 + (0.3 if long else 0), 'riser': 0.1, 'fade': -0.6 * f + (0.4 if long else 0)}
     style = max(notes, key=lambda k: notes[k][0] + boost.get(k, 0) - (9 if k == last else 0) - 0.8 * rec.count(k))
-    if bpm_match(a['bpm'], b['bpm']) > 0.01 and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop'):
+    if bpm_match(a['bpm'], b['bpm']) > 0.01 and style in ('fade', 'filter', 'roll', 'riser', 'cut', 'loop', 'beatdrop', 'layer', 'swap'):
         style = 'echo' if style != 'filter' else 'filter'
     why = notes.get(style, (0, ''))[1]
     fx, sc, fwhy = judge_fx(a, b, style)
@@ -1662,7 +1695,7 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20, Ea=None, Eb=None)
         at = db + np.ceil((now + 0.3 - db) / B) * B
     if at + (bars + 1) * B > a['end']:
         at = max(now + 0.3, a['end'] - (bars + 1) * B)
-    overlap = style in ('fade', 'filter', 'loop')
+    overlap = style in ('fade', 'filter', 'loop', 'layer', 'swap')
     BT = 4 * 60 / b['bpm']
     lead = min(8, (nb - 8) // 8 * 4) if long else 0  # extrait long : on commence avant le passage fort
     hot_b, rise = entry_point(Eb, b, hot_b)
@@ -1704,7 +1737,7 @@ def vary(tx, infos, seed=''):
         else:
             t = max(notes, key=total)
             why = notes[t][1]
-        if t in ('fade', 'filter'):
+        if t in ('fade', 'filter', 'layer', 'swap'):
             bi = b.get('intro', 0)
             if m not in (8, 12):
                 m = 12 if bi >= 12 else 8
@@ -1851,7 +1884,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 24, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 25, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
