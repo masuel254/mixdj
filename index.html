@@ -536,9 +536,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.3';
+const VERSION = '3.22.4';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.4', ['Les playlists mises à la suite sont vidées à chaque ouverture de l\'appli']],
   ['3.22.3', ['Liste des playlists lisible : une ligne par playlist (nom, titres, durée, « + à la suite »)']],
   ['3.22.2', ['Mix IA et Quick Mix IA allument Aléatoire d\'office : l\'IA choisit l\'ordre des titres', 'Décoche Aléatoire pendant le Mix IA : les titres passent dans l\'ordre de la liste, l\'IA garde les transitions']],
   ['3.22.1', ['Mix IA : pendant que le serveur écoute les titres, le Mix ne suit plus l\'ordre de la liste ; il prend le titre qui va le mieux (tempo, tonalité) dans un ordre mélangé', 'Serveur : le Mix IA lit seulement le dossier choisi (plus rapide), message « lit la playlist » au lieu de « 0 / … »']],
@@ -2115,9 +2116,10 @@ async function startAuto() {
 }
 /* ---------- programme : plusieurs playlists à la suite, boucle à la fin ---------- */
 let prog = [], progLoop = 'stop';
-try { prog = JSON.parse(localStorage.getItem('djmix-prog') || '[]'); progLoop = localStorage.getItem('djmix-progl') || 'stop'; } catch (e) {}
+// le programme repart vide à chaque ouverture (comme les platines) ; le choix de boucle est gardé
+try { localStorage.removeItem('djmix-prog'); progLoop = localStorage.getItem('djmix-progl') || 'stop'; } catch (e) {}
 const LOOPS = { stop: 'Arrêter', last: 'Rejouer la dernière playlist', all: 'Rejouer tout le programme' };
-function progSave() { try { localStorage.setItem('djmix-prog', JSON.stringify(prog)); localStorage.setItem('djmix-progl', progLoop); } catch (e) {} }
+function progSave() { try { localStorage.setItem('djmix-progl', progLoop); } catch (e) {} }
 const curSel = () => spSel ? 'sp:' + spSel.id : 'f:' + ($('#folderSel').value || '');
 function progName(k) { if (k.startsWith('sp:')) { const pl = spLists.find(x => x.id === k.slice(3)); return pl ? pl.name : null; } return k.slice(2) || 'Toute la Freebox'; }
 function selectKey(k) {
