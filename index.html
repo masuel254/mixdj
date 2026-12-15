@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>DJMix</title>
 <meta name="claude:search" content="Table de mixage DJ dans le navigateur : deux platines, crossfader, égaliseurs, filtres, boucles, échos et effets de boîte de nuit, avec détection des BPM et synchronisation. Un mode automatique enchaîne seul les MP3 chargés avec des transitions variées. Interface sombre façon console de club, platine A en rose et platine B en cyan.">
 <meta name="theme-color" content="#0b0820">
@@ -216,6 +216,8 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 }
 body.fix{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
 body.fix{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+html{overscroll-behavior:none}body.fix{overscroll-behavior:none;overflow-x:hidden}
+body.kb{padding-bottom:4px}body.kb nav.bnav,body.kb #console{display:none}
 body.fix main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;padding-top:6px;padding-bottom:4px}
 body.fix #status:empty{display:none}
 body.fix #console{flex:none}
@@ -536,9 +538,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.4';
+const VERSION = '3.22.5';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.5', ['Recherche : plus de zoom ni d\'écran qui flotte quand le clavier s\'ouvre ; la console se range le temps de taper pour voir les résultats']],
   ['3.22.4', ['Les playlists mises à la suite sont vidées à chaque ouverture de l\'appli']],
   ['3.22.3', ['Liste des playlists lisible : une ligne par playlist (nom, titres, durée, « + à la suite »)']],
   ['3.22.2', ['Mix IA et Quick Mix IA allument Aléatoire d\'office : l\'IA choisit l\'ordre des titres', 'Décoche Aléatoire pendant le Mix IA : les titres passent dans l\'ordre de la liste, l\'IA garde les transitions']],
@@ -2522,6 +2525,18 @@ $('#srchBtn').onclick = () => {
   $('#srchBtn').classList.toggle('on', open); $('#srchBtn').setAttribute('aria-expanded', open);
   if (open) $('#search').focus(); else if ($('#search').value) { $('#search').value = ''; renderList(); }
 };
+// clavier ouvert (recherche) : l'écran garde sa taille, rien ne flotte ; la console se range le temps de taper
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    const kb = document.body.classList.contains('fix') && innerHeight - vv.height > 120 && /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+    document.body.classList.toggle('kb', kb);
+    document.body.style.height = kb ? vv.height + 'px' : '';
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  document.addEventListener('focusout', () => setTimeout(fit, 120));
+}
 $('#filtBtn').onclick = () => { const f = $('#filters'); showTab('tracks'); f.hidden = !f.hidden; $('#filtBtn').classList.toggle('on', !f.hidden); $('#filtBtn').setAttribute('aria-expanded', !f.hidden); };
 { let st = 0; $('#search').oninput = () => { clearTimeout(st); st = setTimeout(renderList, 150); }; }
 $('#sortSel').onchange = renderList;
