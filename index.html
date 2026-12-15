@@ -530,9 +530,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.1';
+const VERSION = '3.22.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.2', ['Mix IA et Quick Mix IA allument Aléatoire d\'office : l\'IA choisit l\'ordre des titres', 'Décoche Aléatoire pendant le Mix IA : les titres passent dans l\'ordre de la liste, l\'IA garde les transitions']],
   ['3.22.1', ['Mix IA : pendant que le serveur écoute les titres, le Mix ne suit plus l\'ordre de la liste ; il prend le titre qui va le mieux (tempo, tonalité) dans un ordre mélangé', 'Serveur : le Mix IA lit seulement le dossier choisi (plus rapide), message « lit la playlist » au lieu de « 0 / … »']],
   ['3.22.0', ['Plusieurs playlists à la suite : dans la liste des playlists, « + à la suite » ; la ligne programme sous le nom montre l\'ordre (× pour en retirer une, + pour en ajouter)', '🔁 À la fin : arrêter, rejouer la dernière playlist ou tout le programme ; une playlist qui repart efface ses points verts', 'Le titre en cours finit normalement avant de passer à la playlist suivante']],
   ['3.21.0', ['Point vert = titre déjà passé depuis que la playlist a été chargée et lancée ; changer de playlist efface tous les points', 'Mix, Mix IA et Quick Mix IA ne jouent que les titres sans point vert, et s\'arrêtent quand toute la playlist est passée (appuie sur Mix pour la relancer)']],
@@ -1913,10 +1914,11 @@ const aiMix = { on: false, poll: 0, styles: {}, ready: false };
 function makeOrder() {
   order = spSel ? spMatch(spSel).filter(i => i >= 0) : tracks.map((_, i) => i).filter(i => inFolder(tracks[i]));
   if (!order.length) order = tracks.map((_, i) => i);
+  if ($('#shuffle').checked && aiMix.on && aiMix.order) { const ok = new Set(order); order = aiMix.order.filter(i => ok.has(i)); for (const i of ok) if (!order.includes(i)) order.push(i); return; }
   if ($('#shuffle').checked) for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
 }
+// Mix IA / Quick Mix IA : Aléatoire coché = l'ordre choisi par l'IA ; décoché = l'ordre de la liste (l'IA garde les transitions)
 function setShuffle(on) {
-  if (on && aiMix.on) aiStop();
   $('#shuffle').checked = on; try { localStorage.setItem('djmix-shuf', on ? '1' : '0'); } catch (e) {}
   const b = $('#shufBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   makeOrder(); renderList();
@@ -1928,7 +1930,7 @@ async function aiStart() {
   audio();
   const share = lsGet(), base = srvBase();
   aiMix.on = true; aiMix.ready = false; aiMix.styles = {}; aiMix.seed = String(Date.now() % 1000); $('#aiBtn').classList.add('on'); $('#aiBtn').setAttribute('aria-pressed', true);
-  if ($('#shuffle').checked) setShuffle(false);
+  aiMix.order = null;
   if (!radio.on && !auto && tracks.length) startAuto();  // la musique démarre tout de suite
   else if (auto) toSelection();  // un titre de l'ancienne playlist joue encore : on passe direct à la nouvelle
   if (!share || !base) { aiStop(); status('Le Mix IA a besoin du lien Freebox et du serveur DJMix (⚙️). Le Mix continue.'); return; }
@@ -1949,7 +1951,8 @@ async function aiStart() {
       for (const i of order) if (!idx.includes(i)) idx.push(i);
       // on part du titre qui joue
       const cur = (radio.on ? null : liveDeck().track), c = cur ? idx.indexOf(tracks.indexOf(cur)) : -1;
-      order = c > 0 ? idx.slice(c).concat(idx.slice(0, c)) : idx;
+      aiMix.order = c > 0 ? idx.slice(c).concat(idx.slice(0, c)) : idx;
+      if ($('#shuffle').checked || radio.on) order = aiMix.order;  // Aléatoire décoché : on garde l'ordre de la liste
       if (radio.on) { try { await ask(true); } catch (e) {} }
       else if (auto) {
         // on ne change le titre suivant que s'il reste le temps de le charger ; sinon il passe après
@@ -1979,10 +1982,10 @@ $('#qmBtn').onclick = () => {
   qm.on = true; qm.hist = []; qm.fxGap = 1; qm.lastFx = ''; curPlan = null; decks.forEach(d => { if (d.playing) d.qmFrom = null; });
   $('#qmBtn').classList.add('on'); $('#qmBtn').setAttribute('aria-pressed', true);
   status('⚡ Quick Mix IA : des extraits de 15 à 20 secondes, sur le meilleur passage de chaque titre');
-  if (!aiMix.on) aiStart(); else if (!auto) startAuto();
+  if (!aiMix.on) { setShuffle(true); aiStart(); } else if (!auto) startAuto();
 };
-$('#aiBtn').onclick = () => { if (aiMix.on && !auto && !radio.on && !qm.on) { startAuto(); return; } if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
-$('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
+$('#aiBtn').onclick = () => { if (aiMix.on && !auto && !radio.on && !qm.on) { startAuto(); return; } if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else { setShuffle(true); aiStart(); } };
+$('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(aiMix.on ? (on ? '🔀 Mix IA : ordre choisi par l\'IA (titres qui vont ensemble).' : '📋 Mix IA dans l\'ordre de la liste (l\'IA garde les transitions).') : on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
 $('#folderSel').onchange = () => { HEARD.clear(); if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 // titre qui n'a pas pu se télécharger : on le met de côté 3 minutes, puis on le retente
@@ -2046,7 +2049,7 @@ function nextTrack0(current) {
   const i = order.indexOf(tracks.indexOf(current));
   // Mix IA pas encore prêt (le serveur écoute encore les titres) : pas l'ordre de la liste,
   // on prend le titre qui va le mieux après celui-ci (tempo, tonalité), sinon un ordre mélangé
-  if (aiMix.on && !aiMix.ready && !radio.on && order.length > 1) {
+  if (aiMix.on && !aiMix.ready && !radio.on && $('#shuffle').checked && order.length > 1) {
     const cb = current && (current.bpm || current.sbpm), h = k => { let x = 7; for (const c of k) x = (x * 31 + c.charCodeAt(0)) % 9973; return x / 9973; };
     let best = null, bs = -1;
     for (const k of order) {
