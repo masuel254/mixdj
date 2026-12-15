@@ -95,7 +95,18 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#0
 #xf{position:relative;width:100%;height:44px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
 #xf::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:38px;border-radius:8px;background:linear-gradient(#fafafa,#bfc3d2);border:2px solid #0b0b0f;box-shadow:0 2px 8px #000}
 #xf::-moz-range-thumb{width:30px;height:38px;border-radius:8px;background:#eee;border:2px solid #0b0b0f}
-.fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.fx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.fx[hidden]{display:none}
+.nfx{display:flex;align-items:stretch;gap:8px;margin-top:10px}
+.nfx .eb,.nfx .sb{flex:none;min-height:46px;border-radius:14px;font:700 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px}
+.nfx .eb{width:70px;border:1px solid #4dd2ff77;color:#4dd2ff;background:#4dd2ff18}.nfx .eb.act{background:#4dd2ff;color:#000}
+.nfx .sb{width:58px;border:1px solid #ff9f1c66;color:#ff9f1c;background:#ff9f1c14}.nfx .sb.act{background:#ff9f1c33}
+.nfx .fl{flex:1;min-width:0;position:relative;border-radius:14px;background:#12141d;border:1px solid #2a2f45;display:flex;align-items:flex-end;padding:0 8px 5px}
+.nfx .fl .lb{position:absolute;top:3px;font:700 9px Inter,sans-serif;color:#8a8fa8;pointer-events:none}.nfx .fl .l1{left:9px}.nfx .fl .l2{right:9px}
+#mFilt{-webkit-appearance:none;appearance:none;width:100%;height:30px;margin:0;background:transparent}
+#mFilt::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#ff4d6d,#3a3f57 45%,#3a3f57 55%,#4dd2ff)}
+#mFilt::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:26px;margin-top:-10px;border-radius:7px;background:#e8e9f3;box-shadow:0 2px 6px #0008;border:0}
+.prow{display:flex;gap:4px;align-items:center;min-width:0}.prow .plb{min-width:0}
+.kk{flex:none;margin-top:2px;padding:0 5px;border-radius:6px;font:800 10px/16px Inter,sans-serif;color:#111;background:#ffd23f}.kk[hidden]{display:none}
 .fx button{flex-direction:column;gap:3px;min-height:58px;font-size:11px;padding:4px 2px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pc) 45%,transparent);color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,#12141d);box-shadow:inset 0 0 14px -6px var(--pc)}
 .fx button svg.i{width:24px;height:24px}
 .fx button.act{background:var(--pc);color:#000}
@@ -440,7 +451,12 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <span class="hl"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
       <span class="hl" data-n="5"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
     </div>
-    <div class="fx hl" data-n="7">
+    <div class="nfx hl" data-n="7">
+      <button id="echoBtn" class="eb" aria-label="Écho sur le titre en cours"><span>〰️</span>Écho</button>
+      <div class="fl"><span class="lb l1">◀ Filtre grave</span><span class="lb l2">Filtre aigu ▶</span><input type="range" id="mFilt" min="-1" max="1" step="0.01" value="0" aria-label="Filtre du titre en cours"></div>
+      <button id="sonsBtn" class="sb" aria-expanded="false" aria-label="Sons : corne, sirène, laser, drop"><span>🎺</span>Sons</button>
+    </div>
+    <div class="fx" id="sons" hidden>
       <button data-fx="horn" style="--pc:#ff9f1c"><svg class="i"><use href="#i-horn"/></svg>Corne</button>
       <button data-fx="siren" style="--pc:#ff4d4d"><svg class="i"><use href="#i-siren"/></svg>Sirène</button>
       <button data-fx="laser" style="--pc:#4dd2ff"><svg class="i"><use href="#i-laser"/></svg>Laser</button>
@@ -514,7 +530,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <template id="deckT">
   <div class="deck">
-    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span><span class="plb" hidden></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
+    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span><span class="prow"><span class="plb" hidden></span><span class="kk" hidden></span></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
     <div class="platw">
       <div class="pw hl" data-n="1"><canvas class="plat"></canvas><span class="hl pbtn" data-n="2"><button class="play" aria-label="Lecture"><svg class="i"><use href="#i-play"/></svg></button></span></div>
       <div class="vside hl" data-n="15"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
@@ -551,9 +567,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.23.0';
+const VERSION = '3.25.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.25.0', ['Console : Écho et Filtre (grave ⟷ aigu) sur le titre en cours à la place des bruitages ; Corne, Sirène, Laser et Drop rangés dans 🎺 Sons', 'Tonalité (Camelot) affichée sur chaque platine', 'Aléatoire (Mix normal) : il prend le titre restant dont le tempo et la tonalité vont avec le titre en cours', 'Key lock : quand le Mix cale le tempo d\'un titre, sa hauteur ne change plus (les voix ne montent plus dans les aigus)']],
   ['3.23.0', ['Choix des playlists plus clair : touche une playlist, elle prend le numéro suivant (1, 2, 3…) ; retouche pour l\'enlever ; cadre « Ma sélection » avec Effacer ; rien de coché = toute la Freebox', 'Sous chaque platine : la playlist 📁 du titre chargé', 'Ligne de la sélection numérotée sur l\'écran Mix']],
   ['3.22.5', ['Recherche : plus de zoom ni d\'écran qui flotte quand le clavier s\'ouvre ; la console se range le temps de taper pour voir les résultats']],
   ['3.22.4', ['Les playlists mises à la suite sont vidées à chaque ouverture de l\'appli']],
@@ -640,6 +657,7 @@ function route() {
   routed = want;
 }
 let scrReady = false;
+const KEYLOCK = () => { try { return localStorage.getItem('djmix-kl') !== '0'; } catch (e) { return true; } };
 const SCR_CODE = `class S extends AudioWorkletProcessor {
   constructor() { super(); this.L = null; this.p = 0; this.v = 0; this.t = 0; this.n = 0;
     this.port.onmessage = e => { const d = e.data; if (d.L) { this.L = d.L; this.R = d.R; this.p = d.pos; this.v = 0; this.t = 0; } if (d.t !== undefined) this.t = d.t; if (d.off) this.L = null; }; }
@@ -657,13 +675,37 @@ const SCR_CODE = `class S extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('djscratch', S);`;
+registerProcessor('djscratch', S);
+// key lock : quand le tempo d'un titre est calé (plus vite / moins vite), on remet sa hauteur d'origine (les voix ne montent pas)
+// décaleur de hauteur à 2 têtes de lecture (fenêtre de 43 ms, fondu en sinus²) : léger, sans coupure
+class P extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'ratio', defaultValue: 1, minValue: 0.5, maxValue: 2, automationRate: 'k-rate' }]; }
+  constructor() { super(); this.W = 2048; this.N = 8192; this.bL = new Float32Array(this.N); this.bR = new Float32Array(this.N); this.w = 0; this.p = 0.5; }
+  rd(b, x) { const N = this.N; x = ((x % N) + N) % N; const i = x | 0, f = x - i; return b[i] * (1 - f) + b[(i + 1) % N] * f; }
+  process(i, o, par) {
+    const out = o[0], a = out[0], b = out[1] || out[0], inp = i[0];
+    if (!inp || !inp.length) { a.fill(0); if (out[1]) out[1].fill(0); return true; }
+    const iL = inp[0], iR = inp[1] || inp[0], r = par.ratio[0], W = this.W, N = this.N, idle = Math.abs(1 - r) < 1e-4, dp = (1 - r) / W;
+    for (let k = 0; k < a.length; k++) {
+      this.bL[this.w] = iL[k]; this.bR[this.w] = iR[k];
+      if (idle) { const e = 0.5 - this.p; this.p += e > 2e-6 ? 2e-6 : e < -2e-6 ? -2e-6 : e; } else this.p += dp;
+      this.p -= Math.floor(this.p);
+      let p2 = this.p + 0.5; p2 -= Math.floor(p2);
+      const g1 = Math.sin(Math.PI * this.p) ** 2, g2 = 1 - g1, x1 = this.w - this.p * W - 1, x2 = this.w - p2 * W - 1;
+      a[k] = g1 * this.rd(this.bL, x1) + g2 * this.rd(this.bL, x2);
+      if (out[1]) out[1][k] = g1 * this.rd(this.bR, x1) + g2 * this.rd(this.bR, x2);
+      this.w = (this.w + 1) % N;
+    }
+    return true;
+  }
+}
+registerProcessor('djpitch', P);`;
 function audio() {
   if (ctx) { if (paused) { paused = false; pauseUi(); } if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   // scratch à la main : un petit moteur (AudioWorklet) lit le disque à la vitesse et dans le sens du doigt
-  try { ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SCR_CODE], { type: 'application/javascript' }))).then(() => { scrReady = true; }).catch(() => {}); } catch (e) {}
+  try { ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SCR_CODE], { type: 'application/javascript' }))).then(() => { scrReady = true; decks.forEach(d => d.klOn && d.klOn()); }).catch(() => {}); } catch (e) {}
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   master = ctx.createGain(); master.gain.value = 0.9;
   comp = ctx.createDynamicsCompressor();
@@ -1236,6 +1278,8 @@ class Deck {
   build() {
     const c = ctx;
     this.in = c.createGain();
+    this.kin = c.createGain(); this.kin.connect(this.in);  // entrée du titre ; le key lock s'insère ici dès qu'il est prêt
+    if (scrReady) this.klOn();
     this.low = c.createBiquadFilter(); this.low.type = 'lowshelf'; this.low.frequency.value = 220;
     this.mid = c.createBiquadFilter(); this.mid.type = 'peaking'; this.mid.frequency.value = 1000; this.mid.Q.value = 0.8;
     this.high = c.createBiquadFilter(); this.high.type = 'highshelf'; this.high.frequency.value = 3500;
@@ -1335,7 +1379,7 @@ class Deck {
     this.kill();
     const s = ctx.createBufferSource(); s.buffer = this.buf; s.playbackRate.value = this.rate;
     if (this.loop) { s.loop = true; s.loopStart = this.loop.s; s.loopEnd = this.loop.e; }
-    s.connect(this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01));
+    s.connect(this.kin || this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01)); this.kl();
     s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.offset = this.dur; this.ui(); } };
     this.src = s; this.t0 = t; this.playing = true; this.ui();
     nowMeta(this.track);
@@ -1373,7 +1417,19 @@ class Deck {
   }
   setRate(r) {
     if (this.playing) { this.offset = this.pos(); this.t0 = ctx.currentTime; }
-    this.rate = r; if (this.src) setP(this.src.playbackRate, r, 0.005);
+    this.rate = r; if (this.src) setP(this.src.playbackRate, r, 0.005); this.kl();
+  }
+  keyUi() { const k = $('.kk', this.el), c = this.track && this.track.cam; if (k.textContent !== (c || '')) k.textContent = c || ''; k.hidden = !c; if (c) k.title = 'Tonalité ' + (this.track.tk || '') + ' (Camelot ' + c + ')'; }
+  klOn() {
+    if (this.pk || !this.kin) return;
+    try { this.pk = new AudioWorkletNode(ctx, 'djpitch', { outputChannelCount: [2] }); } catch (e) { return; }
+    this.kin.disconnect(); this.kin.connect(this.pk); this.pk.connect(this.in); this.kl();
+  }
+  // hauteur d'origine gardée tant que l'écart de tempo reste raisonnable (au-delà de ±20 %, c'est un effet voulu)
+  kl() {
+    if (!this.pk) return;
+    const r = this.rate || 1, on = KEYLOCK() && Math.abs(r - 1) > 0.001 && Math.abs(r - 1) < 0.2;
+    this.pk.parameters.get('ratio').setTargetAtTime(on ? 1 / r : 1, ctx.currentTime, 0.02);
   }
   setTempo(v) {
     this.tempo = v; this.setRate(1 + v);
@@ -1532,7 +1588,7 @@ class Deck {
     const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
     this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
-  ui() { $('.eject', this.el).hidden = !this.track; { const pl = $('.plb', this.el), f = this.track && this.track.folder; pl.hidden = !f; pl.textContent = f ? '📁 ' + f : ''; } const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
+  ui() { $('.eject', this.el).hidden = !this.track; { const pl = $('.plb', this.el), f = this.track && this.track.folder; pl.hidden = !f; pl.textContent = f ? '📁 ' + f : ''; this.keyUi(); } const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
   draw() {
     const c = this.wave, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -1656,6 +1712,17 @@ const FX = {
   },
   center() { tween(xfv, 0.5, 1.5, setXf); }
 };
+// console : Écho et Filtre agissent sur le titre qu'on entend (platine du côté du crossfader) ; 🎺 Sons ouvre les bruitages
+$('#echoBtn').onclick = () => {
+  audio(); const D = liveDeck(), b = $('#echoBtn'); if (!D.playing) return status('Lance un titre pour utiliser l\'écho.');
+  clearTimeout(b._t); D.echo(true); b.classList.add('act');
+  b._t = setTimeout(() => { D.echo(false); b.classList.remove('act'); }, Math.max(1500, 8 * (D.T || 0.5) * 1000));
+};
+{ const f = $('#mFilt'); let drag = false;
+  f.addEventListener('pointerdown', () => drag = true); ['pointerup', 'pointercancel', 'change'].forEach(e => f.addEventListener(e, () => { drag = false; if (Math.abs(+f.value) < 0.06) { f.value = 0; liveDeck().setFilter(0); } }));
+  f.oninput = () => { audio(); cancelSched(); let v = +f.value; if (Math.abs(v) < 0.06) v = 0; liveDeck().setFilter(v); };
+  setInterval(() => { if (!drag && decks.length) { const v = liveDeck().fv || 0; if (Math.abs(+f.value - v) > 0.01) f.value = v; } decks.forEach(d => d.keyUi && d.keyUi()); }, 400); }
+$('#sonsBtn').onclick = () => { const x = $('#sons'), open = x.hidden; x.hidden = !open; $('#sonsBtn').classList.toggle('act', open); $('#sonsBtn').setAttribute('aria-expanded', open); };
 $$('[data-fx]').forEach(b => b.onclick = () => { audio(); FX[b.dataset.fx](); b.classList.add('act'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('act'), 1500); });
 
 /* ---------- animations (pilotage des boutons pendant les enchaînements) ---------- */
@@ -2087,8 +2154,11 @@ function nextTrack0(current) {
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
     if (current) played.add(current);
-    const c = order.map(k => tracks[k]).filter(t => !played.has(t) && !heard(t) && t !== current && !t.bad);
-    return c[0] || null;
+    const c = order.map(k => tracks[k]).filter(t => !played.has(t) && !heard(t) && t !== current && !t.bad && !missed(t));
+    // pas du pur hasard : parmi les titres restants, celui dont le tempo et la tonalité vont avec le titre en cours (le mélange départage)
+    const cb = current && (current.bpm || current.sbpm); let best = null, bs = -1;
+    c.forEach((t, n) => { const m = bpmMatch(cb, t.bpm || t.sbpm), sc = (m <= 0.04 ? 2 : m <= 0.08 ? 1 : 0) + (current && camOk(current.cam, t.cam) ? 1 : 0) + (1 - n / c.length) * 0.9; if (sc > bs) { bs = sc; best = t; } });
+    return best;
   }
   // après la file À suivre : on ne rejoue pas tout de suite les titres qu'elle vient de passer
   for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t) && t !== current && !missed(t) && !heard(t)) return t; }
