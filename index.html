@@ -36,12 +36,16 @@ main{max-width:900px;margin:auto;padding:10px 8px 20px;display:grid;gap:12px}
 .console{background:linear-gradient(180deg,#171a26,#10121a);border:1px solid var(--line);border-radius:24px;padding:10px 8px 12px;box-shadow:0 20px 40px -20px #000,inset 0 1px 0 #ffffff10}
 #viz{display:block;width:100%;height:30px;border-radius:10px;background:#07080c;opacity:.85}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:6px;margin-top:8px}
-.deck{--c:var(--a);display:grid;gap:6px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 6px;box-shadow:inset 0 1px 0 #ffffff0a}
+.deck{--c:var(--a);position:relative;display:grid;gap:6px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 6px;box-shadow:inset 0 1px 0 #ffffff0a}
 .deck[data-d=B]{--c:var(--b)}
 .deck.live{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 0 18px -8px var(--c),inset 0 1px 0 #ffffff0a}
 .dhead{display:flex;gap:6px;align-items:center}
 .tag{flex:none;width:24px;height:24px;border-radius:7px;background:var(--c);color:#000;font:700 14px/24px "Chakra Petch";text-align:center}
-.meta{display:grid;flex:1}
+.meta{display:grid;flex:1;min-width:0}
+.eject{flex:none;width:20px!important;height:20px!important;min-width:0!important;min-height:0!important;padding:0!important;border-radius:50%;font-size:14px;line-height:1;font-weight:700;color:var(--dim);background:#ffffff10;border:1px solid #ffffff22;position:absolute;top:5px;right:5px;z-index:2}
+.deck .ttl{padding-right:18px}
+.eject:active{color:#fff;background:var(--c)}
+.hd{display:inline-block;width:6px;height:6px;border-radius:50%;background:#3ddc84;opacity:.75;margin-right:6px;vertical-align:middle;box-shadow:0 0 4px #3ddc8488}
 .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600}
 .sub{display:flex;gap:6px;align-items:baseline;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .bpm{font:700 13px "Chakra Petch";color:var(--c)}
@@ -470,7 +474,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <template id="deckT">
   <div class="deck">
-    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span></div></div>
+    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
     <div class="platw">
       <div class="pw hl" data-n="1"><canvas class="plat"></canvas><span class="hl pbtn" data-n="2"><button class="play" aria-label="Lecture"><svg class="i"><use href="#i-play"/></svg></button></span></div>
       <div class="vside hl" data-n="15"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
@@ -507,9 +511,11 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.16.0';
+const VERSION = '3.17.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.17.0', ['Liste : un petit point vert devant les titres déjà écoutés (12 dernières heures), pour voir ceux qui restent à passer']],
+  ['3.16.1', ['Petite croix × en haut de chaque platine : retire la chanson chargée (si elle jouait pendant le Mix, l\'autre platine prend le relais)']],
   ['3.16.0', ['Scratch à la main : pose le doigt sur le disque qui tourne, il s\'arrête et suit ton doigt en avant et en arrière comme un vrai vinyle ; lâche, la musique repart', 'Petit toucher rapide sur le disque : pause / lecture, comme avant']],
   ['3.15.0', ['Mode avancé : nouveaux pads Réverb, Delay, Phaser, Beat repeat, Passe-haut et Passe-bas (en plus d\'Écho, Boucle, Roll, Flanger, Arrêt, Backspin)', 'Mode avancé : 4 hot cues par platine (touche = poser puis sauter au repère, appui long = effacer), gardés pour chaque titre', 'Mix IA et Quick Mix IA : l\'IA peut maintenant poser réverb, delay, phaser, flanger, passe-haut ou beat repeat sur le titre qui part, quand ça sert l\'enchaînement']],
   ['3.14.0', ['Bouton Pause (jaune) à gauche du crossfader : tout se fige, même en pleine transition ; retouche pour reprendre exactement au même endroit', 'Bouton Arrêt (rouge) à droite du crossfader : tout s\'arrête (musique, Mix, Mix IA, Quick Mix)', 'Les boutons Boucle A / Boucle B sont rangés dans ✨ Effets']],
@@ -1166,7 +1172,7 @@ class Deck {
       this.norm = normGain(track); if (this.in) setP(this.in.gain, this.norm, 0.05);
       $('.ttl', this.el).textContent = track.name; this.cueUi();
       $('.bv', this.el).textContent = track.bpm ? track.bpm.toFixed(1) : '?';
-      renderList(); this.draw();
+      renderList(); this.draw(); this.ui();
       return true;
     } catch (e) {
       $('.ttl', this.el).textContent = (track.bad ? 'Fichier illisible : ' : 'Pas de réseau pour : ') + track.name;
@@ -1186,7 +1192,7 @@ class Deck {
     if (this.loop) { s.loop = true; s.loopStart = this.loop.s; s.loopEnd = this.loop.e; }
     s.connect(this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01));
     s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.offset = this.dur; this.ui(); } };
-    this.src = s; this.t0 = t; this.playing = true; this.ui();
+    this.src = s; this.t0 = t; this.playing = true; this.ui(); markHeard(this.track);
     nowMeta(this.track);
   }
   kill() { if (this.src) { const s = this.src; this.src = null; s.onended = null; try { s.stop(); } catch (e) {} } }
@@ -1207,6 +1213,18 @@ class Deck {
   scrEnd() {
     if (!this.scr) return; const vp = this.scr.vp; this.scr = null;
     this.scrN.port.postMessage({ off: 1 }); this.offset = vp; this.playing = false; this.start(0, vp);
+  }
+  // × : la chanson est retirée de la platine (si elle jouait pendant le Mix, le titre de l'autre platine prend le relais)
+  eject() {
+    if (!this.track) return;
+    const t = this.track, name = t.name;
+    // pendant le Mix, le titre retiré n'est pas rechargé tout de suite : on passe au suivant
+    if (auto) { t.miss = Date.now(); const qi = queue.indexOf(t); if (qi >= 0) { queue.splice(qi, 1); qRefresh(); } }
+    if (this.scr) { this.scr = null; this.scrN.port.postMessage({ off: 1 }); }
+    this.loop = null; this.hold = false; this.stop(); this.reset();
+    this.track = null; this.buf = null; this.peaks = null; this.offset = 0; curPlan = null;
+    $('.ttl', this.el).textContent = 'Platine vide'; $('.bv', this.el).textContent = '--'; this.cueUi();
+    this.draw(); renderList(); status('⏏ « ' + name + ' » retiré de la platine ' + this.id);
   }
   setRate(r) {
     if (this.playing) { this.offset = this.pos(); this.t0 = ctx.currentTime; }
@@ -1330,6 +1348,7 @@ class Deck {
   bind() {
     const e = this.el;
     $('.play', e).onclick = () => this.toggle();
+    $('.eject', e).onclick = () => this.eject();
     $('.cue', e).onclick = () => { this.loop = null; this.seek(this.track && this.track.bpm ? this.track.beat : 0); };
     $('.sync', e).onclick = () => { const sb = $('.sync', e), ok = this.sync(other(this)); if (ok && !auto) { sb.classList.add('act'); setTimeout(() => { if (!auto) sb.classList.remove('act'); }, 2000); } if (!ok) status('SYNC : il faut un morceau avec BPM sur chaque platine.'); };
     e.querySelectorAll('.nudge').forEach(b => {
@@ -1367,7 +1386,7 @@ class Deck {
     const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
     this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
-  ui() { const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
+  ui() { $('.eject', this.el).hidden = !this.track; const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
   draw() {
     const c = this.wave, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -1645,6 +1664,15 @@ function renderSp() {
   $('#spDel').hidden = true;
 }
 $('#spDel').onclick = () => { if (!spSel) return; spLists = spLists.filter(p => p !== spSel); spSelect(null); };
+// titres déjà écoutés (12 dernières heures) : un petit point dans la liste
+let HEARD = {}; try { HEARD = JSON.parse(localStorage.getItem('djmix-heard') || '{}'); } catch (e) {}
+const heard = t => t && t.key && Date.now() - (HEARD[t.key] || 0) < 12 * 3600e3;
+function markHeard(t) {
+  if (!t || !t.key || heard(t)) return;
+  const lim = Date.now() - 12 * 3600e3; for (const k in HEARD) if (HEARD[k] < lim) delete HEARD[k];
+  HEARD[t.key] = Date.now(); try { localStorage.setItem('djmix-heard', JSON.stringify(HEARD)); } catch (e) {}
+  setTimeout(renderList, 0);
+}
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
   $('#empty').style.display = tracks.length ? 'none' : '';
@@ -1692,6 +1720,7 @@ function renderList() {
     const tt = document.createElement('span'), nm = splitName(t.name); tt.className = 'tt';
     const n = document.createElement('span'); n.className = 'n';
     if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
+    if (!tag && heard(t)) { const h = document.createElement('i'); h.className = 'hd'; h.title = 'Déjà écouté'; n.append(h); }
     n.append(nm.t);
     const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = t.bad ? '⚠️ illisible, sauté : ' + t.bad : nm.a || t.folder || '';
     if (t.bad) li.classList.add('bad');
