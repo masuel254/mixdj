@@ -513,9 +513,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.20.1';
+const VERSION = '3.20.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.20.2', ['À l\'ouverture, les deux platines sont vides : rien n\'est chargé tant que tu n\'appuies pas sur Mix, Mix IA, Quick Mix IA ou A / B']],
   ['3.20.1', ['Transitions automatiques (Mix, Mix IA, Quick Mix IA) : plus de corne, sirène, laser ni drop ; ces sons restent sur les pads pour toi']],
   ['3.20.0', ['Nouvelle transition « Intro filtrée » : le titre suivant entre très tôt sous le titre en cours, filtré et sans basses, puis le filtre s\'ouvre et les basses s\'échangent (Mix IA, Quick Mix IA et Mix Intelligent)', 'Jeu de volume : le titre en cours peut baisser doucement juste avant l\'arrivée du suivant pour la rendre plus forte', 'Nouvelle transition « Inversion des basses » : les deux titres jouent ensemble, puis d\'un coup sur un temps fort les basses passent au suivant', 'Repère Drop de l\'IA : plus jamais au même endroit que le Début']],
   ['3.19.0', ['Repères CUE posés par l\'IA sur chaque titre chargé : 1 Début, 2 Drop, 3 Refrain, 4 Sortie (petits drapeaux jaunes sur la forme d\'onde, hot cues au contour coloré)', 'Quick Mix IA : le suivant entre sur son repère Refrain, et la sortie préfère un vrai changement de section', 'Tes propres repères (hot cues pleins) restent prioritaires et ne sont jamais remplacés']],
@@ -1860,10 +1861,8 @@ async function addFiles(list) {
   status(files.length ? added + ' nouveau(x) morceau(x), ' + tracks.length + ' en tout.' : 'Aucun fichier audio trouvé dans ce dossier.');
   fillDecks();
 }
-function fillDecks() {
-  if (!decks[0].track && tracks[0]) decks[0].load(tracks[0]);
-  if (!decks[1].track && tracks[1]) decks[1].load(tracks[1]);
-}
+// Samuel veut des platines vides à l'ouverture : plus rien n'est chargé tout seul (Mix ou A/B chargent quand il le décide)
+function fillDecks() {}
 $('#files').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 $('#dir').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
 /* mémoire de l'appli (IndexedDB) */
