@@ -1466,7 +1466,7 @@ def judge(a, b, quick=False):
     return r
 
 
-def judge_fx(a, b, t):
+def judge_fx(a, b, t, avoid=''):
     """Effet ajouté seulement quand il apporte quelque chose. Retourne (effet, note, raison)."""
     sync = bpm_match(a.get('bpm'), b.get('bpm')) <= 0.08
     ck = cam_dist(a.get('camelot'), b.get('camelot')) <= 1
@@ -1500,6 +1500,16 @@ def judge_fx(a, b, t):
         c.append(('delay', 2.2, 'delay en sortie de boucle'))
     if t == 'spin':
         c.append(('reverb', 1.8, 'réverb sur le backspin'))
+    # Samuel veut beaucoup d'effets : chaque technique a toujours un effet qui lui va
+    base = {'fade': ('phaser', 'phaser pendant le mélange'), 'filter': ('flanger', 'flanger dans le filtre'), 'echo': ('reverb', 'réverb sur la sortie en écho'),
+            'loop': ('delay', 'delay en sortie de boucle'), 'roll': ('horn', 'corne sur le roll'), 'riser': ('siren', 'sirène pour la montée'),
+            'cut': ('repeat', 'beat repeat avant la coupure'), 'beatdrop': ('drop', 'impact sur le drop'), 'brake': ('reverb', 'réverb qui fait traîner la fin'),
+            'spin': ('laser', 'laser sur le backspin')}
+    if t in base:
+        c.append((base[t][0], 1.7, base[t][1]))
+    for alt, why in (('reverb', 'réverb sur le titre qui part'), ('delay', 'delay sur la sortie'), ('hpf', 'passe-haut sur le titre qui part')):
+        c.append((alt, 1.6, why))
+    c = [x for x in c if x[0] != avoid]
     return max(c, key=lambda x: x[1]) if c else ('', 0, '')
 
 
@@ -1633,7 +1643,9 @@ def qm_plan(a, b, now, quick, frm, hist, hot_b, st, target=20, Ea=None, Eb=None)
         style = 'echo' if style != 'filter' else 'filter'
     why = notes.get(style, (0, ''))[1]
     fx, sc, fwhy = judge_fx(a, b, style)
-    fx = fx if fx and fx != 'tease' and sc >= 1.9 and st.get('gap', 1) >= (2 if long else 1) and fx != st.get('fx') else ''
+    if fx == st.get('fx'):
+        fx, sc, fwhy = judge_fx(a, b, style, avoid=fx)
+    fx = fx if fx and fx != 'tease' and sc >= 1.6 else ''
     if fx:
         why += ' + ' + fwhy
     bars = (QM_BARS_LONG if mid else QM_BARS)[style]
@@ -1708,10 +1720,11 @@ def vary(tx, infos, seed=''):
         best = judge_fx(a, b, t)
         if fx not in FXS or (fx == 'tease' and best[0] != 'tease' and bpm_match(a['bpm'], b['bpm']) > 0.08):
             fx = ''
-        if not fx and best[1] >= 2.2:
+        if not fx and best[1] >= 1.7:
             fx = best[0]
-        if fx and ((out and fx == out[-1][2]) or sum(1 for h in out[-2:] if h[2]) >= 1):
-            fx = ''
+        if fx and out and fx == out[-1][2]:
+            alt = judge_fx(a, b, t, avoid=fx)
+            fx = alt[0] if alt[1] >= 1.7 else ''
         if fx == best[0] and best[2] and best[2] not in why:
             why += ' + ' + best[2]
         out.append((t, m, fx, clean_why(why)))
@@ -1838,7 +1851,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 23, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 24, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
