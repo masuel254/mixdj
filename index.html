@@ -179,7 +179,13 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .prog .add{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:#181b27;border:1px dashed #555b7a;color:#c9cbe0;font:700 15px Inter}
 .prog .lp{flex:none;margin-left:auto;min-height:26px;height:26px;padding:0 9px;border-radius:999px;background:#181b27;border:1px solid #2a2f45;color:#8a8fa8;font:700 11px Inter,sans-serif}
 .prog .lp.on{background:#2b2350;border-color:#7d6bff;color:#fff}
-.pw{display:inline-flex;gap:4px;align-items:center}
+#folderChips,#spChips{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px}
+#folderChips>button,.pw>button:first-child{width:100%;min-width:0;min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;text-align:left;white-space:nowrap;overflow:hidden}
+#folderChips small,#spChips small{flex:none;white-space:nowrap}
+.pw{display:flex;gap:5px;align-items:center;width:100%}
+.pw>button:first-child{flex:1}
+.pw>button.pa{flex:none;width:auto;min-width:104px}
+.ploop .chips button{min-height:34px;font-size:12px;padding:0 11px}
 .chips button.pa{min-height:40px;padding:0 11px;font-size:12px}
 .chips button.pa.in{background:#2b2350;border-color:#7d6bff;color:#fff}
 .ploop{margin-top:12px;padding:8px;border-radius:12px;background:#12141d}
@@ -530,9 +536,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.2';
+const VERSION = '3.22.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.22.3', ['Liste des playlists lisible : une ligne par playlist (nom, titres, durée, « + à la suite »)']],
   ['3.22.2', ['Mix IA et Quick Mix IA allument Aléatoire d\'office : l\'IA choisit l\'ordre des titres', 'Décoche Aléatoire pendant le Mix IA : les titres passent dans l\'ordre de la liste, l\'IA garde les transitions']],
   ['3.22.1', ['Mix IA : pendant que le serveur écoute les titres, le Mix ne suit plus l\'ordre de la liste ; il prend le titre qui va le mieux (tempo, tonalité) dans un ordre mélangé', 'Serveur : le Mix IA lit seulement le dossier choisi (plus rapide), message « lit la playlist » au lieu de « 0 / … »']],
   ['3.22.0', ['Plusieurs playlists à la suite : dans la liste des playlists, « + à la suite » ; la ligne programme sous le nom montre l\'ordre (× pour en retirer une, + pour en ajouter)', '🔁 À la fin : arrêter, rejouer la dernière playlist ou tout le programme ; une playlist qui repart efface ses points verts', 'Le titre en cours finit normalement avant de passer à la playlist suivante']],
