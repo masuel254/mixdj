@@ -513,9 +513,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.20.3';
+const VERSION = '3.21.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.21.0', ['Point vert = titre déjà passé depuis que la playlist a été chargée et lancée ; changer de playlist efface tous les points', 'Mix, Mix IA et Quick Mix IA ne jouent que les titres sans point vert, et s\'arrêtent quand toute la playlist est passée (appuie sur Mix pour la relancer)']],
   ['3.20.3', ['Point vert : il marque seulement les titres écoutés au moins 15 s depuis l\'ouverture de l\'appli (avant : toute la journée)']],
   ['3.20.2', ['À l\'ouverture, les deux platines sont vides : rien n\'est chargé tant que tu n\'appuies pas sur Mix, Mix IA, Quick Mix IA ou A / B']],
   ['3.20.1', ['Transitions automatiques (Mix, Mix IA, Quick Mix IA) : plus de corne, sirène, laser ni drop ; ces sons restent sur les pads pour toi']],
@@ -1704,7 +1705,7 @@ function spMatch(pl) {
   });
 }
 function spSelect(pl) {
-  spSel = pl; spSave(); played.clear();
+  spSel = pl; spSave(); played.clear(); HEARD.clear();
   if (pl) $('#folderSel').value = '';
   if (aiMix.on) aiStop();
   makeOrder(); renderList();
@@ -1768,7 +1769,8 @@ function renderSp() {
   $('#spDel').hidden = true;
 }
 $('#spDel').onclick = () => { if (!spSel) return; spLists = spLists.filter(p => p !== spSel); spSelect(null); };
-// titres déjà écoutés pendant CETTE session (depuis l'ouverture de l'appli), au moins 15 s : un petit point dans la liste
+// point vert = titre déjà passé depuis que cette playlist a été chargée et lancée (changer de playlist efface tout).
+// Le Mix et le Quick Mix ne jouent que les titres sans point, et s'arrêtent quand il n'en reste plus.
 const HEARD = new Set(); try { localStorage.removeItem('djmix-heard'); } catch (e) {}
 const heard = t => !!(t && t.key && HEARD.has(t.key));
 function markHeard(t) { if (!t || !t.key || heard(t)) return; HEARD.add(t.key); setTimeout(renderList, 0); }
@@ -1961,7 +1963,7 @@ $('#qmBtn').onclick = () => {
 $('#aiBtn').onclick = () => { if (aiMix.on && !auto && !radio.on && !qm.on) { startAuto(); return; } if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else aiStart(); };
 $('#shufBtn').onclick = () => { const on = !$('#shuffle').checked; setShuffle(on); status(on ? '🔀 Aléatoire : les titres passent dans le désordre, sans répétition.' : 'Ordre de la liste.'); };
 try { if (localStorage.getItem('djmix-shuf') === '1') { $('#shuffle').checked = true; $('#shufBtn').classList.add('on'); } } catch (e) {}
-$('#folderSel').onchange = () => { if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
+$('#folderSel').onchange = () => { HEARD.clear(); if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 // titre qui n'a pas pu se télécharger : on le met de côté 3 minutes, puis on le retente
 const missed = t => t && t.miss && Date.now() - t.miss < 180000;
 function nextTrack(current) {
@@ -1990,6 +1992,7 @@ function qToggle(t) {
 }
 // un titre de la file commence : on le retire ; file finie → on bascule sur la playlist choisie
 function qDone(t) {
+  markHeard(t);
   const i = queue.indexOf(t);
   if (i < 0) return;
   queue.splice(i, 1); qKeep = t; qPlayed.add(t);
@@ -2023,14 +2026,12 @@ function nextTrack0(current) {
   // aléatoire : on ne rejoue aucun titre avant d'avoir passé tous ceux du dossier, puis on rebat les cartes
   if ($('#shuffle').checked && !aiMix.on && order.length > 1) {
     if (current) played.add(current);
-    let c = order.map(k => tracks[k]).filter(t => !played.has(t));
-    if (!c.length) { played.clear(); makeOrder(); c = order.map(k => tracks[k]).filter(t => t !== current && !t.bad); }
-    return c[0];
+    const c = order.map(k => tracks[k]).filter(t => !played.has(t) && !heard(t) && t !== current && !t.bad);
+    return c[0] || null;
   }
   // après la file À suivre : on ne rejoue pas tout de suite les titres qu'elle vient de passer
-  for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t) && t !== current && !missed(t)) return t; }
-  qPlayed.clear();
-  return tracks[order[(i + 1) % order.length]];  // i = -1 si hors dossier : on repart du début
+  for (let j = 1; j <= order.length; j++) { const t = tracks[order[(i + j) % order.length]]; if (!qPlayed.has(t) && t !== current && !missed(t) && !heard(t)) return t; }
+  return null;  // tous les titres de la playlist sont passés
 }
 
 /* ---------- mode auto ---------- */
@@ -2039,6 +2040,7 @@ const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
+  if (order.length && order.every(i => heard(tracks[i]))) { HEARD.clear(); renderList(); }
   auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
   autoPaused = false;
   let L = liveDeck();
@@ -2068,6 +2070,7 @@ async function startAuto() {
   if (await toSelection()) return;
   prepNext();
 }
+function mixEnd() { const ai = aiMix.on; stopAuto(); if (ai) aiStop(); decks.forEach(d => d.endMsg = false); status('🏁 Toute la playlist est passée : le Mix est terminé. Appuie sur Mix pour la relancer.'); }
 function stopAuto() { if (typeof qmStop === 'function' && qm.on) qmStop(); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); }
 $('#autoBtn').onclick = () => radio.on ? status('En mode AirPlay, le mix est déjà automatique.') : auto ? (stopAuto(), status('Mix en pause. Les platines restent à toi.')) : startAuto();
 async function prepNext() {
@@ -2075,6 +2078,8 @@ async function prepNext() {
   if (prepping || !L.track) return; prepping = true;
   try {
     let t = nextTrack(L.track);
+    // plus de titre à jouer (playlist terminée) : la platine d'à côté ne doit pas relancer un titre déjà passé
+    if (!t && !N.playing && N.track) { N.stop(); N.track = null; N.buf = null; N.peaks = null; $('.ttl', N.el).textContent = 'Platine vide'; $('.bv', N.el).textContent = '--'; N.ui(); N.draw(); }
     if (t && N.track !== t) { N.stop(); for (let k = 0; k < 6 && t && !(await N.load(t)); k++) { if (!t.bad && !t.miss) break; t = nextTrack(L.track); } }
     else if (t && N.track === t && N.playing) N.stop();
     N.reset();
@@ -2113,9 +2118,9 @@ setInterval(async () => {
   if (L.playing && !L.loop && !L.hold && L.track && L.end < L.dur - 0.5 && L.pos() >= L.end && N.buf && !N.playing && !prepping) { mixing = true; curPlan = null; try { await doMix(L, N, 'cut'); } finally { mixing = false; } return; }
   // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
   if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
-  if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } return; }
+  if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } else if (!nextTrack(L.track)) mixEnd(); return; }
   if (!N.buf || N.playing) {
-    if (!N.buf) { prepNext(); holdLoop(L); }
+    if (!N.buf) { if (!nextTrack(L.track)) { if (!L.endMsg) { L.endMsg = true; status('🏁 Dernier titre de la playlist : le Mix s\'arrêtera à la fin.'); } return; } prepNext(); holdLoop(L); }
     return;
   }
   // le suivant vient d'arriver alors qu'on tournait en boucle : on enchaîne à la prochaine mesure
