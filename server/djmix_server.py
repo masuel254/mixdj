@@ -623,7 +623,7 @@ def render(style, A, B, T, bars):
         k = min(m, 441)
         Bx = B[:m].copy()
         Bx[:k] *= np.linspace(0, 1, k, dtype=np.float32)[:, None]
-        return np.clip(Bx + drop_boom()[:m], -1, 1).astype(np.float32), m
+        return np.clip(Bx, -1, 1).astype(np.float32), m
     if style == 'cut':
         k = min(len(B), 441)
         return (B[:k] * np.linspace(0, 1, k, dtype=np.float32)[:, None]).astype(np.float32), k
@@ -658,7 +658,7 @@ def render(style, A, B, T, bars):
         out = sweep(out, 'highpass', 30, 1200, 2.0)
         out = out + riser(pre)
         m = min(len(B), len(drop_boom()))
-        y = np.concatenate([out, fit(B, m) + drop_boom()[:m]])
+        y = np.concatenate([out, fit(B, m)])
         return np.clip(y, -1, 1).astype(np.float32), m
     if style == 'brake':
         out = A.copy()
@@ -1386,7 +1386,7 @@ def ask_ai(tr, order, journal=None):
         "beatdrop (Beat Drop : coupe sur le temps et le suivant arrive directement sur son refrain ou son drop), "
         "brake ou spin (arrêt vinyle ou backspin, surtout si les tempos diffèrent de plus de 8 %) ; "
         "une durée en mesures pour fade et filter : 8 ou 12 (jamais plus de 12), pour loop : 4 ou 8 ; "
-        "et un effet parmi horn (corne), siren (sirène), laser, drop, reverb (réverb sur le titre qui part), delay (delay en sortie), "
+        "et un effet parmi reverb (réverb sur le titre qui part), delay (delay en sortie), "
         "phaser ou flanger (sur le titre qui part pendant le mélange), hpf (filtre passe-haut qui vide le titre qui part), "
         "repeat (beat repeat : le dernier temps se répète avant l'arrivée du suivant), duck (jeu de volume : le titre en cours baisse juste avant l'arrivée), scratch (Scratch Intro : petit scratch d'un extrait du suivant juste avant son arrivée), "
         "tease (vocal tease : 8 mesures avant le passage, un court extrait du refrain suivant annonce la suite ; seulement si tempos proches et tonalités compatibles), ou \"\" pour aucun (au plus un enchaînement sur trois). "
@@ -1437,7 +1437,7 @@ def ask_ai(tr, order, journal=None):
     return None
 
 
-FXS = ('horn', 'siren', 'laser', 'drop', 'tease', 'scratch', 'reverb', 'delay', 'phaser', 'flanger', 'hpf', 'repeat', 'duck')
+FXS = ('tease', 'scratch', 'reverb', 'delay', 'phaser', 'flanger', 'hpf', 'repeat', 'duck')
 
 
 def ai_trans(x):
@@ -1542,7 +1542,7 @@ def judge_fx(a, b, t, avoid=''):
         c.append((alt, 1.6, why))
     if t in ('cut', 'beatdrop', 'swap', 'riser', 'roll'):
         c.append(('duck', 1.75, "jeu de volume : le titre baisse juste avant pour faire exploser l'arrivée"))
-    c = [x for x in c if x[0] != avoid]
+    c = [x for x in c if x[0] != avoid and x[0] not in ('horn', 'siren', 'laser', 'drop')]  # Samuel : pas de sons ajoutés
     return max(c, key=lambda x: x[1]) if c else ('', 0, '')
 
 
@@ -1884,7 +1884,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 25, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 26, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

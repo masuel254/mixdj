@@ -513,9 +513,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.20.0';
+const VERSION = '3.20.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.20.1', ['Transitions automatiques (Mix, Mix IA, Quick Mix IA) : plus de corne, sirène, laser ni drop ; ces sons restent sur les pads pour toi']],
   ['3.20.0', ['Nouvelle transition « Intro filtrée » : le titre suivant entre très tôt sous le titre en cours, filtré et sans basses, puis le filtre s\'ouvre et les basses s\'échangent (Mix IA, Quick Mix IA et Mix Intelligent)', 'Jeu de volume : le titre en cours peut baisser doucement juste avant l\'arrivée du suivant pour la rendre plus forte', 'Nouvelle transition « Inversion des basses » : les deux titres jouent ensemble, puis d\'un coup sur un temps fort les basses passent au suivant', 'Repère Drop de l\'IA : plus jamais au même endroit que le Début']],
   ['3.19.0', ['Repères CUE posés par l\'IA sur chaque titre chargé : 1 Début, 2 Drop, 3 Refrain, 4 Sortie (petits drapeaux jaunes sur la forme d\'onde, hot cues au contour coloré)', 'Quick Mix IA : le suivant entre sur son repère Refrain, et la sortie préfère un vrai changement de section', 'Tes propres repères (hot cues pleins) restent prioritaires et ne sont jamais remplacés']],
   ['3.18.2', ['Quick Mix IA : les effets se cumulent (ex. backspin + écho, coupure + beat repeat + corne), toujours choisis pour le passage']],
@@ -980,8 +981,9 @@ function hotOf(D) {
   return hot;
 }
 // l'effet qui apporte quelque chose à ce passage (même logique que le serveur)
+const NO_AUTO_FX = ['horn', 'siren', 'laser', 'drop'];
 function judgeFx(a, b, st, bpmA, all) {
-  const sync = bpmMatch(bpmA, b.bpm) <= 0.08, ck = camOk(a.cam, b.cam), dE = a.energy && b.energy ? b.energy / a.energy : 1, c = [];
+  const sync = bpmMatch(bpmA, b.bpm) <= 0.08, ck = camOk(a.cam, b.cam), dE = a.energy && b.energy ? b.energy / a.energy : 1; let c = [];
   if (st === 'cut' || st === 'beatdrop' || st === 'echo' || st === 'brake') c.push(['scratch', 2.5, 'scratch du suivant avant son entrée']);
   if ((st === 'roll' || st === 'riser' || st === 'beatdrop') && dE > 1.1) c.push(['horn', 2.3, 'corne sur le gros moment']);
   if ((st === 'fade' || st === 'loop') && dE > 1.05) c.push(['drop', 2.1, 'impact au changement de basse']);
@@ -1004,6 +1006,8 @@ function judgeFx(a, b, st, bpmA, all) {
   if (qm.lastFx) for (const x of c) if (x[0] === qm.lastFx) x[1] -= 1;
   if (st === 'spin' || st === 'brake') c.push(['echo', 1.9, 'écho qui prolonge le ' + (st === 'spin' ? 'backspin' : 'freinage')]);
   if (st === 'cut' || st === 'beatdrop') c.push(['horn', 1.65, 'corne à l\'arrivée du suivant']);
+  // Samuel : pas de corne, sirène, laser ni drop dans les transitions automatiques (les pads restent à la main)
+  c = c.filter(x => !NO_AUTO_FX.includes(x[0]));
   c.sort((x, y) => y[1] - x[1]);
   return all ? c : c[0] || ['', 0, ''];
 }
@@ -1084,7 +1088,7 @@ function plan(L, N, quick, keep) {
   const a = L.track, b = N.track, T = L.T, B = 4 * T, now = L.pos();
   // choix de l'IA : « technique/mesures/effet », ex. « fade/12/laser »
   const aiRaw = aiMix.on && aiMix.styles[b.key || b.name], aiP = (aiRaw || '').split('/'), aiWhy = aiP[3] || '';
-  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12].includes(+aiP[1]) ? +aiP[1] : +aiP[1] > 12 ? 12 : 0, aiFx = FX[aiP[2]] || DFX[aiP[2]] || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
+  const aiSt = TECH[aiP[0]] ? aiP[0] : '', aiBars = [4, 8, 12].includes(+aiP[1]) ? +aiP[1] : +aiP[1] > 12 ? 12 : 0, aiFx = (DFX[aiP[2]] && !NO_AUTO_FX.includes(aiP[2])) || aiP[2] === 'tease' || aiP[2] === 'scratch' ? aiP[2] : '';
   const chosen = aiSt || $('#tStyle').value, maxBars = lenBars(a, b);
   const diff = bpmMatch(L.bpmNow, b.bpm), canSync = diff <= 0.08;
   const dE = a.energy && b.energy ? b.energy / a.energy : 1;
@@ -2197,7 +2201,6 @@ async function doMix(L, N, p) {
   // effet choisi par l'IA : sur le drop, ou au moment où les basses s'échangent
   for (const f of [p.fx, p.fx2]) {
     if (f && DFX[f] && L.playing && !radio.on) { try { DFX[f](L, { t0, entry, len: p.bars * B, pre, Tr, B }); } catch (e) { console.error(e); } }
-    if (f && FX[f]) setTimeout(() => { if (auto && !radio.on) FX[f](); }, Math.max(0, ((pre ? entry : t0 + p.bars * B / 2) - ctx.currentTime) * 1000));
   }
   const nameT = TECH[style] || 'Enchaînement';
   status('🎧 ' + nameT + (p.bars ? ' sur ' + p.bars + ' mesure' + (p.bars > 1 ? 's' : '') : '') + (DFX_NAME[p.fx] ? ' + ' + DFX_NAME[p.fx] : '') + (DFX_NAME[p.fx2] ? ' + ' + DFX_NAME[p.fx2] : '') + ' → ' + N.track.name + (p.why ? ' · ' + p.why : ''));
@@ -2253,7 +2256,7 @@ async function doMix(L, N, p) {
       const s0 = L.pos(), beats = pre * 4, steps = [[0, 1], [0.5, 0.5], [0.75, 0.25], [0.875, 0.125]];
       for (const [f, lb] of steps) { await waitUntil(t0 + f * beats * Tr); if (!L.playing) break; L.loop = { s: s0, e: s0 + lb * L.T }; L.start(0, s0); }
     }
-    await waitUntil(entry); L.loop = null; L.stop(); FX.drop(); setXf(toN);
+    await waitUntil(entry); L.loop = null; L.stop(); setXf(toN);
   } else if (style === 'loop') {
     // Loop Transition : la dernière mesure tourne en boucle (de plus en plus filtrée) pendant que le suivant arrive
     // la boucle est posée tout de suite : la lecture ne boucle qu'en arrivant à la fin de la mesure
@@ -2263,13 +2266,13 @@ async function doMix(L, N, p) {
     await Promise.all([glide(0, 0.6, t0, len, v => L.setFilter(v), x => x * x), glide(fromX, toN, t0, len, setXf)]);
   } else if (style === 'beatdrop') {
     // Beat Drop : coupe nette sur le temps, le suivant arrive directement sur son drop, avec l'impact
-    startN(t0); if (L.src) L.src.stop(t0); atTime(t0, () => setXf(toN)); await waitUntil(t0); FX.drop(); setXf(toN);
+    startN(t0); if (L.src) L.src.stop(t0); atTime(t0, () => setXf(toN)); await waitUntil(t0); setXf(toN);
   } else if (style === 'cut') {
     startN(t0); if (L.src) L.src.stop(t0); atTime(t0, () => setXf(toN)); await waitUntil(t0); setXf(toN);
   } else if (style === 'brake') {
     startN(entry + (synced ? 0 : 0.05)); atTime(entry, () => setXf(toN)); await waitUntil(entry - 2 * Tr); L.brake(Tr * 2); await waitUntil(entry); setXf(toN);
   } else if (style === 'spin') {
-    startN(entry); atTime(entry, () => setXf(toN)); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); FX.laser(); await waitUntil(entry); setXf(toN);
+    startN(entry); atTime(entry, () => setXf(toN)); await waitUntil(entry - 1.5 * Tr); L.spin(Tr * 1.5); await waitUntil(entry); setXf(toN);
   } else { startN(ctx.currentTime + 0.01); setXf(toN); }
 
   L.loop = null; L.hold = false; L.stop(); L.reset(); N.setEq('low', 0); N.setEq('high', 0); setXf(toN);
