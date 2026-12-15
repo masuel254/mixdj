@@ -178,11 +178,25 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .prog .ar{color:#666a85;font-size:11px;flex:none}
 .prog .add{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:#181b27;border:1px dashed #555b7a;color:#c9cbe0;font:700 15px Inter}
 .prog .lp{flex:none;margin-left:auto;min-height:26px;height:26px;padding:0 9px;border-radius:999px;background:#181b27;border:1px solid #2a2f45;color:#8a8fa8;font:700 11px Inter,sans-serif}
-.prog .lp.on{background:#2b2350;border-color:#7d6bff;color:#fff}
+.prog .lp.lon{background:#2b2350;border-color:#7d6bff;color:#fff}
 #folderChips,#spChips{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:5px}
 #folderChips>button,.pw>button:first-child{width:100%;min-width:0;min-height:38px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 14px;text-align:left;white-space:nowrap;overflow:hidden}
 #folderChips small,#spChips small{flex:none;white-space:nowrap}
 .pw{display:flex;gap:5px;align-items:center;width:100%}
+.plb{justify-self:start;margin-top:2px;padding:0 7px;border-radius:999px;font:700 10px/16px Inter,sans-serif;color:#fff;background:#7b5cff44;border:1px solid #7d6bff;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selbox{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:14px;background:#1a1530;border:1px solid #7d6bff;margin:0 0 8px}
+.selbox div{flex:1;min-width:0}.selbox b{display:block;font:700 14px Inter,sans-serif;color:#fff}
+.selbox small{display:block;color:#b9b3e6;font:500 12px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.selbox button{flex:none;min-height:32px;padding:0 11px;font-size:12px;border-radius:16px}
+.selhint{color:#8a8fa8;font-size:12px;margin:0 2px 8px}
+#folderChips button.rw,#spChips button.rw{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:14px;background:#181b27;border:1px solid #2a2f45;color:#e6e7f2;font:600 14px Inter,sans-serif;text-align:left}
+button.rw .nb{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #555b7a;display:flex;align-items:center;justify-content:center;font:800 13px Inter,sans-serif;color:#fff}
+button.rw.ck{background:#221b3d!important;border-color:#7d6bff!important}button.rw.ck .nb{background:linear-gradient(135deg,#ff2e88,#7b5cff);border-color:transparent}
+button.rw .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.rw .nm em{font-style:normal;color:#ff5fa8;font-size:11px;font-weight:700;margin-left:6px}
+button.rw small{flex:none;color:#8a8fa8;font-weight:500}
+.prog .pc i{font-style:normal;flex:none;width:18px;height:18px;margin-left:-5px;border-radius:50%;background:#2a2f45;display:inline-flex;align-items:center;justify-content:center;font:800 10px Inter,sans-serif;color:#fff}
+.prog .pc.cur i{background:#fff3}.prog .pc{padding-right:10px}
 .pw>button:first-child{flex:1}
 .pw>button.pa{flex:none;width:auto;min-width:104px}
 .ploop .chips button{min-height:34px;font-size:12px;padding:0 11px}
@@ -472,9 +486,8 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
       <p class="empty" id="empty">Aucun titre. Mets ton lien Freebox dans les Réglages, ou ouvre Filtres puis « 📁 Dossier » pour prendre des MP3 sur le téléphone.</p>
     </div>
     <div class="pane" data-pane="lists" hidden>
-      <p class="small">Chaque dossier de ta Freebox est une playlist. Touche-en une pour ne mixer qu'elle.</p>
       <div class="chips" id="folderChips"></div>
-      <div class="ploop"><b>🔁 Quand la playlist (ou le programme) est finie</b><div class="chips" id="loopChips"></div></div>
+      <div class="ploop"><b>🔁 Quand la sélection est finie</b><div class="chips" id="loopChips"></div></div>
       <h3 class="sph">Spotify</h3>
       <p class="small">Colle le lien d'une playlist Spotify (Partager → Copier le lien). DJMix garde son ordre et mixe les titres que tu as en MP3 sur ta Freebox. Spotify ne laisse pas mixer sa musique : les titres manquants sont listés.</p>
       <div class="sbar"><label class="search"><input id="spUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/playlist/…"></label><button id="spGo">Importer</button></div>
@@ -501,7 +514,7 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <template id="deckT">
   <div class="deck">
-    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
+    <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span><span class="plb" hidden></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
     <div class="platw">
       <div class="pw hl" data-n="1"><canvas class="plat"></canvas><span class="hl pbtn" data-n="2"><button class="play" aria-label="Lecture"><svg class="i"><use href="#i-play"/></svg></button></span></div>
       <div class="vside hl" data-n="15"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
@@ -538,9 +551,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.22.5';
+const VERSION = '3.23.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.23.0', ['Choix des playlists plus clair : touche une playlist, elle prend le numéro suivant (1, 2, 3…) ; retouche pour l\'enlever ; cadre « Ma sélection » avec Effacer ; rien de coché = toute la Freebox', 'Sous chaque platine : la playlist 📁 du titre chargé', 'Ligne de la sélection numérotée sur l\'écran Mix']],
   ['3.22.5', ['Recherche : plus de zoom ni d\'écran qui flotte quand le clavier s\'ouvre ; la console se range le temps de taper pour voir les résultats']],
   ['3.22.4', ['Les playlists mises à la suite sont vidées à chaque ouverture de l\'appli']],
   ['3.22.3', ['Liste des playlists lisible : une ligne par playlist (nom, titres, durée, « + à la suite »)']],
@@ -1518,7 +1532,7 @@ class Deck {
     const stopSeek = ev => { if (seeking) { seeking = false; seekAt(ev); } };
     this.wave.addEventListener('pointerup', stopSeek); this.wave.addEventListener('pointercancel', () => seeking = false);
   }
-  ui() { $('.eject', this.el).hidden = !this.track; const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
+  ui() { $('.eject', this.el).hidden = !this.track; { const pl = $('.plb', this.el), f = this.track && this.track.folder; pl.hidden = !f; pl.textContent = f ? '📁 ' + f : ''; } const b = $('.play', this.el); b.innerHTML = '<svg class="i"><use href="#i-' + (this.playing ? 'pause' : 'play') + '"/></svg>'; b.classList.toggle('act', this.playing); }
   draw() {
     const c = this.wave, w = c.clientWidth, h = c.clientHeight, dpr = window.devicePixelRatio || 1;
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
@@ -1775,11 +1789,8 @@ $('#spGo').onclick = spImport;
 function renderSp() {
   const box = $('#spChips'); box.textContent = '';
   for (const pl of spLists) {
-    const m = spMatch(pl).filter(i => i >= 0).length, b = document.createElement('button');
-    b.className = spSel && spSel.id === pl.id ? 'sel sp' : 'sp'; b.append('● ' + pl.name);
-    const s = document.createElement('small'); s.textContent = ' ' + m + '/' + pl.items.length + (m < pl.items.length ? ' · ' + (pl.items.length - m) + ' manquant' + (pl.items.length - m > 1 ? 's' : '') : ''); b.append(s);
-    b.onclick = () => { spSelect(pl); showTab('tracks'); };
-    const w = document.createElement('span'); w.className = 'pw'; w.append(b, progBtn('sp:' + pl.id)); box.append(w);
+    const m = spMatch(pl).filter(i => i >= 0).length;
+    box.append(progRow('sp:' + pl.id, '🎧 ' + pl.name, m + '/' + pl.items.length + (m < pl.items.length ? ' · ' + (pl.items.length - m) + ' manquant' + (pl.items.length - m > 1 ? 's' : '') : '')));
   }
   // sous les playlists : pour chacune, la liste des titres manquants à ouvrir d'un geste
   const mb = $('#spMissBox'); mb.textContent = '';
@@ -1816,14 +1827,17 @@ function renderList() {
   sel.value = fs.includes(cur) ? cur : ''; sel.hidden = !fs.length;
   // playlists = dossiers
   const ch = $('#folderChips'); ch.textContent = '';
-  [''].concat(fs).forEach(f => {
-    const l = f ? tracks.filter(t => t.folder === f) : tracks, d = totalDur(l), b = document.createElement('button');
-    b.className = sel.value === f && !spSel ? 'sel' : ''; b.append(f || 'Tout');
-    const s = document.createElement('small'); s.textContent = ' ' + l.length + (d ? ' · ' + d : ''); b.append(s);
-    b.onclick = () => { if (spSel) { spSel = null; spSave(); } sel.value = f; sel.onchange(); showTab('tracks'); };
-    if (!f) { ch.append(b); return; }
-    const w = document.createElement('span'); w.className = 'pw'; w.append(b, progBtn('f:' + f)); ch.append(w);
-  });
+  // en haut : « Ma sélection » (ordre, titres, durée, Effacer) ; rien de coché = toute la Freebox
+  const sb = document.createElement('div');
+  if (prog.length) {
+    const all = prog.flatMap(k => progTracks(k)), d = totalDur(all);
+    sb.className = 'selbox'; const tx = document.createElement('div'), b1 = document.createElement('b'), s1 = document.createElement('small');
+    b1.textContent = 'Ma sélection : ' + prog.length + ' playlist' + (prog.length > 1 ? 's' : '');
+    s1.textContent = prog.map(progName).join(' › ') + ' · ' + all.length + ' titres' + (d ? ' · ' + d : ''); tx.append(b1, s1);
+    const ef = document.createElement('button'); ef.textContent = 'Effacer'; ef.onclick = progClear; sb.append(tx, ef);
+  } else { sb.className = 'selhint'; sb.textContent = 'Touche une playlist pour l\'ajouter : elle prend le numéro suivant. Retouche pour l\'enlever. Rien de coché = toute la Freebox.'; }
+  ch.append(sb);
+  fs.forEach(f => { const l = tracks.filter(t => t.folder === f), d = totalDur(l); ch.append(progRow('f:' + f, f, l.length + (d ? ' · ' + d : ''))); });
   if (!fs.length) ch.textContent = 'Pas encore de dossier : mets ton lien Freebox dans les Réglages.';
   renderProg();
   const q = normTxt($('#search').value.trim());
@@ -1843,7 +1857,7 @@ function renderList() {
   else if (so === 'dur') idx.sort((a, b) => (tracks[a].dur || 9e9) - (tracks[b].dur || 9e9));
   { const l = spM ? spM.filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(t => !sel.value || t.folder === sel.value), d = totalDur(l);
     const fo = $('#folderSel').value;
-    $('#listName').textContent = (spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox') + ' ▾';
+    $('#listName').textContent = (prog.length > 1 ? 'Ma sélection (' + prog.length + ')' : spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox') + ' ▾';
     const nb = l.filter(t => t.bad).length;
     $('#listInfo').textContent = q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' (toute la Freebox)' : l.length ? l.length + (d ? ' · ' + d : '') + ($('#shuffle').checked ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
     $('#listInfo').title = l.length + ' titres' + (d ? ', durée totale ' + d : ''); }
@@ -2121,7 +2135,7 @@ async function startAuto() {
 let prog = [], progLoop = 'stop';
 // le programme repart vide à chaque ouverture (comme les platines) ; le choix de boucle est gardé
 try { localStorage.removeItem('djmix-prog'); progLoop = localStorage.getItem('djmix-progl') || 'stop'; } catch (e) {}
-const LOOPS = { stop: 'Arrêter', last: 'Rejouer la dernière playlist', all: 'Rejouer tout le programme' };
+const LOOPS = { stop: 'Arrêter', last: 'Rejouer la dernière playlist', all: 'Rejouer toute la sélection' };
 function progSave() { try { localStorage.setItem('djmix-progl', progLoop); } catch (e) {} }
 const curSel = () => spSel ? 'sp:' + spSel.id : 'f:' + ($('#folderSel').value || '');
 function progName(k) { if (k.startsWith('sp:')) { const pl = spLists.find(x => x.id === k.slice(3)); return pl ? pl.name : null; } return k.slice(2) || 'Toute la Freebox'; }
@@ -2130,18 +2144,30 @@ function selectKey(k) {
   if (spSel) { spSel = null; spSave(); }
   $('#folderSel').value = k.slice(2); $('#folderSel').onchange(); return true;
 }
+const progTracks = k => k.startsWith('sp:') ? (() => { const pl = spLists.find(x => x.id === k.slice(3)); return pl ? spMatch(pl).filter(i => i >= 0).map(i => tracks[i]) : []; })() : tracks.filter(t => t.folder === k.slice(2));
+// toucher une playlist : elle prend le numéro suivant (la 1re devient tout de suite la playlist en cours) ; retoucher l'enlève
 function progToggle(k) {
   const i = prog.indexOf(k);
-  if (i >= 0) prog.splice(i, 1);
-  else { if (!prog.length && curSel() !== k) prog.push(curSel()); prog.push(k); status('➕ « ' + progName(k) + ' » passera après (' + prog.length + ' playlists à la suite).'); }
-  if (prog.length === 1 && prog[0] === curSel()) prog = [];
-  progSave(); renderList();
+  if (i >= 0) {
+    prog.splice(i, 1); progSave();
+    if (curSel() === k) selectKey(prog[Math.min(i, prog.length - 1)] || 'f:');
+    status('➖ « ' + progName(k) + ' » retirée de ta sélection.');
+  } else {
+    prog.push(k); progSave();
+    if (prog.length === 1 || prog.indexOf(curSel()) < 0) selectKey(prog[0]);
+    status(prog.length === 1 ? '▶ « ' + progName(k) + ' » est ta playlist n°1.' : '➕ « ' + progName(k) + ' » passera en n°' + prog.length + '.');
+  }
+  renderList();
 }
-function progBtn(k) {
-  const b = document.createElement('button'), i = prog.indexOf(k);
-  b.className = 'pa' + (i >= 0 ? ' in' : ''); b.textContent = i >= 0 ? '✓ ' + (i + 1) : '+ à la suite';
-  b.setAttribute('aria-label', i >= 0 ? 'Retirer du programme' : 'Jouer après la playlist en cours');
-  b.onclick = e => { e.stopPropagation(); progToggle(k); };
+function progClear() { prog = []; progSave(); selectKey('f:'); status('Sélection effacée : toute la Freebox.'); renderList(); }
+function progRow(k, name, info) {
+  const i = prog.indexOf(k), b = document.createElement('button');
+  b.className = 'rw' + (i >= 0 ? ' ck' : '');
+  const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = i >= 0 ? i + 1 : '';
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
+  if (curSel() === k && (auto || decks.some(d => d.playing))) { const e = document.createElement('em'); e.textContent = '▶ en cours'; nm.append(e); }
+  const sm = document.createElement('small'); sm.textContent = info;
+  b.append(nb, nm, sm); b.onclick = () => progToggle(k);
   return b;
 }
 function renderProg() {
@@ -2152,17 +2178,14 @@ function renderProg() {
   box.hidden = !prog.length && progLoop === 'stop'; box.textContent = '';
   if (box.hidden) return;
   prog.forEach((k, i) => {
-    if (i) { const a = document.createElement('span'); a.className = 'ar'; a.textContent = '›'; box.append(a); }
     const c = document.createElement('span'); c.className = 'pc' + (i === cur ? ' cur' : cur >= 0 && i < cur ? ' done' : '');
-    const n = document.createElement('span'); n.textContent = (i === cur ? '▶ ' : '') + progName(k); c.append(n);
+    const no = document.createElement('i'); no.textContent = i + 1;
+    const n = document.createElement('span'); n.textContent = (i === cur ? '▶ ' : '') + progName(k); c.append(no, n);
     c.onclick = () => { if (i !== cur) selectKey(k); };
-    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Retirer du programme');
-    x.onclick = e => { e.stopPropagation(); prog.splice(i, 1); if (prog.length === 1 && prog[0] === curSel()) prog = []; progSave(); renderList(); };
-    c.append(x); box.append(c);
+    box.append(c);
   });
-  const add = document.createElement('button'); add.className = 'add'; add.textContent = '+'; add.setAttribute('aria-label', 'Ajouter une playlist à la suite'); add.onclick = () => showTab('lists'); box.append(add);
-  const lp = document.createElement('button'); lp.className = 'lp' + (progLoop !== 'stop' ? ' on' : '');
-  lp.textContent = progLoop === 'stop' ? '🔁 Boucle' : progLoop === 'all' && prog.length > 1 ? '🔁 Tout' : '🔁 Boucle';
+  const lp = document.createElement('button'); lp.className = 'lp' + (progLoop !== 'stop' ? ' lon' : '');
+  lp.textContent = '🔁 Boucle';
   lp.setAttribute('aria-label', 'À la fin : ' + LOOPS[progLoop]);
   lp.onclick = () => { const ks = Object.keys(LOOPS); progLoop = ks[(ks.indexOf(progLoop) + 1) % ks.length]; if (progLoop === 'all' && prog.length < 2) progLoop = 'stop'; progSave(); renderList(); status('🔁 À la fin : ' + LOOPS[progLoop].toLowerCase() + '.'); };
   box.append(lp);
