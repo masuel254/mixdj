@@ -513,9 +513,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.20.2';
+const VERSION = '3.20.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.20.3', ['Point vert : il marque seulement les titres écoutés au moins 15 s depuis l\'ouverture de l\'appli (avant : toute la journée)']],
   ['3.20.2', ['À l\'ouverture, les deux platines sont vides : rien n\'est chargé tant que tu n\'appuies pas sur Mix, Mix IA, Quick Mix IA ou A / B']],
   ['3.20.1', ['Transitions automatiques (Mix, Mix IA, Quick Mix IA) : plus de corne, sirène, laser ni drop ; ces sons restent sur les pads pour toi']],
   ['3.20.0', ['Nouvelle transition « Intro filtrée » : le titre suivant entre très tôt sous le titre en cours, filtré et sans basses, puis le filtre s\'ouvre et les basses s\'échangent (Mix IA, Quick Mix IA et Mix Intelligent)', 'Jeu de volume : le titre en cours peut baisser doucement juste avant l\'arrivée du suivant pour la rendre plus forte', 'Nouvelle transition « Inversion des basses » : les deux titres jouent ensemble, puis d\'un coup sur un temps fort les basses passent au suivant', 'Repère Drop de l\'IA : plus jamais au même endroit que le Début']],
@@ -1237,7 +1238,7 @@ class Deck {
 
   async load(track) {
     audio();
-    this.stop(); this.loop = null; this.hold = false; this.track = track; this.buf = null; this.qmFrom = null;
+    this.stop(); this.loop = null; this.hold = false; this.heardS = 0; this.track = track; this.buf = null; this.qmFrom = null;
     $('.ttl', this.el).textContent = 'Chargement… ' + track.name;
     $('.bv', this.el).textContent = '…';
     try {
@@ -1290,7 +1291,7 @@ class Deck {
     if (this.loop) { s.loop = true; s.loopStart = this.loop.s; s.loopEnd = this.loop.e; }
     s.connect(this.in); s.start(t, clamp(this.offset, 0, this.dur - 0.01));
     s.onended = () => { if (this.src === s) { this.playing = false; this.src = null; this.offset = this.dur; this.ui(); } };
-    this.src = s; this.t0 = t; this.playing = true; this.ui(); markHeard(this.track);
+    this.src = s; this.t0 = t; this.playing = true; this.ui();
     nowMeta(this.track);
   }
   kill() { if (this.src) { const s = this.src; this.src = null; s.onended = null; try { s.stop(); } catch (e) {} } }
@@ -1767,15 +1768,11 @@ function renderSp() {
   $('#spDel').hidden = true;
 }
 $('#spDel').onclick = () => { if (!spSel) return; spLists = spLists.filter(p => p !== spSel); spSelect(null); };
-// titres déjà écoutés (12 dernières heures) : un petit point dans la liste
-let HEARD = {}; try { HEARD = JSON.parse(localStorage.getItem('djmix-heard') || '{}'); } catch (e) {}
-const heard = t => t && t.key && Date.now() - (HEARD[t.key] || 0) < 12 * 3600e3;
-function markHeard(t) {
-  if (!t || !t.key || heard(t)) return;
-  const lim = Date.now() - 12 * 3600e3; for (const k in HEARD) if (HEARD[k] < lim) delete HEARD[k];
-  HEARD[t.key] = Date.now(); try { localStorage.setItem('djmix-heard', JSON.stringify(HEARD)); } catch (e) {}
-  setTimeout(renderList, 0);
-}
+// titres déjà écoutés pendant CETTE session (depuis l'ouverture de l'appli), au moins 15 s : un petit point dans la liste
+const HEARD = new Set(); try { localStorage.removeItem('djmix-heard'); } catch (e) {}
+const heard = t => !!(t && t.key && HEARD.has(t.key));
+function markHeard(t) { if (!t || !t.key || heard(t)) return; HEARD.add(t.key); setTimeout(renderList, 0); }
+setInterval(() => { for (const d of decks) if (d.playing && d.track && !paused && !d.scr && ctx && ctx.state === 'running') { d.heardS = (d.heardS || 0) + 1; if (d.heardS >= 15) markHeard(d.track); } }, 1000);
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
   $('#empty').style.display = tracks.length ? 'none' : '';
