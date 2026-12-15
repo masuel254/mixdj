@@ -507,9 +507,10 @@ button.on::after,button.act::after{content:"";position:absolute;top:4px;right:4p
 
 <script>
 {
-const VERSION = '3.15.0';
+const VERSION = '3.16.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.16.0', ['Scratch à la main : pose le doigt sur le disque qui tourne, il s\'arrête et suit ton doigt en avant et en arrière comme un vrai vinyle ; lâche, la musique repart', 'Petit toucher rapide sur le disque : pause / lecture, comme avant']],
   ['3.15.0', ['Mode avancé : nouveaux pads Réverb, Delay, Phaser, Beat repeat, Passe-haut et Passe-bas (en plus d\'Écho, Boucle, Roll, Flanger, Arrêt, Backspin)', 'Mode avancé : 4 hot cues par platine (touche = poser puis sauter au repère, appui long = effacer), gardés pour chaque titre', 'Mix IA et Quick Mix IA : l\'IA peut maintenant poser réverb, delay, phaser, flanger, passe-haut ou beat repeat sur le titre qui part, quand ça sert l\'enchaînement']],
   ['3.14.0', ['Bouton Pause (jaune) à gauche du crossfader : tout se fige, même en pleine transition ; retouche pour reprendre exactement au même endroit', 'Bouton Arrêt (rouge) à droite du crossfader : tout s\'arrête (musique, Mix, Mix IA, Quick Mix)', 'Les boutons Boucle A / Boucle B sont rangés dans ✨ Effets']],
   ['3.13.3', ['Changement de playlist pendant le Mix : le titre en cours s\'efface en fondu (8 mesures, 4 en Quick Mix) au lieu d\'être coupé net']],
@@ -576,10 +577,31 @@ function route() {
   } else { if (player.srcObject) { player.pause(); player.srcObject = null; } analyser.connect(ctx.destination); }
   routed = want;
 }
+let scrReady = false;
+const SCR_CODE = `class S extends AudioWorkletProcessor {
+  constructor() { super(); this.L = null; this.p = 0; this.v = 0; this.t = 0; this.n = 0;
+    this.port.onmessage = e => { const d = e.data; if (d.L) { this.L = d.L; this.R = d.R; this.p = d.pos; this.v = 0; this.t = 0; } if (d.t !== undefined) this.t = d.t; if (d.off) this.L = null; }; }
+  process(i, o) {
+    const out = o[0], a = out[0], b = out[1] || out[0];
+    if (!this.L) { a.fill(0); if (out[1]) out[1].fill(0); return true; }
+    const N = this.L.length;
+    for (let k = 0; k < a.length; k++) {
+      this.v += (this.t - this.v) * 0.004;
+      const p = Math.min(N - 2, Math.max(0, this.p)), j = p | 0, f = p - j;
+      a[k] = this.L[j] * (1 - f) + this.L[j + 1] * f; b[k] = this.R[j] * (1 - f) + this.R[j + 1] * f;
+      this.p = Math.min(N - 2, Math.max(0, this.p + this.v));
+    }
+    if (++this.n % 6 === 0) this.port.postMessage(this.p);
+    return true;
+  }
+}
+registerProcessor('djscratch', S);`;
 function audio() {
   if (ctx) { if (paused) { paused = false; pauseUi(); } if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
+  // scratch à la main : un petit moteur (AudioWorklet) lit le disque à la vitesse et dans le sens du doigt
+  try { ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([SCR_CODE], { type: 'application/javascript' }))).then(() => { scrReady = true; }).catch(() => {}); } catch (e) {}
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   master = ctx.createGain(); master.gain.value = 0.9;
   comp = ctx.createDynamicsCompressor();
@@ -1099,6 +1121,7 @@ class Deck {
   get T() { return this.track && this.track.bpm ? 60 / this.track.bpm : 0.5; }
   get bpmNow() { return this.track && this.track.bpm ? this.track.bpm * this.rate : 0; }
   pos() {
+    if (this.scr) return this.scr.vp;
     if (!this.playing) return this.offset;
     let p = this.offset + Math.max(0, ctx.currentTime - this.t0) * this.rate;
     if (this.loop && p > this.loop.e) p = this.loop.s + (p - this.loop.s) % (this.loop.e - this.loop.s);
@@ -1170,6 +1193,21 @@ class Deck {
   stop() { if (this.playing) this.offset = this.pos(); this.kill(); this.playing = false; this.ui(); }
   toggle() { if (!this.buf || document.body.classList.contains('radio')) return; this.playing ? this.stop() : this.start(); }
   seek(p) { p = clamp(p, 0, this.dur - 0.05); if (this.playing) this.start(0, p); else { this.offset = p; this.draw(); } }
+  // la main se pose sur le disque qui tourne : il s'arrête, puis suit le doigt (avant, arrière), comme un vrai vinyle
+  scrStart() {
+    if (!scrReady || !this.playing || !this.buf || this.scr) return false;
+    if (!this.scrN) { this.scrN = new AudioWorkletNode(ctx, 'djscratch', { outputChannelCount: [2] }); this.scrN.connect(this.in); this.scrN.port.onmessage = e => { if (this.scr) this.scr.vp = this.scr.from + e.data / this.buf.sampleRate; }; }
+    const p = this.pos(), sr = this.buf.sampleRate, from = Math.max(0, p - 8), to = Math.min(this.dur, p + 8);
+    const i0 = Math.floor(from * sr), i1 = Math.floor(to * sr), L = this.buf.getChannelData(0).slice(i0, i1), R = (this.buf.numberOfChannels > 1 ? this.buf.getChannelData(1) : this.buf.getChannelData(0)).slice(i0, i1);
+    this.scr = { from, vp: p, loop: this.loop }; this.loop = null; this.kill();
+    this.scrN.port.postMessage({ L, R, pos: (p - from) * sr }, [L.buffer, R.buffer]);
+    return true;
+  }
+  scrMove(speed) { if (this.scr) this.scrN.port.postMessage({ t: clamp(speed, -4, 4) }); }
+  scrEnd() {
+    if (!this.scr) return; const vp = this.scr.vp; this.scr = null;
+    this.scrN.port.postMessage({ off: 1 }); this.offset = vp; this.playing = false; this.start(0, vp);
+  }
   setRate(r) {
     if (this.playing) { this.offset = this.pos(); this.t0 = ctx.currentTime; }
     this.rate = r; if (this.src) setP(this.src.playbackRate, r, 0.005);
@@ -1944,6 +1982,7 @@ setInterval(async () => {
   if (!mixing) for (const d of decks) if (d.playing && !d.loop && !d.hold && d.track && d.end < d.dur - 0.5 && d.pos() >= d.end + 0.05 && !(auto && d === liveDeck() && other(d).buf && !other(d).playing)) { d.stop(); d.offset = d.end; }
   if (!auto || mixing) return;
   const L = liveDeck(), N = other(L);
+  if (L.scr || N.scr) return;
   if (L.playing && !L.loop && !L.hold && L.track && L.end < L.dur - 0.5 && L.pos() >= L.end && N.buf && !N.playing && !prepping) { mixing = true; curPlan = null; try { await doMix(L, N, 'cut'); } finally { mixing = false; } return; }
   // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
   if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
@@ -2134,15 +2173,16 @@ function drawKnobs() { for (const [k, inp] of knobs) { const r = ((+inp.value - 
 const plats = decks.map(d => {
   const c = $('.plat', d.el); let drag = null;
   const ang = e => { const r = c.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); };
-  c.addEventListener('pointerdown', e => { e.preventDefault(); audio(); c.setPointerCapture(e.pointerId); drag = { a: ang(e), moved: 0, t: Date.now(), base: 1 + d.tempo, last: Date.now() }; });
+  c.addEventListener('pointerdown', e => { e.preventDefault(); audio(); c.setPointerCapture(e.pointerId); drag = { a: ang(e), moved: 0, t: Date.now(), base: 1 + d.tempo, last: Date.now(), ts: e.timeStamp }; drag.scr = d.scrStart(); });
   c.addEventListener('pointermove', e => {
     if (!drag || !d.buf) return;
     let da = ang(e) - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
     drag.a = ang(e); drag.moved += Math.abs(da);
-    if (d.playing) { const now = Date.now(), dt = Math.max(8, now - drag.last); drag.last = now; d.setRate(clamp(drag.base * (1 + da / dt * 40), 0.3, 2)); }
+    if (drag.scr) { const dt = Math.max(4, e.timeStamp - drag.ts) / 1000; drag.ts = e.timeStamp; d.scrMove(da / (2 * Math.PI) * 1.8 / dt); clearTimeout(drag.still); drag.still = setTimeout(() => d.scrMove(0), 60); }
+    else if (d.playing) { const now = Date.now(), dt = Math.max(8, now - drag.last); drag.last = now; d.setRate(clamp(drag.base * (1 + da / dt * 40), 0.3, 2)); }
     else d.seek(d.pos() + da / (2 * Math.PI) * 1.8);
   });
-  const up = () => { if (!drag) return; if (drag.moved < 0.15 && Date.now() - drag.t < 400) d.toggle(); else if (d.playing) d.setRate(drag.base); drag = null; };
+  const up = () => { if (!drag) return; clearTimeout(drag.still); if (drag.scr) d.scrEnd(); if (drag.moved < 0.15 && Date.now() - drag.t < 400) d.toggle(); else if (d.playing && !drag.scr) d.setRate(drag.base); drag = null; };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   return c;
 });
