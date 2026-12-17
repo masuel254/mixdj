@@ -584,9 +584,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.1';
+const VERSION = '3.27.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.2', ['CarPlay et écran verrouillé : les boutons Suivant et Précédent marchent (iOS les laissait grisés)']],
   ['3.27.1', ['Quick Mix IA : la sortie peut se placer jusqu\'à 7 s avant ou après la durée choisie (avant 5 s), pour toutes les durées']],
   ['3.27.0', ['Bouton d\'ordre à 3 états : Aléatoire (vrai hasard) → À la suite (ordre de la liste) → Plus adapté (le titre restant qui fera la meilleure transition : tempo, tonalité, énergie)', 'Mix IA et Quick Mix IA se mettent d\'office sur « Plus adapté » (l\'ordre de l\'IA), tu peux changer']],
   ['3.26.0', ['Écran resserré (maquette 1) : barre du haut, disques, Écho/Filtre et lignes de titres plus fins, pour voir plus de titres', 'La ligne de sélection n\'apparaît que si plusieurs playlists sont choisies']],
@@ -735,6 +736,7 @@ function audio() {
   try { streamDest = ctx.createMediaStreamDestination(); } catch (e) { streamDest = null; }
   route();
   decks.forEach(d => d.build()); applyXf();
+  setTimeout(mediaKeys, 500);
   drawViz();
   return ctx;
 }
@@ -2769,6 +2771,7 @@ function radioShow(j) {
 }
 function radioPlay() {
   const p = player.play();
+  setTimeout(mediaKeys, 500);
   if (p && p.catch) p.catch(() => { radioMsg('Touche l\'écran (n\'importe où) pour lancer le son sur l\'enceinte.'); document.addEventListener('pointerdown', () => player.play().catch(() => {}), { once: true }); });
 }
 function picker() {
@@ -2918,21 +2921,28 @@ function keepAlive() {
 setInterval(keepAlive, 1000);
 ['visibilitychange', 'pageshow', 'focus'].forEach(ev => addEventListener(ev, () => setTimeout(keepAlive, 300)));
 document.addEventListener('visibilitychange', () => setTimeout(keepAlive, 300));
-try {
-  navigator.mediaSession.setActionHandler('play', () => { if (paused) { setPause(false); return; } audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
-  navigator.mediaSession.setActionHandler('pause', () => { if (decks.some(d => d.playing)) { setPause(true); return; } const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
-  navigator.mediaSession.setActionHandler('nexttrack', skipNext);
+// boutons de la voiture (CarPlay), des écouteurs et de l'écran verrouillé.
+// iOS oublie les boutons suivant / précédent déclarés avant que le son démarre (ils restent grisés) :
+// on les redéclare au démarrage du son, à chaque titre et toutes les 5 s.
+function mediaKeys() {
+  if (!('mediaSession' in navigator)) return;
+  const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
+  set('play', () => { if (paused) { setPause(false); return; } audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
+  set('pause', () => { if (decks.some(d => d.playing)) { setPause(true); return; } const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
+  set('nexttrack', skipNext);
   // précédent : on reprend le titre en cours au début
-  navigator.mediaSession.setActionHandler('previoustrack', () => { const d = liveDeck(); if (d.buf && !radio.on) { cancelSched(); d.seek((d.track && d.track.start) || 0); } });
-} catch (e) {}
+  set('previoustrack', () => { const d = liveDeck(); if (d.buf && !radio.on) { cancelSched(); d.seek((d.track && d.track.start) || 0); } });
+}
+mediaKeys();
 // barre de progression de CarPlay et de l'écran verrouillé
+setInterval(() => { if (ctx && (decks.some(d => d.playing) || radio.on)) mediaKeys(); }, 5000);
 setInterval(() => {
   try {
     if (radio.on || !navigator.mediaSession.setPositionState) return;
     const d = liveDeck(); if (!d.buf || !d.track) return;
     const dur = Math.max(1, d.end), pos = clamp(d.pos(), 0, dur);
     navigator.mediaSession.setPositionState({ duration: dur, position: pos, playbackRate: d.playing ? Math.max(0.5, d.rate) : 1 });
-    if (d.track !== nowMeta.t) { nowMeta.t = d.track; nowMeta(d.track); }
+    if (d.track !== nowMeta.t) { nowMeta.t = d.track; nowMeta(d.track); mediaKeys(); }
   } catch (e) {}
 }, 1000);
 /* ---------- import depuis un lien de partage Freebox ---------- */
