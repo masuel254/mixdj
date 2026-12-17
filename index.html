@@ -432,7 +432,7 @@ canvas.plat{width:80%;margin:0 auto}
       <dt>13 · Tempo</dt><dd>La vitesse du morceau, en battements par minute (BPM). Plus vite à droite, plus lent à gauche.</dd>
       <dt>14 · SYNC</dt><dd>Met cette platine exactement à la même vitesse que l'autre et cale les temps ensemble, pour que les deux grosses caisses tapent au même moment. Indispensable avant de mélanger deux morceaux.</dd>
       <dt>15 · Volume</dt><dd>Le curseur debout à côté de chaque disque, avec + et − pour monter ou baisser.</dd>
-      <dt>22 · Hot cues</dt><dd>Dès qu'un titre est chargé, l'IA pose 4 repères (contour coloré) : 1 Début, 2 Drop, 3 Refrain, 4 Sortie. Ils se voient en petits drapeaux jaunes sur la forme d'onde, et le Quick Mix IA s'en sert pour caler ses transitions. Un repère que tu poses toi-même (plein) n'est jamais remplacé. 4 repères par titre. Touche un numéro vide : il retient l'endroit (sur le temps). Touche-le ensuite : la platine saute à ce repère. Appui long : le repère est effacé. Ils restent enregistrés pour chaque titre.</dd>
+      <dt>22 · Hot cues</dt><dd>Dès qu'un titre est chargé, l'IA pose 4 repères (contour coloré) : 1 Début, 2 Drop, 3 Refrain, 4 Sortie. Ils ne s'affichent plus sur la forme d'onde (seule la barre jaune du prochain enchaînement reste), mais le Quick Mix IA s'en sert pour caler ses transitions. Un repère que tu poses toi-même (plein) n'est jamais remplacé. 4 repères par titre. Touche un numéro vide : il retient l'endroit (sur le temps). Touche-le ensuite : la platine saute à ce repère. Appui long : le repère est effacé. Ils restent enregistrés pour chaque titre.</dd>
       <dt>16 · Pads</dt><dd>Réverb : le son résonne comme dans une grande salle. Delay : le son se répète en rythme (croches). Phaser : son qui tourne et ondule. Beat repeat : le dernier temps se répète. Passe-haut / Passe-bas : le filtre enlève les basses ou les aigus en douceur. Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
       <dt>17 · Aléatoire</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
       <dt>18 · Mix IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
@@ -587,9 +587,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.4';
+const VERSION = '3.27.5';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.5', ['Formes d\'onde plus lisibles : les repères jaunes numérotés 1 à 4 ne s\'affichent plus (le mix automatique s\'en sert toujours)', 'Seule reste la barre qui marque où commence le passage à la chanson suivante']],
   ['3.27.4', ['Bouton Précédent de la voiture : un appui revient au début du titre, deux appuis (ou un appui au tout début du titre) reviennent au titre précédent, et ainsi de suite']],
   ['3.27.3', ['CarPlay : le son des platines passe par un lecteur que l\'iPhone reconnaît, pour que les boutons Suivant / Précédent de la voiture arrivent à DJMix (réglage « Voiture » dans ⚙️, à décocher si le son grésille)']],
   ['3.27.2', ['CarPlay et écran verrouillé : les boutons Suivant et Précédent marchent (iOS les laissait grisés)']],
@@ -1654,7 +1655,7 @@ class Deck {
         const cp = curPlan && auto && this === liveDeck() && this.playing ? curPlan : null;
         if (cp) { g.fillStyle = '#ffe14d'; g.fillRect(cp.at / D * w - 1, 0, 2, h); }
       }
-      if (tk && tk.cues && D) tk.cues.forEach((v, i) => { if (v == null) return; const x = v / D * w; g.fillStyle = '#ffe14d'; g.fillRect(x - 0.5, 0, 1, h); g.fillRect(x - 0.5, 0, 9, 9); g.fillStyle = '#111'; g.font = 'bold 8px sans-serif'; g.fillText(String(i + 1), x + 1.5, 7.5); });
+      // repères 1 à 4 : gardés pour le mix, plus dessinés sur la forme d'onde (v3.27.5)
       if (this.loop) { g.fillStyle = 'rgba(255,230,0,.25)'; g.fillRect(this.loop.s / this.dur * w, 0, (this.loop.e - this.loop.s) / this.dur * w, h); }
       g.fillStyle = '#fff'; g.fillRect(pos * w - 1, 0, 2, h);
       const P = this.pos();
