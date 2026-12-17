@@ -587,9 +587,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.3';
+const VERSION = '3.27.4';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.4', ['Bouton Précédent de la voiture : un appui revient au début du titre, deux appuis (ou un appui au tout début du titre) reviennent au titre précédent, et ainsi de suite']],
   ['3.27.3', ['CarPlay : le son des platines passe par un lecteur que l\'iPhone reconnaît, pour que les boutons Suivant / Précédent de la voiture arrivent à DJMix (réglage « Voiture » dans ⚙️, à décocher si le son grésille)']],
   ['3.27.2', ['CarPlay et écran verrouillé : les boutons Suivant et Précédent marchent (iOS les laissait grisés)']],
   ['3.27.1', ['Quick Mix IA : la sortie peut se placer jusqu\'à 7 s avant ou après la durée choisie (avant 5 s), pour toutes les durées']],
@@ -2732,6 +2733,19 @@ $('#cueBtn').onclick = () => { audio(); const L = liveDeck(); if (L.track) { L.l
 ['A', 'B'].forEach((id, i) => $('#loop' + id).onclick = () => { audio(); const p = decks[i].el.querySelector('[data-p=loop4]'); if (p) p.click(); });
 setInterval(() => decks.forEach((d, i) => $('#loop' + 'AB'[i]).classList.toggle('on', !!d.loop)), 250);
 // historique des titres joués
+// titres joués depuis l'ouverture, pour le bouton Précédent de la voiture
+const backList = []; let prevAt = 0, backTo = null;
+function prevKey() {
+  const d = liveDeck(); if (!d.buf || radio.on || mixing) return;
+  const now = Date.now(), from = (d.track && d.track.start) || 0, quick = now - prevAt < 4000 || d.pos() - from < 4;
+  prevAt = now;
+  if (quick) {
+    if (backList.length && backList[backList.length - 1] === d.track) backList.pop();
+    const t = backList.pop() || (hist.map(h => tracks.find(x => x.key === h.k)).find(x => x && x !== d.track && !x.bad));
+    if (t && t !== d.track) { backTo = t; backList.push(t); status('⏮ Retour au titre précédent : ' + t.name); skipNext(t); return; }
+  }
+  cancelSched(); d.seek(from);
+}
 const LSH = 'djmix-hist';
 let hist = []; try { hist = JSON.parse(localStorage.getItem(LSH) || '[]'); } catch (e) {}
 let histLast = null;
@@ -2740,6 +2754,7 @@ setInterval(() => {
   const L = liveDeck();
   if (!L.playing || !L.track || L.track === histLast || L.pos() < 8) return;
   histLast = L.track;
+  if (L.track === backTo) backTo = null; else if (backList[backList.length - 1] !== L.track) { backList.push(L.track); if (backList.length > 100) backList.shift(); }
   hist = hist.filter(h => h.k !== L.track.key); hist.unshift({ k: L.track.key, n: L.track.name, t: Date.now() }); hist.length = Math.min(hist.length, 80);
   try { localStorage.setItem(LSH, JSON.stringify(hist)); } catch (e) {}
   if (!$('#hist').hidden) renderHist();
@@ -2895,15 +2910,15 @@ if (window.WebKitPlaybackTargetAvailabilityEvent) {
   $('#airBtn').onclick = () => { audio(); route(); try { player.webkitShowPlaybackTargetPicker(); } catch (e) {} };
 }
 /* bouton SUIVANT : transition tout de suite vers le titre suivant */
-async function skipNext() {
-  if (radio.on) return radioNext();
+async function skipNext(want) {
+  if (radio.on) return want ? null : radioNext();
   audio();
   if (mixing) return;
   const L = liveDeck(), N = other(L);
   if (!L.track && !tracks.length) { status('Ajoute d\'abord des titres.'); return; }
   mixing = true; $('#nextBtn').classList.add('on');
   try {
-    const t = L.track ? nextTrack(L.track) : tracks[order[0]];
+    const t = want || (L.track ? nextTrack(L.track) : tracks[order[0]]);
     if (t && (N.track !== t || !N.buf || N.playing)) { N.stop(); status('Préparation de ' + t.name + '…'); if (!(await N.load(t))) return; }
     N.reset();
     curPlan = null;
@@ -2911,7 +2926,7 @@ async function skipNext() {
   } catch (e) { console.error(e); }
   finally { mixing = false; $('#nextBtn').classList.remove('on'); }
 }
-$('#nextBtn').onclick = skipNext;
+$('#nextBtn').onclick = () => skipNext();
 // le titre qui joue n'est pas dans la playlist choisie : on passe tout de suite (au prochain temps) au 1er titre de la playlist
 async function toSelection() {
   if (radio.on || mixing || !order.length) return false;
@@ -2955,9 +2970,9 @@ function mediaKeys() {
   const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) {} };
   set('play', () => { if (paused) { setPause(false); return; } audio(); if (autoPaused) { startAuto(); return; } const d = liveDeck(); if (ctx.state === 'running' && !d.playing) d.toggle(); });
   set('pause', () => { if (decks.some(d => d.playing)) { setPause(true); return; } const was = auto; decks.forEach(d => d.playing && d.stop()); auto = false; $('#autoBtn').classList.remove('on'); $$('.sync').forEach(b => b.classList.remove('act')); autoPaused = was; });
-  set('nexttrack', skipNext);
-  // précédent : on reprend le titre en cours au début
-  set('previoustrack', () => { const d = liveDeck(); if (d.buf && !radio.on) { cancelSched(); d.seek((d.track && d.track.start) || 0); } });
+  set('nexttrack', () => skipNext());
+  // précédent : 1er appui = début du titre, 2e appui (moins de 4 s après, ou titre à peine commencé) = titre précédent
+  set('previoustrack', prevKey);
 }
 mediaKeys();
 // barre de progression de CarPlay et de l'écran verrouillé
