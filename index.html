@@ -360,6 +360,9 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="row"><button id="upd">Rechercher une nouvelle version</button></div>
     <p id="updMsg" class="msg"></p>
     <p class="small">Les mises à jour s'installent toutes seules à l'ouverture de l'appli, ou dès que le son est coupé si tu mixes.</p>
+    <h3 style="margin-top:14px">Voiture (CarPlay)</h3>
+    <label><input type="checkbox" id="carOut" checked> Boutons Suivant / Précédent de la voiture et de l'écran verrouillé</label>
+    <p class="small">Le son passe par un lecteur que l'iPhone reconnaît, pour que CarPlay donne la main à DJMix. Si le son grésille ou coupe, décoche.</p>
     <h3 style="margin-top:14px">Serveur DJMix (AirPlay)</h3>
     <label>Adresse du serveur<input id="srvUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/djmix/"></label>
     <p class="small">Trouvée toute seule à partir du relais. Le bouton ci-dessous fait mixer ton serveur et envoie le mix comme une radio vers l'enceinte que tu choisis. Choisis « iPhone » dans le Centre de contrôle pour revenir, la chanson continue.</p>
@@ -584,9 +587,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.2';
+const VERSION = '3.27.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.3', ['CarPlay : le son des platines passe par un lecteur que l\'iPhone reconnaît, pour que les boutons Suivant / Précédent de la voiture arrivent à DJMix (réglage « Voiture » dans ⚙️, à décocher si le son grésille)']],
   ['3.27.2', ['CarPlay et écran verrouillé : les boutons Suivant et Précédent marchent (iOS les laissait grisés)']],
   ['3.27.1', ['Quick Mix IA : la sortie peut se placer jusqu\'à 7 s avant ou après la durée choisie (avant 5 s), pour toutes les durées']],
   ['3.27.0', ['Bouton d\'ordre à 3 états : Aléatoire (vrai hasard) → À la suite (ordre de la liste) → Plus adapté (le titre restant qui fera la meilleure transition : tempo, tonalité, énergie)', 'Mix IA et Quick Mix IA se mettent d\'office sur « Plus adapté » (l\'ordre de l\'IA), tu peux changer']],
@@ -665,17 +669,33 @@ const player = document.createElement('audio');
 player.setAttribute('x-webkit-airplay', 'allow'); player.setAttribute('playsinline', ''); player.autoplay = true;
 document.body.append(player);
 const airOn = () => { try { return localStorage.getItem('djmix-air2') === '1'; } catch (e) { return false; } };
+// lecteur de la voiture : iOS n'envoie Suivant / Précédent (CarPlay, écran verrouillé) qu'à une page qui joue
+// dans un élément <audio>, jamais au Web Audio seul. Le mix des platines y passe donc par un flux interne.
+const carEl = document.createElement('audio');
+carEl.setAttribute('playsinline', ''); carEl.setAttribute('x-webkit-airplay', 'deny'); carEl.disableRemotePlayback = true;
+document.body.append(carEl);
+const carOn = () => { try { return localStorage.getItem('djmix-car') !== '0'; } catch (e) { return true; } };
+const outEl = () => routed === 'car' ? carEl : player;
+function toDirect() {
+  try { analyser.disconnect(); } catch (e) {}
+  analyser.connect(ctx.destination);
+  if (routed === 'car') carEl.pause();
+  if (routed === 'stream' && player.srcObject) { player.pause(); player.srcObject = null; }
+  routed = 'direct';
+}
 function route() {
   if (!ctx) return;
-  const want = airOn() && streamDest ? 'stream' : 'direct';
-  if (want === routed) { if (want === 'stream' && player.paused) player.play().catch(() => {}); return; }
+  const want = !streamDest ? 'direct' : airOn() ? 'stream' : carOn() && !radio.live ? 'car' : 'direct';
+  if (want === routed) { if (want !== 'direct' && outEl().paused && !paused) outEl().play().catch(() => {}); return; }
+  if (want === 'direct') { toDirect(); return; }
   try { analyser.disconnect(); } catch (e) {}
-  if (want === 'stream') {
-    if (player.srcObject !== streamDest.stream) player.srcObject = streamDest.stream;
-    analyser.connect(streamDest);
-    player.play().catch(() => { try { analyser.disconnect(); } catch (e) {} analyser.connect(ctx.destination); routed = 'direct'; });
-  } else { if (player.srcObject) { player.pause(); player.srcObject = null; } analyser.connect(ctx.destination); }
+  if (routed === 'car') carEl.pause();
+  if (routed === 'stream' && player.srcObject) { player.pause(); player.srcObject = null; }
+  const el = want === 'car' ? carEl : player;
+  if (el.srcObject !== streamDest.stream) el.srcObject = streamDest.stream;
+  analyser.connect(streamDest);
   routed = want;
+  el.play().then(() => { try { mediaKeys(); } catch (e) {} }).catch(() => { if (routed === want) toDirect(); });
 }
 let scrReady = false;
 const KEYLOCK = () => { try { return localStorage.getItem('djmix-kl') !== '0'; } catch (e) { return true; } };
@@ -722,7 +742,7 @@ class P extends AudioWorkletProcessor {
 }
 registerProcessor('djpitch', P);`;
 function audio() {
-  if (ctx) { if (paused) { paused = false; pauseUi(); } if (ctx.state !== 'running') ctx.resume(); if (routed === 'stream' && player.paused) player.play().catch(() => {}); return ctx; }
+  if (ctx) { if (paused) { paused = false; pauseUi(); } if (ctx.state !== 'running') ctx.resume(); route(); return ctx; }
   const AC = window.AudioContext || window.webkitAudioContext;
   ctx = new AC();
   // scratch à la main : un petit moteur (AudioWorklet) lit le disque à la vitesse et dans le sens du doigt
@@ -2689,6 +2709,8 @@ async function setPause(on) {
     if (on && !decks.some(d => d.playing)) return;
     paused = on;
     try { if (on) await ctx.suspend(); else await ctx.resume(); } catch (e) {}
+    if (routed === 'car') { if (on) carEl.pause(); else carEl.play().catch(() => {}); }
+    try { navigator.mediaSession.playbackState = on ? 'paused' : 'playing'; } catch (e) {}
   }
   pauseUi();
   status(paused ? '⏸ En pause : retouche pour reprendre exactement où tu en étais.' : '▶ C\'est reparti.');
@@ -2816,6 +2838,7 @@ async function radioStart() {
 function takeover() {
   if (!radio.on) return;
   radio.live = true; stopAuto(); decks.forEach(d => d.stop());
+  if (routed === 'car') toDirect();
   document.body.classList.add('radio');
 }
 // fin du mode AirPlay sans reprise (erreur)
@@ -2826,6 +2849,7 @@ function radioEnd() {
   player.pause(); player.loop = false; player.removeAttribute('src'); player.load();
   decks.forEach(d => { $('.ttl', d.el).textContent = d.track ? d.track.name : 'Platine vide'; $('.bv', d.el).textContent = d.track && d.track.bpm ? d.bpmNow.toFixed(1) : '--'; });
   radioApi('stop').catch(() => {});
+  route();
 }
 // retour sur l'iPhone : le flux continue sur le haut-parleur pendant qu'on prépare le même titre au même endroit, puis on bascule
 async function backToPhone() {
@@ -2856,6 +2880,8 @@ async function radioNext() {
   try { await radioApi('next'); } catch (e) { radioMsg('Le serveur ne répond pas.'); b.classList.remove('on'); }
 }
 const radioStop = backToPhone;
+$('#carOut').checked = carOn();
+$('#carOut').onchange = () => { try { localStorage.setItem('djmix-car', $('#carOut').checked ? '1' : '0'); } catch (e) {} route(); };
 $('#radioBtn').onclick = () => { $('#settings').hidden = true; if (!radio.on) return radioStart(); if (!picker()) backToPhone(); };
 try { const v = localStorage.getItem('djmix-rvol'); if (v) $('#radioVol').value = v; } catch (e) {}
 $('#radioVol').onchange = () => {
@@ -2915,7 +2941,7 @@ function keepAlive() {
   if (busy && ctx.state !== 'running') {
     audioWant++;
     ctx.resume().then(() => { if (audioWant > 1) status('🔊 Son repris après une coupure (appel, GPS ou Siri)'); audioWant = 0; }).catch(() => {});
-    if (routed === 'stream' && player.paused) player.play().catch(() => {});
+    route();
   }
 }
 setInterval(keepAlive, 1000);
