@@ -327,6 +327,8 @@ body.pro #advBtn{background:var(--hot);color:#000}
 .hl{position:relative}
 span.hl{display:inline-block}
 .center span.hl{display:block;width:100%}
+.help h3{font-size:15px;margin:16px 0 0;color:var(--b)}
+body.help #lib{display:none}
 body.help .hl{outline:2px dashed var(--hot);outline-offset:2px;border-radius:10px}
 body.help .hl::after{content:attr(data-n);position:absolute;top:-9px;left:-9px;z-index:5;width:22px;height:22px;border-radius:50%;background:var(--hot);color:#000;font:700 13px/22px Inter,sans-serif;text-align:center;box-shadow:0 0 0 2px #000}
 #radioBar{margin-top:8px;padding:6px 10px;border-radius:12px;background:#2b1d00;color:var(--hot);font-size:13px}
@@ -385,11 +387,11 @@ canvas.plat{width:80%;margin:0 auto}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
 </svg>
 <header>
-  <div><button id="setBtn" aria-expanded="false" class="round" aria-label="Réglages"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <div><button hidden id="setBtn" aria-expanded="false" class="round" aria-label="Réglages"><svg class="i"><use href="#i-gear"/></svg></button></div>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="hr">
     <button id="helpBtn" aria-expanded="false" class="round" aria-label="Aide">i</button>
-    <span class="hl" data-n="8"><button id="listBtn" class="round" aria-label="Titres"><svg class="i"><use href="#i-note"/></svg></button></span>
+    <span hidden><button id="listBtn" class="round" aria-label="Titres"><svg class="i"><use href="#i-note"/></svg></button></span>
   </div>
 </header>
 <main>
@@ -498,35 +500,6 @@ canvas.plat{width:80%;margin:0 auto}
     </div>
     </div>
   </section>
-  <section class="box help" id="help" hidden>
-    <h2>Mode d'emploi</h2>
-    <p class="small">Les numéros jaunes sont posés sur la console. Retouche « i » pour les enlever.</p>
-    <dl>
-      <dt>1 · Platine</dt><dd>Le disque tourne quand la musique joue. Touche-le pour lancer ou arrêter. Fais-le tourner avec le doigt : ça accélère ou freine un instant le morceau (à l'arrêt, ça avance ou recule).</dd>
-      <dt>2 · Lecture</dt><dd>Le bouton rond au centre du disque lance ou met en pause la platine.</dd>
-      <dt>3 · Barre du morceau</dt><dd>Montre où tu en es. Touche ou fais glisser pour avancer ou reculer dans la chanson.</dd>
-      <dt>4 · Mix</dt><dd>Le pilote automatique, qui mixe comme un DJ. Il écoute chaque morceau : le tempo, le 1er temps de chaque mesure, l'intro (avant que la basse arrive), le drop, les pauses et la fin. Puis il choisit la bonne technique : mix EQ (le nouveau entre sans basses, on échange les basses au bon moment), filtre, écho, loop roll qui monte puis lâche le drop, cut net sur le temps, ou arrêt vinyle quand les tempos sont trop différents. La ligne du bas te dit ce qu'il fait et pourquoi. Sous la barre du morceau : bleu = intro, gris = pause, violet = fin, trait rouge = drop, trait jaune = moment où AUTO lance la transition.</dd>
-      <dt>5 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant, avec une transition courte calée sur la mesure en cours au lieu d'une coupure.</dd>
-      <dt>6 · Crossfader (barre rose → bleu)</dt><dd>Choisit quelle platine on entend. Tout à gauche : A. Tout à droite : B. Au milieu : les deux en même temps. C'est le geste de base du DJ pour passer d'un morceau à l'autre.</dd>
-      <dt>7 · Effets</dt><dd>Corne, Sirène, Laser, Drop : des bruitages de boîte de nuit joués par‑dessus la musique, pour chauffer la salle.</dd>
-      <dt>8 · ♫ Titres</dt><dd>Descend à la bibliothèque. Cherche un titre ou un artiste, « Filtres » pour choisir un dossier, trier ou importer. Les boutons A et B mettent le titre sur une platine. À droite : le tempo (BPM), la durée et la tonalité (même couleur = tonalités qui vont bien ensemble). L'onglet Playlists montre tes dossiers.</dd>
-      <dt>9 · Enceinte (AirPlay)</dt><dd>DJMix ne se connecte jamais tout seul à une enceinte : c'est toi qui choisis. Pour le mix fait par ton serveur, touche ⚙️ puis « 📡 Envoyer le mix sur l'enceinte » et choisis ta Devialet. La musique continue sur l'iPhone le temps que ça démarre. Pour revenir, choisis « iPhone » dans le Centre de contrôle : la chanson continue sur les platines. La petite barre 📡 se déplie pour le volume de l'enceinte.</dd>
-      <dt>10 · Mode avancé</dt><dd>Dans l'onglet Effets de la bibliothèque. Montre les réglages de DJ ci‑dessous sous chaque platine. Tu n'en as pas besoin pour mixer.</dd>
-      <dt>11 · Aigu, Méd., Bass</dt><dd>L'égaliseur : plus ou moins d'aigus (cymbales, voix aiguës), de médiums (voix, guitares) ou de basses (grosse caisse). Astuce de DJ : couper les basses du morceau qui arrive, puis les échanger au moment du passage.</dd>
-      <dt>12 · Filtre</dt><dd>À gauche, le son devient sourd comme à travers un mur. À droite, il ne reste que les aigus, comme une radio. Au milieu, rien ne change. On s'en sert pour faire monter la tension avant un passage.</dd>
-      <dt>13 · Tempo</dt><dd>La vitesse du morceau, en battements par minute (BPM). Plus vite à droite, plus lent à gauche.</dd>
-      <dt>14 · SYNC</dt><dd>Met cette platine exactement à la même vitesse que l'autre et cale les temps ensemble, pour que les deux grosses caisses tapent au même moment. Indispensable avant de mélanger deux morceaux.</dd>
-      <dt>15 · Volume</dt><dd>Le curseur debout à côté de chaque disque, avec + et − pour monter ou baisser.</dd>
-      <dt>22 · Hot cues</dt><dd>Dès qu'un titre est chargé, l'IA pose 4 repères (contour coloré) : 1 Début, 2 Drop, 3 Refrain, 4 Sortie. Ils ne s'affichent plus sur la forme d'onde (seule la barre jaune du prochain enchaînement reste), mais le Quick Mix IA s'en sert pour caler ses transitions. Un repère que tu poses toi-même (plein) n'est jamais remplacé. 4 repères par titre. Touche un numéro vide : il retient l'endroit (sur le temps). Touche-le ensuite : la platine saute à ce repère. Appui long : le repère est effacé. Ils restent enregistrés pour chaque titre.</dd>
-      <dt>16 · Pads</dt><dd>Réverb : le son résonne comme dans une grande salle. Delay : le son se répète en rythme (croches). Phaser : son qui tourne et ondule. Beat repeat : le dernier temps se répète. Passe-haut / Passe-bas : le filtre enlève les basses ou les aigus en douceur. Écho : la fin de chaque son se répète en rythme. Boucle : rejoue les 4 derniers temps en boucle (retouche pour sortir). Roll : bégaiement très rapide. Flanger : son qui ondule comme un avion. Arrêt : le disque freine jusqu'à s'arrêter. Backspin : le disque repart en arrière d'un coup de main.</dd>
-      <dt>17 · Aléatoire</dt><dd>Mode aléatoire : les titres passent dans le désordre au lieu de suivre la liste, et aucun ne revient tant que tous n'ont pas été joués. Le point vert montre qu'il est allumé. Marche aussi en AirPlay.</dd>
-      <dt>18 · Mix IA</dt><dd>Le serveur écoute tous les titres du dossier : tempo, tonalité, énergie, intro et fin. Il calcule le meilleur ordre (tonalités qui vont bien ensemble, tempos proches, énergie qui monte jusqu'au sommet puis redescend un peu), et une IA gratuite choisit la transition de chaque enchaînement. La musique démarre tout de suite pendant l'analyse (1 à 2 minutes la première fois). Si l'IA ne répond pas, l'ordre calculé ou le mode AUTO prend le relais sans couper le son.</dd>
-      <dt>19 · ⏮ Début</dt><dd>Revient au premier temps du morceau qui joue.</dd>
-      <dt>20 · Boucles</dt><dd>Le bouton à gauche du crossfader boucle les 4 derniers temps de la platine A, celui de droite ceux de la platine B. Retouche pour sortir de la boucle.</dd>
-      <dt>21 · Quick Mix IA</dt><dd>Un mix ultra rythmé : de chaque titre, seulement 15 à 20 secondes, prises sur son passage le plus fort et le plus reconnaissable (le refrain ou le drop, repéré dans le son). Les transitions sont courtes et choisies pour chaque passage (cut, beat drop, roll, écho, boucle, backspin…), avec des effets (scratch, corne, laser…) un enchaînement sur deux. Marche aussi sur l'enceinte. Touche encore pour revenir au Mix normal.</dd>
-      <dt>En bas</dt><dd>Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : version, Freebox, serveur, mode auto.</dd>
-    </dl>
-  </section>
   <section class="box" id="hist" hidden>
     <h2>Historique</h2>
     <p class="small">Les derniers titres joués, du plus récent au plus ancien. Touche un titre pour le remettre sur la platine libre.</p>
@@ -536,27 +509,27 @@ canvas.plat{width:80%;margin:0 auto}
 
   <section class="console" id="console">
     <canvas id="viz"></canvas>
-    <details id="radioBar" class="hl" data-n="9" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
+    <details id="radioBar" class="hl" data-n="15" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
     <div class="grid">
       <div id="slotA"></div>
       <div class="center">
         <canvas id="vu"></canvas>
-        <span class="hl" data-n="17"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
-        <span class="hl" data-n="4"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Mix</button></span>
-        <span class="hl" data-n="21"><button id="qmBtn" class="cbtn" aria-pressed="false" aria-label="Quick Mix IA"><svg class="i"><use href="#i-qm"/></svg>Quick Mix IA</button></span>
-        <span class="hl" data-n="18"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
+        <span class="hl" data-n="5"><button id="shufBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-shuf"/></svg>Aléatoire</button></span>
+        <span class="hl" data-n="6"><button id="autoBtn" class="cbtn"><svg class="i"><use href="#i-auto"/></svg>Mix</button></span>
+        <span class="hl" data-n="7"><button id="qmBtn" class="cbtn" aria-pressed="false" aria-label="Quick Mix IA"><svg class="i"><use href="#i-qm"/></svg>Quick Mix IA</button></span>
+        <span class="hl" data-n="8"><button id="aiBtn" class="cbtn" aria-pressed="false"><svg class="i"><use href="#i-ai"/></svg>Mix IA</button></span>
         <button id="airBtn" hidden>AirPlay</button>
       </div>
       <div id="slotB"></div>
     </div>
     <div class="xrow">
-      <span class="hl" data-n="19"><button id="cueBtn" aria-label="Revenir au début du titre"><svg class="i"><use href="#i-prev"/></svg></button></span>
-      <span class="hl" data-n="20"><button id="pauseBtn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></span>
-      <div class="xf hl" data-n="6"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
-      <span class="hl"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
-      <span class="hl" data-n="5"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
+      <span class="hl" data-n="9"><button id="cueBtn" aria-label="Revenir au début du titre"><svg class="i"><use href="#i-prev"/></svg></button></span>
+      <span class="hl" data-n="10"><button id="pauseBtn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></span>
+      <div class="xf hl" data-n="11"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
+      <span class="hl" data-n="12"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
+      <span class="hl" data-n="13"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
     </div>
-    <div class="nfx hl" data-n="7">
+    <div class="nfx hl" data-n="14">
       <button id="echoBtn" class="eb" aria-label="Écho sur le titre en cours"><span>〰️</span>Écho</button>
       <div class="fl"><span class="lb l1">◀ Filtre grave</span><span class="lb l2">Filtre aigu ▶</span><input type="range" id="mFilt" min="-1" max="1" step="0.01" value="0" aria-label="Filtre du titre en cours"></div>
       <button id="sonsBtn" class="sb" aria-expanded="false" aria-label="Sons : corne, sirène, laser, drop"><span>🎺</span>Sons</button>
@@ -570,6 +543,46 @@ canvas.plat{width:80%;margin:0 auto}
     <div id="status"></div>
   </section>
 
+  <section class="box help" id="help" hidden>
+    <h2>Mode d'emploi</h2>
+    <p class="small">Chaque numéro jaune sur la console renvoie à son explication ci-dessous. Retouche « i » pour revenir.</p>
+    <h3>Les platines</h3>
+    <dl>
+      <dt>1 · Platine</dt><dd>Le disque tourne quand la musique joue. Fais-le tourner du doigt pour accélérer ou freiner un instant (à l'arrêt : avancer ou reculer).</dd>
+      <dt>2 · Lecture</dt><dd>Le bouton rond au centre lance ou met en pause cette platine.</dd>
+      <dt>3 · Barre du morceau</dt><dd>Où tu en es dans la chanson. Fais glisser pour avancer ou reculer. Le trait jaune montre quand commence le passage au titre suivant.</dd>
+      <dt>4 · Volume</dt><dd>Le curseur debout à côté du disque, avec + et −.</dd>
+    </dl>
+    <h3>Les modes de mix</h3>
+    <dl>
+      <dt>5 · Ordre des titres</dt><dd>Un bouton à 3 états, touche pour changer. Aléatoire : vrai hasard. À la suite : l'ordre de la liste. Plus adapté : le titre restant qui fera la meilleure transition (tempo, tonalité, énergie). Un titre déjà passé a un point vert et ne revient pas avant la fin de la playlist.</dd>
+      <dt>6 · Mix</dt><dd>Le DJ automatique : il joue les titres en entier et les enchaîne calés sur le tempo et la mesure. Il repère l'intro, le drop et la fin, puis choisit la transition (mix des basses, filtre, écho, roll…). Type et durée des transitions : Réglages → Mix.</dd>
+      <dt>7 · Quick Mix IA</dt><dd>Un mix ultra rythmé : de chaque titre, seulement son meilleur passage (refrain ou drop). Durée par titre au choix dans Réglages → Mix : 20, 30, 40, 60 ou 80 secondes, ou 🎲 qui alterne. Court = transitions nerveuses (cut, beat drop, roll), long = mélanges plus doux. Retouche pour revenir au Mix normal.</dd>
+      <dt>8 · Mix IA</dt><dd>Ton serveur écoute toute la playlist (tempo, tonalité, énergie), calcule le meilleur ordre et une IA choisit chaque transition. Les titres sont joués en entier. La musique démarre tout de suite pendant l'analyse ; si l'IA ne répond pas, le Mix normal prend le relais sans couper.</dd>
+    </dl>
+    <h3>La barre de commande</h3>
+    <dl>
+      <dt>9 · ⏮ Début</dt><dd>Revient au début du titre qui joue.</dd>
+      <dt>10 · Pause</dt><dd>Met tout en pause, retouche pour reprendre au même endroit.</dd>
+      <dt>11 · Crossfader</dt><dd>Choisit la platine qu'on entend : à gauche A, à droite B, au milieu les deux.</dd>
+      <dt>12 · Arrêt</dt><dd>Arrête les deux platines.</dd>
+      <dt>13 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant avec une transition courte, calée sur la mesure.</dd>
+      <dt>14 · Écho, Filtre, Sons</dt><dd>Sur le titre en cours. Écho : la fin du son se répète. Filtre : à gauche le son devient sourd, à droite il ne reste que les aigus. 🎺 Sons : corne, sirène, laser, drop par-dessus la musique.</dd>
+      <dt>15 · 📡 Enceinte</dt><dd>N'apparaît que quand ton serveur envoie le mix sur l'enceinte (Réglages → Enceinte). Déplie-la pour le volume. Pour revenir, choisis « iPhone » dans le Centre de contrôle.</dd>
+    </dl>
+    <h3>Mode avancé</h3>
+    <p class="small">Bouton « Mode avancé » dans l'onglet Effets de la liste des titres. Tu n'en as pas besoin pour mixer.</p>
+    <dl>
+      <dt>16 · Aigu, Méd., Bass</dt><dd>L'égaliseur. Astuce de DJ : couper les basses du titre qui arrive, puis les échanger au moment du passage.</dd>
+      <dt>17 · Filtre</dt><dd>Comme le filtre de la barre, mais pour cette platine seulement.</dd>
+      <dt>18 · Tempo</dt><dd>La vitesse du morceau (BPM). Plus vite à droite, plus lent à gauche.</dd>
+      <dt>19 · SYNC</dt><dd>Met cette platine à la vitesse de l'autre et cale les temps ensemble.</dd>
+      <dt>20 · Pads</dt><dd>Réverb, Delay, Phaser, Beat repeat, Passe-haut, Passe-bas, Écho, Boucle, Roll, Flanger, Arrêt, Backspin.</dd>
+      <dt>21 · Hot cues</dt><dd>4 repères par titre, posés par l'IA (contour coloré : Début, Drop, Refrain, Sortie). Touche un numéro vide pour poser le tien (plein, jamais remplacé), touche-le pour y sauter, appui long pour l'effacer.</dd>
+    </dl>
+    <h3>En bas de l'écran</h3>
+    <p class="small">Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : Mix, Musique, Voiture, Enceinte et Appli.</p>
+  </section>
   <section class="box lib" id="lib">
     <div class="lrow">
       <button id="listName" aria-label="Choisir la playlist"></button>
@@ -622,7 +635,7 @@ canvas.plat{width:80%;margin:0 auto}
       <p class="small" style="margin-top:14px">Boucle : rejoue les 4 dernières mesures (retouche pour sortir).</p>
       <div class="chips"><button id="loopA" aria-label="Boucle platine A"><svg class="i"><use href="#i-loop"/></svg>Boucle A</button><button id="loopB" aria-label="Boucle platine B"><svg class="i"><use href="#i-loop"/></svg>Boucle B</button></div>
       <p class="small" style="margin-top:14px">Les réglages de DJ (égaliseur, filtre, tempo, SYNC, pads) sont rangés ici :</p>
-      <span class="hl" data-n="10"><button id="advBtn"><svg class="i"><use href="#i-mix"/></svg>Mode avancé</button></span>
+      <span><button id="advBtn"><svg class="i"><use href="#i-mix"/></svg>Mode avancé</button></span>
     </div>
   </section>
 </main>
@@ -638,20 +651,20 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="dhead"><b class="tag"></b><div class="meta"><span class="ttl">Platine vide</span><span class="sub"><span class="bpm"><span class="bv">--</span> <small>BPM</small></span><span class="rate">+0.0 %</span></span><span class="prow"><span class="plb" hidden></span><span class="kk" hidden></span></span></div><button class="eject" aria-label="Décharger la platine" hidden>×</button></div>
     <div class="platw">
       <div class="pw hl" data-n="1"><canvas class="plat"></canvas><span class="hl pbtn" data-n="2"><button class="play" aria-label="Lecture"><svg class="i"><use href="#i-play"/></svg></button></span></div>
-      <div class="vside hl" data-n="15"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
+      <div class="vside hl" data-n="4"><button class="vup" aria-label="Plus fort">+</button><input type="range" class="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume"><output>100</output><button class="vdn" aria-label="Moins fort">−</button></div>
     </div>
     <div class="hl" data-n="3"><canvas class="wave"></canvas></div>
     <div class="times"><span class="pos">0:00</span><span class="rem">-0:00</span></div>
     <div class="adv">
-      <div class="sl hl" data-n="11">
+      <div class="sl hl" data-n="16">
         <label>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></label>
         <label>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></label>
         <label>Bass<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"></label>
       </div>
-      <div class="sl hl" data-n="12"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
-      <div class="sl hl" data-n="13"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
-      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="14" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
-      <div class="pads hl" data-n="16">
+      <div class="sl hl" data-n="17"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
+      <div class="sl hl" data-n="18"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
+      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="19" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
+      <div class="pads hl" data-n="20">
         <button data-p="echo" style="--pc:#2f8cff">Écho</button>
         <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
         <button data-p="roll" style="--pc:#ff8c42">Roll</button>
@@ -665,16 +678,17 @@ canvas.plat{width:80%;margin:0 auto}
         <button data-p="hp" style="--pc:#9ef0c8">Passe-haut</button>
         <button data-p="lp" style="--pc:#f0b27a">Passe-bas</button>
       </div>
-      <div class="hcs hl" data-n="22"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
+      <div class="hcs hl" data-n="21"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
     </div>
   </div>
 </template>
 
 <script>
 {
-const VERSION = '3.28.0';
+const VERSION = '3.29.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.29.0', ['Barre du haut allégée : plus de ⚙ ni ♫, qui faisaient doublon avec Réglages et Dossiers en bas', 'Aide « i » refaite : la console avec ses numéros, puis les explications rangées par partie (platines, modes de mix, barre de commande, mode avancé), sans la liste des titres', 'Aide à jour : bouton d\'ordre à 3 états, Quick Mix IA de 20 à 80 s, Pause et Arrêt, Écho / Filtre / Sons']],
   ['3.28.0', ['Réglages refaits : un vrai écran à part en plein écran (plus rien par-dessus les platines), avec « ‹ Retour »', 'Cinq onglets : Mix, Musique, Voiture, Enceinte, Appli', 'Interrupteurs et choix en un appui (durée du Quick Mix IA, nombre de titres pour la route)', 'Seules les 3 dernières nouveautés sont affichées']],
   ['3.27.6', ['Réglages : boutons « Copier le lien » et « Partager le lien » sous le lien de partage Freebox (plus besoin de le sélectionner à la main)', 'Les détails techniques sont repliés : la page des Réglages se fait défiler jusqu\'en bas sans être bloquée par le journal']],
   ['3.27.5', ['Formes d\'onde plus lisibles : les repères jaunes numérotés 1 à 4 ne s\'affichent plus (le mix automatique s\'en sert toujours)', 'Seule reste la barre qui marque où commence le passage à la chanson suivante']],
