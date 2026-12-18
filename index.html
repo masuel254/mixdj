@@ -32,6 +32,7 @@ button.on{background:var(--hot);color:#000;border-color:var(--hot)}
 button:active{transform:scale(.96)}
 .round{width:40px;padding:0;border-radius:50%;background:#181b27}
 #helpBtn{font:700 17px Georgia,serif}
+.msw{display:inline-flex;background:#12141d;border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}header .msw button{width:auto;height:30px;min-height:30px;padding:0 8px;border:0;border-radius:9px;background:none;font-size:12px;font-weight:600;color:var(--dim)}header .msw button.on{background:var(--hot);color:#000}.msw button::after{display:none!important}
 main{max-width:900px;margin:auto;padding:10px 8px 20px;display:grid;gap:12px}
 .console{background:linear-gradient(180deg,#171a26,#10121a);border:1px solid var(--line);border-radius:24px;padding:10px 8px 12px;box-shadow:0 20px 40px -20px #000,inset 0 1px 0 #ffffff10}
 #viz{display:block;width:100%;height:30px;border-radius:10px;background:#07080c;opacity:.85}
@@ -399,7 +400,7 @@ canvas.plat{width:80%;margin:0 auto}
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
 </svg>
 <header>
-  <div><button hidden id="setBtn" aria-expanded="false" class="round" aria-label="Réglages"><svg class="i"><use href="#i-gear"/></svg></button></div>
+  <div><span class="msw" id="modeSw" role="group" aria-label="Mode de la console"><button data-m="0">Simple</button><button data-m="1">Avancé</button></span><button hidden id="setBtn" aria-expanded="false" class="round" aria-label="Réglages"><svg class="i"><use href="#i-gear"/></svg></button></div>
   <h1>DJ<span>Mi</span><b>x</b></h1>
   <div class="hr">
     <button id="helpBtn" aria-expanded="false" class="round" aria-label="Aide">i</button>
@@ -583,7 +584,7 @@ canvas.plat{width:80%;margin:0 auto}
       <dt>15 · 📡 Enceinte</dt><dd>N'apparaît que quand ton serveur envoie le mix sur l'enceinte (Réglages → Enceinte). Déplie-la pour le volume. Pour revenir, choisis « iPhone » dans le Centre de contrôle.</dd>
     </dl>
     <h3>Mode avancé</h3>
-    <p class="small">Bouton « Mode avancé » dans l'onglet Effets de la liste des titres. Tu n'en as pas besoin pour mixer. Il s'affiche en trois onglets (Son, Effets, Calage) pour laisser la liste des titres visible ; × le referme.</p>
+    <p class="small">Bascule « Simple / Avancé » en haut à gauche de l'écran (aussi dans l'onglet Effets de la liste des titres). Tu n'en as pas besoin pour mixer. Il s'affiche en trois onglets (Son, Effets, Calage) pour laisser la liste des titres visible ; × le referme.</p>
     <dl>
       <dt>16 · Aigu, Méd., Bass</dt><dd>L'égaliseur. Astuce de DJ : couper les basses du titre qui arrive, puis les échanger au moment du passage.</dd>
       <dt>17 · Filtre</dt><dd>Comme le filtre de la barre, mais pour cette platine seulement.</dd>
@@ -705,9 +706,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.30.0';
+const VERSION = '3.30.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.30.1', ['Bascule Simple / Avancé en haut à gauche de l\'écran Mix : un seul geste pour passer d\'un mode à l\'autre']],
   ['3.30.0', ['Mode avancé beaucoup plus compact : trois onglets Son (égaliseur, filtre, tempo), Effets (pads) et Calage (Début, SYNC, hot cues), un seul affiché à la fois sur les deux platines, la liste des titres reste visible', 'Bouton × dans le mode avancé pour le refermer d\'une touche']],
   ['3.29.1', ['Aide « i » et Historique : la page se fait défiler jusqu\'en bas sans remonter toute seule']],
   ['3.29.0', ['Barre du haut allégée : plus de ⚙ ni ♫, qui faisaient doublon avec Réglages et Dossiers en bas', 'Aide « i » refaite : la console avec ses numéros, puis les explications rangées par partie (platines, modes de mix, barre de commande, mode avancé), sans la liste des titres', 'Aide à jour : bouton d\'ordre à 3 états, Quick Mix IA de 20 à 80 s, Pause et Arrêt, Écho / Filtre / Sons']],
@@ -2780,9 +2782,10 @@ new MutationObserver(fixMode).observe(document.querySelector('main'), { attribut
 addEventListener('resize', fixMode); setTimeout(fixMode, 0); setTimeout(fixMode, 800);
 (function frame() { decks.forEach((d, i) => drawPlat(d, plats[i])); drawKnobs(); drawVu(); requestAnimationFrame(frame); })();
 $('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; document.body.classList.toggle('help', !h.hidden); $('#helpBtn').classList.toggle('on', !h.hidden); $('#helpBtn').setAttribute('aria-expanded', !h.hidden); };
-const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
+const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); $$('#modeSw button').forEach(b => b.classList.toggle('on', (b.dataset.m === '1') === on)); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
 try { advSet(localStorage.getItem('djmix-adv') === '1'); } catch (e) {}
 $('#advBtn').onclick = () => advSet(!document.body.classList.contains('pro'));
+$$('#modeSw button').forEach(b => b.onclick = () => advSet(b.dataset.m === '1'));
 // onglet du mode avancé (le même sur les deux platines), retenu d'une fois sur l'autre
 const pvSet = v => { document.body.dataset.pv = v; $$('.atabs button[data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === v)); try { localStorage.setItem('djmix-pv', v); } catch (e) {} };
 { let v = 'fx'; try { v = localStorage.getItem('djmix-pv') || 'fx'; } catch (e) {} pvSet(['son', 'fx', 'cue'].includes(v) ? v : 'fx'); }
