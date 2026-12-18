@@ -320,6 +320,18 @@ input[type=file]{display:none}
 .adv{display:none;gap:6px;flex-direction:column;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
 body.pro .adv{display:flex}
 body.pro #advBtn{background:var(--hot);color:#000}
+/* mode avancé compact : un onglet à la fois (Son / Effets / Repères), même onglet sur les deux platines */
+.atabs{display:flex;gap:3px;background:#12141d;border:1px solid var(--line);border-radius:10px;padding:3px}
+.atabs button{flex:1;min-height:28px;padding:0 2px;border:0;border-radius:7px;background:none;font-size:11px;font-weight:600;color:var(--dim)}
+.atabs button.on{background:var(--c);color:#111}
+.atabs button.ax{flex:none;width:28px;font-size:14px}
+.atabs button::after{display:none!important}
+.adv .sl{gap:0}
+body.pro:not(.help) .adv .ag{display:none}
+body.pro:not(.help)[data-pv=son] .adv .ag[data-g=son],body.pro:not(.help)[data-pv=fx] .adv .ag[data-g=fx],body.pro:not(.help)[data-pv=cue] .adv .ag[data-g=cue]{display:grid}
+body.help .atabs{display:none}
+.adv .ag{display:grid;gap:6px}
+@media(max-width:699px){.adv .pads button{min-height:32px}.adv .sl input{height:22px}.adv .row button{min-height:34px}}
 .sl{display:grid;gap:2px}
 .sl label{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:4px;font-size:11px;color:var(--dim)}
 .sl input{width:100%;height:28px;accent-color:var(--c)}
@@ -571,7 +583,7 @@ canvas.plat{width:80%;margin:0 auto}
       <dt>15 · 📡 Enceinte</dt><dd>N'apparaît que quand ton serveur envoie le mix sur l'enceinte (Réglages → Enceinte). Déplie-la pour le volume. Pour revenir, choisis « iPhone » dans le Centre de contrôle.</dd>
     </dl>
     <h3>Mode avancé</h3>
-    <p class="small">Bouton « Mode avancé » dans l'onglet Effets de la liste des titres. Tu n'en as pas besoin pour mixer.</p>
+    <p class="small">Bouton « Mode avancé » dans l'onglet Effets de la liste des titres. Tu n'en as pas besoin pour mixer. Il s'affiche en trois onglets (Son, Effets, Calage) pour laisser la liste des titres visible ; × le referme.</p>
     <dl>
       <dt>16 · Aigu, Méd., Bass</dt><dd>L'égaliseur. Astuce de DJ : couper les basses du titre qui arrive, puis les échanger au moment du passage.</dd>
       <dt>17 · Filtre</dt><dd>Comme le filtre de la barre, mais pour cette platine seulement.</dd>
@@ -656,6 +668,8 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="hl" data-n="3"><canvas class="wave"></canvas></div>
     <div class="times"><span class="pos">0:00</span><span class="rem">-0:00</span></div>
     <div class="adv">
+      <div class="atabs"><button data-pv="son">Son</button><button data-pv="fx">Effets</button><button data-pv="cue">Calage</button><button class="ax" aria-label="Fermer le mode avancé">×</button></div>
+      <div class="ag" data-g="son">
       <div class="sl hl" data-n="16">
         <label>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></label>
         <label>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></label>
@@ -663,7 +677,8 @@ canvas.plat{width:80%;margin:0 auto}
       </div>
       <div class="sl hl" data-n="17"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
       <div class="sl hl" data-n="18"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
-      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="19" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
+      </div>
+      <div class="ag" data-g="fx">
       <div class="pads hl" data-n="20">
         <button data-p="echo" style="--pc:#2f8cff">Écho</button>
         <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
@@ -678,16 +693,22 @@ canvas.plat{width:80%;margin:0 auto}
         <button data-p="hp" style="--pc:#9ef0c8">Passe-haut</button>
         <button data-p="lp" style="--pc:#f0b27a">Passe-bas</button>
       </div>
+      </div>
+      <div class="ag" data-g="cue">
+      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="19" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
+      <p class="small" style="margin:0;font-size:11px">Touche = poser un repère puis y sauter. Appui long = l'effacer.</p>
       <div class="hcs hl" data-n="21"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
+      </div>
     </div>
   </div>
 </template>
 
 <script>
 {
-const VERSION = '3.29.1';
+const VERSION = '3.30.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.30.0', ['Mode avancé beaucoup plus compact : trois onglets Son (égaliseur, filtre, tempo), Effets (pads) et Calage (Début, SYNC, hot cues), un seul affiché à la fois sur les deux platines, la liste des titres reste visible', 'Bouton × dans le mode avancé pour le refermer d\'une touche']],
   ['3.29.1', ['Aide « i » et Historique : la page se fait défiler jusqu\'en bas sans remonter toute seule']],
   ['3.29.0', ['Barre du haut allégée : plus de ⚙ ni ♫, qui faisaient doublon avec Réglages et Dossiers en bas', 'Aide « i » refaite : la console avec ses numéros, puis les explications rangées par partie (platines, modes de mix, barre de commande, mode avancé), sans la liste des titres', 'Aide à jour : bouton d\'ordre à 3 états, Quick Mix IA de 20 à 80 s, Pause et Arrêt, Écho / Filtre / Sons']],
   ['3.28.0', ['Réglages refaits : un vrai écran à part en plein écran (plus rien par-dessus les platines), avec « ‹ Retour »', 'Cinq onglets : Mix, Musique, Voiture, Enceinte, Appli', 'Interrupteurs et choix en un appui (durée du Quick Mix IA, nombre de titres pour la route)', 'Seules les 3 dernières nouveautés sont affichées']],
@@ -2762,6 +2783,11 @@ $('#helpBtn').onclick = () => { const h = $('#help'); h.hidden = !h.hidden; docu
 const advSet = on => { document.body.classList.toggle('pro', on); $('#advBtn').classList.toggle('act', on); try { localStorage.setItem('djmix-adv', on ? '1' : '0'); } catch (e) {} };
 try { advSet(localStorage.getItem('djmix-adv') === '1'); } catch (e) {}
 $('#advBtn').onclick = () => advSet(!document.body.classList.contains('pro'));
+// onglet du mode avancé (le même sur les deux platines), retenu d'une fois sur l'autre
+const pvSet = v => { document.body.dataset.pv = v; $$('.atabs button[data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === v)); try { localStorage.setItem('djmix-pv', v); } catch (e) {} };
+{ let v = 'fx'; try { v = localStorage.getItem('djmix-pv') || 'fx'; } catch (e) {} pvSet(['son', 'fx', 'cue'].includes(v) ? v : 'fx'); }
+$$('.atabs button[data-pv]').forEach(b => b.onclick = () => pvSet(b.dataset.pv));
+$$('.atabs .ax').forEach(b => b.onclick = () => advSet(false));
 $('#listBtn').onclick = () => { showTab('tracks'); navSel('mix'); $('#lib').scrollIntoView({ behavior: 'smooth' }); };
 /* ---------- interface : onglets, recherche, barre du bas, historique ---------- */
 let curTab = 'tracks';
