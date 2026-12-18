@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # Mesure la taille de la musique d'un partage Freebox (dossiers et sous-dossiers).
-# Usage : bash taille-musique.sh 'https://xxx.freeboxos.fr:PORT/share/TOKEN/'
-S="${1:?lien de partage manquant}"; S="${S%/}/"
+# Usage : bash taille-musique.sh ['https://xxx.freeboxos.fr:PORT/share/TOKEN/']
+# Sans lien, il le retrouve tout seul dans le serveur de mix DJMix (conteneur djmix) de ce serveur.
+S="$1"
+case "$S" in https://*freeboxos.fr*/share/*) ;; *)
+  D=docker; $D ps >/dev/null 2>&1 || D="sudo docker"
+  S=$( { $D exec djmix cat /data/analyses.json 2>/dev/null; $D logs djmix 2>&1; } \
+      | grep -oE 'https://[a-z0-9-]+\.freeboxos\.fr(:[0-9]+)?/share/[A-Za-z0-9_-]+/' | sort | uniq -c | sort -rn | awk 'NR==1{print $2}')
+  [ -n "$S" ] || { echo "❌ Lien de partage introuvable sur ce serveur. Envoie à Claude le résultat de : docker ps"; exit 1; }
+  echo "➡ Lien de partage retrouvé sur le serveur.";;
+esac
+S="${S%/}/"
 tot=0; nb=0
 taille() { # taille en octets d'un fichier : HEAD, sinon 1er octet + Content-Range
   local t; t=$(curl -sIL -m 30 "$1" | tr -d '\r' | grep -i '^content-length:' | tail -1 | awk '{print $2}')
