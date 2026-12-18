@@ -685,9 +685,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.29.0';
+const VERSION = '3.29.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.29.1', ['Aide « i » et Historique : la page se fait défiler jusqu\'en bas sans remonter toute seule']],
   ['3.29.0', ['Barre du haut allégée : plus de ⚙ ni ♫, qui faisaient doublon avec Réglages et Dossiers en bas', 'Aide « i » refaite : la console avec ses numéros, puis les explications rangées par partie (platines, modes de mix, barre de commande, mode avancé), sans la liste des titres', 'Aide à jour : bouton d\'ordre à 3 états, Quick Mix IA de 20 à 80 s, Pause et Arrêt, Écho / Filtre / Sons']],
   ['3.28.0', ['Réglages refaits : un vrai écran à part en plein écran (plus rien par-dessus les platines), avec « ‹ Retour »', 'Cinq onglets : Mix, Musique, Voiture, Enceinte, Appli', 'Interrupteurs et choix en un appui (durée du Quick Mix IA, nombre de titres pour la route)', 'Seules les 3 dernières nouveautés sont affichées']],
   ['3.27.6', ['Réglages : boutons « Copier le lien » et « Partager le lien » sous le lien de partage Freebox (plus besoin de le sélectionner à la main)', 'Les détails techniques sont repliés : la page des Réglages se fait défiler jusqu\'en bas sans être bloquée par le journal']],
@@ -2785,7 +2786,7 @@ if (window.visualViewport) {
     const kb = document.body.classList.contains('fix') && innerHeight - vv.height > 120 && /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
     document.body.classList.toggle('kb', kb);
     document.body.style.height = kb ? vv.height + 'px' : '';
-    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    if (document.body.classList.contains('fix') && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
   };
   vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
   document.addEventListener('focusout', () => setTimeout(fit, 120));
