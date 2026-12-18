@@ -403,6 +403,7 @@ canvas.plat{width:80%;margin:0 auto}
     <label>Lien de partage<input id="shareUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://….freeboxos.fr:…/share/…/"></label>
     <label>Adresse du relais (serveur)<input id="relayUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://…/webhook/djmix-relay"></label>
     <div class="row"><button id="shareGo">Importer depuis la Freebox</button><button id="shareDel">Oublier le lien</button></div>
+    <div class="row"><button id="shareCopy">📋 Copier le lien</button><button id="shareSend">📤 Partager le lien</button></div>
     <p id="cacheInfo" class="small"></p>
     <div class="row"><button id="cacheClear">Libérer la place</button></div>
     <p class="small">Avant de partir en voiture, en wifi : les prochains titres de la playlist sont téléchargés sur le téléphone, pour ne plus dépendre de la 4G.</p>
@@ -410,7 +411,7 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="row"><button id="routeGo">🚗 Préparer la route</button></div>
     <p id="routeMsg" class="small"></p>
     <p id="shareMsg" class="msg"></p>
-    <details id="shareDbg" hidden open><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
+    <details id="shareDbg" hidden><summary>Détails techniques</summary><pre id="shareLog" style="white-space:pre-wrap;font-size:12px;color:var(--dim)"></pre></details>
     <div id="news"><h3 style="margin-top:12px">Nouveautés</h3><div id="newsBody"></div></div>
   </section>
   <section class="box help" id="help" hidden>
@@ -587,9 +588,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.27.5';
+const VERSION = '3.27.6';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.27.6', ['Réglages : boutons « Copier le lien » et « Partager le lien » sous le lien de partage Freebox (plus besoin de le sélectionner à la main)', 'Les détails techniques sont repliés : la page des Réglages se fait défiler jusqu\'en bas sans être bloquée par le journal']],
   ['3.27.5', ['Formes d\'onde plus lisibles : les repères jaunes numérotés 1 à 4 ne s\'affichent plus (le mix automatique s\'en sert toujours)', 'Seule reste la barre qui marque où commence le passage à la chanson suivante']],
   ['3.27.4', ['Bouton Précédent de la voiture : un appui revient au début du titre, deux appuis (ou un appui au tout début du titre) reviennent au titre précédent, et ainsi de suite']],
   ['3.27.3', ['CarPlay : le son des platines passe par un lecteur que l\'iPhone reconnaît, pour que les boutons Suivant / Précédent de la voiture arrivent à DJMix (réglage « Voiture » dans ⚙️, à décocher si le son grésille)']],
@@ -3190,6 +3192,18 @@ function cacheInfo() {
 }
 $('#cacheClear').onclick = async () => { roadKeep.clear(); routeSave(); routeInfo(); for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { delete t.file; await db.put(t); } cacheInfo(); renderList(); };
 $('#shareGo').onclick = () => { audio(); $('#relayUrl').onchange(); shareImport(true); };
+$('#shareCopy').onclick = async () => {
+  const u = ($('#shareUrl').value || lsGet() || '').trim(), m = $('#shareMsg');
+  if (!u) { m.textContent = 'Aucun lien enregistré.'; return; }
+  try { await navigator.clipboard.writeText(u); m.textContent = '✅ Lien copié. Tu peux le coller où tu veux.'; }
+  catch (e) { const i = $('#shareUrl'); i.value = u; i.focus(); i.setSelectionRange(0, u.length); m.textContent = 'Le lien est sélectionné : touche « Copier ».'; }
+};
+$('#shareSend').onclick = async () => {
+  const u = ($('#shareUrl').value || lsGet() || '').trim(), m = $('#shareMsg');
+  if (!u) { m.textContent = 'Aucun lien enregistré.'; return; }
+  if (navigator.share) { try { await navigator.share({ title: 'Lien de partage Freebox', text: u }); } catch (e) {} }
+  else $('#shareCopy').click();
+};
 $('#shareDel').onclick = () => { lsSet(''); $('#shareUrl').value = ''; $('#shareMsg').textContent = 'Lien oublié.'; };
 if (lsGet()) setTimeout(() => shareImport(false), 1500);
 $('#ver').textContent = 'v' + VERSION;
