@@ -9,7 +9,7 @@ API (préfixe retiré par Caddy) :
   GET /api/status
   GET /live/<id>/index.m3u8 (+ segments)
 """
-import contextlib, hashlib, html as html_mod, json, os, random, re, shutil, subprocess, threading, time, urllib.error, urllib.parse, urllib.request, uuid
+import contextlib, hashlib, html as html_mod, json, os, random, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -1285,7 +1285,14 @@ def best_order(tr, first=None):
 
 
 AI_GEMINI = os.environ.get('DJMIX_GEMINI_KEY', '').strip()
-GEMINI_MODELS = [m for m in os.environ.get('DJMIX_GEMINI_MODELS', 'gemini-3.6-flash,gemini-3.5-flash,gemini-3.5-flash-lite,gemini-flash-latest').split(',') if m]
+GEMINI_MODELS = [m for m in os.environ.get('DJMIX_GEMINI_MODELS', 'gemini-3.6-flash,gemini-3.5-flash-lite,gemini-3.8-flash,gemini-flash-latest').split(',') if m]
+
+
+class ApiError(RuntimeError):
+    """Refus d'une IA : code HTTP (0 = pas de réponse) et attente demandée en secondes."""
+    def __init__(self, code, msg, wait=0):
+        super().__init__(f'HTTP {code} {msg}' if code else f'pas de réponse ({msg})')
+        self.code, self.wait = code, wait
 
 
 def post_json(url, body, headers, timeout=90):
@@ -1296,25 +1303,69 @@ def post_json(url, body, headers, timeout=90):
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         msg = e.read()[:300].decode('utf-8', 'replace')
-        raise RuntimeError(f'HTTP {e.code} {msg}')
+        try:
+            wait = float(e.headers.get('Retry-After') or 0)
+        except ValueError:
+            wait = 0
+        raise ApiError(e.code, msg, wait)
+    except OSError as e:
+        raise ApiError(0, str(e)[:120])
+
+
+AI_TPM = 8000  # offre gratuite de Groq : jetons par minute, question + réponse comprises
+AI_MAX = 80    # titres envoyés à l'IA au plus ; au-delà, la suite garde l'ordre calculé
 
 
 def ai_groq(prompt):
-    body = {'model': AI_MODEL, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4,
-            'max_completion_tokens': 16000, 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}}
     hdr = {'Authorization': 'Bearer ' + AI_KEY}
-    try:
-        out = post_json('https://api.groq.com/openai/v1/chat/completions', body, hdr)
-    except RuntimeError as e:
-        if 'HTTP 400' not in str(e):
-            raise
-        # Groq refuse parfois son propre JSON (« Failed to validate JSON ») : on redemande sans contrainte de format
-        body.pop('response_format', None)
-        out = post_json('https://api.groq.com/openai/v1/chat/completions', body, hdr)
-    ch = out['choices'][0]
-    if ch.get('finish_reason') == 'length':
-        raise RuntimeError('réponse coupée (trop longue)')
-    return ch['message']['content']
+    # la place réservée à la réponse compte dans la limite par minute : on demande seulement ce qui reste
+    room = max(1500, min(6000, int(AI_TPM - 300 - len(prompt) / 2.8)))
+    last = None
+    for model in dict.fromkeys((AI_MODEL, 'openai/gpt-oss-20b', 'openai/gpt-oss-120b')):
+        body = {'model': model, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4,
+                'max_completion_tokens': room, 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}}
+        waited = False
+        while True:
+            try:
+                out = post_json('https://api.groq.com/openai/v1/chat/completions', body, hdr)
+                ch = out['choices'][0]
+                if ch.get('finish_reason') == 'length':
+                    raise RuntimeError('réponse coupée (trop longue)')
+                return ch['message']['content']
+            except ApiError as e:
+                last = e
+                if e.code in (0, 401, 403):
+                    raise  # clé refusée ou réseau : un autre modèle n'y changera rien
+                if e.code == 400 and 'response_format' in body:
+                    body.pop('response_format')  # Groq refuse parfois son propre JSON : on redemande sans contrainte
+                    continue
+                if e.code == 429 and not waited and 0 < e.wait <= 65:
+                    waited = True
+                    log('IA Groq : limite par minute, nouvel essai dans', round(e.wait), 's')
+                    time.sleep(e.wait + 1)
+                    continue
+            except RuntimeError as e:
+                last = e
+            break  # modèle suivant
+    raise last
+
+
+def ai_reason(e):
+    """La raison d'un refus, en mots simples pour l'écran du téléphone."""
+    c = getattr(e, 'code', None)
+    if c == 0:
+        return 'pas de réponse'
+    if c in (401, 403) or (c == 400 and 'api key' in str(e).lower()):
+        return 'clé refusée, à renouveler'
+    if c == 429:
+        return 'limite gratuite atteinte, réessaie plus tard'
+    if c == 413:
+        return 'liste trop longue pour l\'offre gratuite'
+    if c == 404:
+        return 'modèle retiré'
+    if c:
+        return f'erreur {c}'
+    return 'réponse inutilisable'
 
 
 def ai_order(out):
@@ -1354,11 +1405,12 @@ def ai_gemini(prompt):
                             {'x-goog-api-key': AI_GEMINI})
             parts = out['candidates'][0]['content']['parts']
             return ''.join(p.get('text', '') for p in parts if not p.get('thought'))
-        except RuntimeError as e:
+        except ApiError as e:
             last = e
-            if 'HTTP 404' in str(e) or 'HTTP 400' in str(e):
-                continue  # modèle retiré : on essaie le suivant
-            raise
+            if e.code in (0, 401, 403) or ai_reason(e).startswith('clé'):
+                raise
+        except (KeyError, IndexError):
+            last = RuntimeError('réponse vide')
     raise last or RuntimeError('aucun modèle Gemini')
 
 
@@ -1371,19 +1423,31 @@ def ai_providers():
     return out
 
 
-def ask_ai(tr, order, journal=None):
+def ask_ai(tr, order, journal=None, why=None):
     """IA gratuites en cascade (Groq puis Gemini) : ordre + transition de chaque enchaînement. None si aucune ne répond."""
     if journal is None:
         journal = []
+    why = [] if why is None else why
     if not ai_providers():
+        why.append('aucune clé d\'IA sur le serveur')
         return None
+    if len(tr) > AI_MAX:  # grande liste : l'IA travaille le début, la suite garde l'ordre calculé
+        head, rest = order[:AI_MAX], order[AI_MAX:]
+        r = ask_ai([tr[k] for k in head], list(range(len(head))), journal, why)
+        if not r:
+            return None
+        o = [head[k] for k in r['order']] + rest
+        tx = [x for x in r['trans']] + [''] * len(rest)
+        r.update(order=o, trans=vary(tx, [tr[k]['info'] for k in o], r['by']))
+        return r
     mx = max(1e-9, max(x['info']['energy'] for x in tr))
-    rows = [{'i': i, 'titre': t['name'].rsplit('.', 1)[0][:60], 'bpm': round(t['info']['bpm']), 'cle': t['info'].get('camelot'),
-             'energie': round(10 * t['info']['energy'] / mx, 1),
-             'intro': t['info']['intro'], 'fin': t['info']['outro']} for i, t in enumerate(tr)]
+    # une ligne courte par titre : l'offre gratuite de Groq limite la taille question + réponse
+    clean = lambda t: ' '.join(t.rsplit('.', 1)[0].replace('|', ' ').split())[:45]  # noqa
+    rows = [f"{i}|{clean(t['name'])}|{round(t['info']['bpm'] or 0)}|{t['info'].get('camelot') or '?'}|"
+            f"{round(10 * t['info']['energy'] / mx)}|{t['info']['intro']}|{t['info']['outro']}" for i, t in enumerate(tr)]
     n = len(tr)
     prompt = (
-        "Tu es un DJ de club professionnel, inventif. Voici les morceaux (i = numéro). Propose l'ordre de passage du meilleur mix : "
+        "Tu es un DJ de club professionnel, inventif. Voici les morceaux, un par ligne : numéro|titre|BPM|Camelot|énergie sur 10|mesures d'intro|mesures de fin. Propose l'ordre de passage du meilleur mix : "
         "tempos proches, tonalités compatibles sur la roue de Camelot (même numéro, ±1, ou A/B du même numéro), "
         "énergie qui monte jusqu'aux deux tiers puis redescend légèrement. Pour chaque enchaînement choisis : "
         "une technique parmi fade (mix EQ, échange des basses), filter (mix au filtre), layer (Intro filtrée : le suivant entre tôt, filtré et sans basses, "
@@ -1403,12 +1467,11 @@ def ask_ai(tr, order, journal=None):
         "tonalités qui frottent = filter ; titre sans outro = loop ; énergie qui monte et drop = roll, riser ou beatdrop ; "
         "suivant sans intro = cut ; suivant plus calme = echo ; tempos très différents = echo, brake ou spin ; "
         "tease seulement si tonalités compatibles ; scratch avant une entrée franche (cut, beatdrop, echo). "
-        "Pour chaque enchaînement donne une raison courte en français (champ raison). "
         "Varie au maximum : jamais deux fois de suite la même technique, ni la même combinaison technique et durée sur trois enchaînements, "
         "environ la moitié de mélanges longs (fade ou filter) et l'autre moitié d'effets variés. "
         f"Ordre calculé de départ : {order}. L'ordre doit contenir les {n} numéros de 0 à {n - 1}, chacun une seule fois. "
-        "Réponds UNIQUEMENT en JSON : {\"ordre\": [...], \"transitions\": [{\"technique\": \"fade\", \"mesures\": 12, \"effet\": \"\", \"raison\": \"longue intro, tonalités voisines\"}, ... un objet par enchaînement], "
-        "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + json.dumps(rows, ensure_ascii=False))
+        "Réponds UNIQUEMENT en JSON compact, sans explication : {\"ordre\": [...], \"transitions\": [\"fade/12/\", \"cut/0/scratch\", ... une chaîne « technique/mesures/effet » par enchaînement], "
+        "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + '\n'.join(rows))
     for name, fn in ai_providers():
         try:
             txt = fn(prompt)
@@ -1440,6 +1503,7 @@ def ask_ai(tr, order, journal=None):
             return dict(order=o, trans=tx + [''] * (n - 1 - len(tx)), story=str(out.get('histoire', ''))[:200], by=name)
         except Exception as e:  # noqa
             journal.append(f'{name} : {str(e)[:160]}')
+            why.append(f'{name} : {ai_reason(e)}')
             log('IA', name, 'indisponible :', e)
     return None
 
@@ -1458,7 +1522,8 @@ def ai_trans(x):
         fx = str(x.get('effet') or '').strip().lower()
         why = clean_why(x.get('raison') or x.get('pourquoi') or '')
     else:
-        t, m, fx, why = str(x).strip().lower(), 0, '', ''
+        p = [v.strip() for v in str(x).lower().split('/')] + ['', '']
+        t, m, fx, why = p[0], int(p[1]) if p[1].isdigit() else 0, p[2], ''
     if t not in TECH:
         return ''
     return f"{t}/{m if m in (4, 8, 12) else (12 if m > 12 else 0)}/{fx if fx in FXS else ''}/{why}"
@@ -1803,19 +1868,19 @@ def ai_job(key, share, folder, only=(), limit=0):
             raise RuntimeError('aucun titre lisible')
         order = best_order(tr)
         job['state'] = 'ia'
-        journal = []
-        ai = ask_ai(tr, order, journal)
+        journal, why = [], []
+        ai = ask_ai(tr, order, journal, why)
         job['journal'] = journal
         if ai:
             order, trans, story, by = ai['order'], ai['trans'], ai['story'], 'ia'
             job['ia_name'] = ai['by']
         else:
             trans, by = vary([''] * (len(order) - 1), [tr[k]['info'] for k in order], 'calcul'), 'calcul'
-            story = 'Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte puis redescend.'
+            story = ' ; '.join(why) + '. Ordre calculé : tempos proches, tonalités compatibles, énergie qui monte puis redescend.'
         tracks = [dict(name=tr[k]['name'], bpm=round(tr[k]['info']['bpm'], 1), key=tr[k]['info'].get('key'),
                        camelot=tr[k]['info'].get('camelot'), kv=2, dur=round(tr[k]['info']['dur'], 1),
                        style=(trans[j - 1] if j else '')) for j, k in enumerate(order)]
-        job.update(state='prêt', by=by, story=story, tracks=tracks)
+        job.update(state='prêt', fin=time.time(), by=by, story=story, tracks=tracks)
         log('Mix IA prêt', len(tracks), 'titres, par', by)
     except Exception as e:  # noqa
         job.update(state='erreur', error=str(e))
@@ -1827,10 +1892,11 @@ def ai_job(key, share, folder, only=(), limit=0):
 def ai_mix(share, folder, only=(), limit=0):
     key = share + '|' + folder + '|' + '\n'.join(only) + '|' + str(limit)
     job = JOBS.get(key)
-    if not job or job['state'] == 'erreur' or (job['state'] == 'prêt' and time.time() - job['t'] > 600):
+    # sans IA, le résultat n'est gardé qu'une minute : relancer Mix IA redemande à l'IA (les titres déjà écoutés restent en mémoire)
+    if not job or job['state'] == 'erreur' or (job['state'] == 'prêt' and time.time() - job.get('fin', job['t']) > (600 if job.get('by') == 'ia' else 60)):
         job = JOBS[key] = dict(state='analyse', done=0, total=0, t=time.time(), ai=bool(ai_providers()))
         threading.Thread(target=ai_job, args=(key, share, folder, only, limit), daemon=True).start()
-    return {k: v for k, v in job.items() if k != 't'}
+    return {k: v for k, v in job.items() if k not in ('t', 'fin')}
 
 
 SESSION = {'s': None}
@@ -1891,7 +1957,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 28, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 29, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
@@ -1957,6 +2023,27 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:  # noqa
             return self.send(500, {'error': str(e)})
 
+
+def test_ia(n=66):
+    """docker exec djmix python3 /app/djmix_server.py testia : la même demande qu'une vraie playlist, sans rien écouter."""
+    rnd = random.Random(4)
+    tr = [dict(name=f'Artiste {i} - Une chanson des annees 80 numero {i}.mp3',
+               info=dict(bpm=rnd.uniform(88, 140), camelot=f'{rnd.randint(1, 12)}{rnd.choice("AB")}', energy=rnd.uniform(0.1, 0.3),
+                         intro=rnd.choice((0, 4, 8, 16)), outro=rnd.choice((0, 4, 8)), drop=rnd.random() > 0.5)) for i in range(n)]
+    ok = False
+    if not ai_providers():
+        print("❌ aucune clé d'IA sur le serveur")
+    for prov in ai_providers():
+        journal = []
+        globals()['ai_providers'] = lambda p=prov: [p]
+        r = ask_ai(tr, best_order(tr), journal)
+        ok = ok or bool(r)
+        print('✅' if r else '❌', f'{prov[0]} : {n} titres classés' if r else ' ; '.join(journal))
+    return ok
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['testia']:
+    sys.exit(0 if test_ia() else 1)
 
 if __name__ == '__main__':
     os.makedirs(ROOT, exist_ok=True)
