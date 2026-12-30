@@ -1101,14 +1101,19 @@ def files_trim():
 def freebox_turn(live=False):
     """Une connexion de fond vers la Freebox : attend que le téléphone ait fini, puis une place parmi 2."""
     if not live:
-        t = time.time()
-        while (PHONE['n'] > 0 or time.time() - PHONE['t'] < 3) and time.time() - t < 120:
-            time.sleep(0.5)
+        phone_first()
     GATE.acquire()
     try:
         yield
     finally:
         GATE.release()
+
+
+def phone_first():
+    """Laisse passer les téléchargements du téléphone (2 min au plus)."""
+    t = time.time()
+    while (PHONE['n'] > 0 or time.time() - PHONE['t'] < 3) and time.time() - t < 120:
+        time.sleep(0.5)
 
 
 def freebox_open(url, timeout):
@@ -1127,13 +1132,17 @@ def get_file(url, live=False, timeout=180):
     if os.path.exists(p):
         os.utime(p)
         return p
+    # attendre le téléphone AVANT de réserver le titre : sinon, si le téléphone veut ce même titre,
+    # chacun attend l'autre et le téléphone n'a rien (« ne se télécharge pas »)
+    if not live:
+        phone_first()
     with file_lock(url):
         if os.path.exists(p):
             return p
         os.makedirs(FILES_DIR, exist_ok=True)
         tmp = p + '.' + uuid.uuid4().hex[:6] + '.part'
         try:
-            with freebox_turn(live), freebox_open(url, timeout) as r, open(tmp, 'wb') as f:
+            with freebox_turn(True), freebox_open(url, timeout) as r, open(tmp, 'wb') as f:
                 shutil.copyfileobj(r, f, 256 * 1024)
             if os.path.getsize(tmp) < 2000:
                 raise IOError('fichier trop petit')
@@ -1152,14 +1161,15 @@ def send_file(h, url):
     PHONE['n'] += 1
     try:
         lk = file_lock(url)
-        if not os.path.exists(p) and lk.acquire(timeout=90):  # si le titre est déjà en cours de lecture ailleurs, on l'attend
+        if not os.path.exists(p):
+            # déjà en cours de lecture ailleurs : on l'attend un peu (le téléphone abandonne au bout de 15 s), sinon on lit nous-mêmes
+            got = lk.acquire(timeout=8)
             try:
                 if not os.path.exists(p):
                     return tee(h, url, p)
             finally:
-                lk.release()
-        if not os.path.exists(p):
-            raise IOError('Freebox trop lente')
+                if got:
+                    lk.release()
         os.utime(p)
         STATS['vps'] += 1
         size = os.path.getsize(p)
@@ -1957,7 +1967,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 29, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 30, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

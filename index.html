@@ -706,9 +706,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.30.1';
+const VERSION = '3.30.2';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.30.2', ['Bouton A ou B pendant le Mix : le titre que tu choisis passe vraiment juste après, le Mix ne le remplace plus par un autre', 'Si ton titre ne se télécharge pas, l\'appli réessaie toute seule et le remet en place dès qu\'il arrive', 'Les titres mis à la main (A, B ou +) restent 2 jours sur le téléphone : ils repartent sans réseau']],
   ['3.30.1', ['Bascule Simple / Avancé en haut à gauche de l\'écran Mix : un seul geste pour passer d\'un mode à l\'autre']],
   ['3.30.0', ['Mode avancé beaucoup plus compact : trois onglets Son (égaliseur, filtre, tempo), Effets (pads) et Calage (Début, SYNC, hot cues), un seul affiché à la fois sur les deux platines, la liste des titres reste visible', 'Bouton × dans le mode avancé pour le refermer d\'une touche']],
   ['3.29.1', ['Aide « i » et Historique : la page se fait défiler jusqu\'en bas sans remonter toute seule']],
@@ -1533,8 +1534,11 @@ class Deck {
       renderList(); this.draw(); this.ui();
       return true;
     } catch (e) {
+      // un autre titre a été demandé entre-temps sur cette platine : l'échec de l'ancien ne doit pas l'effacer
+      if (this.track !== track) { if (!track.bad) track.miss = Date.now(); if (PICK.has(track)) pickRetry(track, null); return false; }
       $('.ttl', this.el).textContent = (track.bad ? 'Fichier illisible : ' : 'Pas de réseau pour : ') + track.name;
       if (track.bad) { status('⚠️ « ' + track.name + ' » est illisible (' + track.bad + ') : il est sauté.'); renderList(); }
+      else if (PICK.has(track)) { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne se télécharge pas pour l\'instant : je réessaie tout seul et je le remets dès qu\'il arrive (détails dans ⚙️ › Lien de partage).'); pickRetry(track, this); }
       else { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne se télécharge pas pour l\'instant : je passe au suivant et je le retenterai dans 3 minutes (détails dans ⚙️ › Lien de partage).'); }
       $('.bv', this.el).textContent = '--'; this.track = null;
       return false;
@@ -2116,8 +2120,8 @@ function renderList() {
     mt.children[1].textContent = t.dur ? fmt(t.dur) : '';
     const ky = mt.children[3]; ky.textContent = t.tk || ''; if (t.cam) { ky.title = 'Camelot ' + t.cam; ky.style.setProperty('--kc', keyCol(t.cam)); }
     const ab = document.createElement('span'); ab.className = 'ab';
-    const a = document.createElement('button'); a.className = 'ba'; a.textContent = 'A'; a.setAttribute('aria-label', 'Mettre sur la platine A'); a.onclick = () => decks[0].load(t);
-    const b = document.createElement('button'); b.className = 'bb'; b.textContent = 'B'; b.setAttribute('aria-label', 'Mettre sur la platine B'); b.onclick = () => decks[1].load(t);
+    const a = document.createElement('button'); a.className = 'ba'; a.textContent = 'A'; a.setAttribute('aria-label', 'Mettre sur la platine A'); a.onclick = () => pickTitle(decks[0], t);
+    const b = document.createElement('button'); b.className = 'bb'; b.textContent = 'B'; b.setAttribute('aria-label', 'Mettre sur la platine B'); b.onclick = () => pickTitle(decks[1], t);
     const qb = document.createElement('button'), qi = queue.indexOf(t); qb.className = 'bq' + (qi >= 0 ? ' on' : ''); qb.textContent = qi >= 0 ? qi + 1 : '+';
     qb.setAttribute('aria-label', qi >= 0 ? 'Retirer de la file À suivre' : 'Ajouter à la file À suivre'); qb.onclick = () => qToggle(t);
     ab.append(qb, a, b);
@@ -2284,9 +2288,40 @@ function qRefresh() {
   // le titre préparé sur l'autre platine n'est plus le bon : on prépare le nouveau
   if (auto && !mixing && !radio.on) { const L = liveDeck(), N = other(L), want = L.track && nextTrack(L.track); if (want && N.track !== want && !N.playing) { N.stop(); N.track = null; N.buf = null; curPlan = null; prepNext(); } }
 }
+/* ---------- titre choisi à la main (boutons A / B) : il a toujours priorité sur le choix du Mix ---------- */
+const PICK = new Set(), retrying = new Set();
+// titres mis à la main : gardés 2 jours sur le téléphone (10 au plus), pour repartir même sans réseau
+let pins = []; try { pins = JSON.parse(localStorage.getItem('djmix-pins') || '[]').filter(p => Date.now() - p[1] < 1728e5); } catch (e) {}
+function pin(t) { if (!t.href) return; pins = [[t.key, Date.now()], ...pins.filter(p => p[0] !== t.key)].slice(0, 10); try { localStorage.setItem('djmix-pins', JSON.stringify(pins)); } catch (e) {} }
+function pickTitle(d, t) {
+  delete t.miss; PICK.add(t); pin(t);
+  if (!auto || radio.on) return d.load(t);
+  const L = liveDeck();
+  if (L.track === t && L.playing) { status('« ' + t.name + ' » est déjà en train de jouer.'); return; }
+  // pendant le Mix : il devient le prochain titre, sans couper celui qui joue
+  queue = [t, ...queue.filter(x => x !== t)]; qPlayed.delete(t);
+  status('⏭ « ' + t.name + ' » passera juste après le titre en cours.');
+  qRefresh();
+}
+// téléchargement raté : on réessaie en fond (environ 10 min), puis le titre reprend sa place
+async function pickRetry(t, d) {
+  if (retrying.has(t)) return; retrying.add(t);
+  try {
+    for (let k = 0; k < 30; k++) {
+      await wait(Math.min(20, 4 + 4 * k));
+      const inQ = queue.includes(t);
+      if (auto ? !inQ : !d || d.track || d.playing) return;  // retiré ou remplacé entre-temps
+      try { await ensureFile(t); } catch (e) { continue; }
+      delete t.miss;
+      if (auto) { if (queue.includes(t)) { status('✅ « ' + t.name + ' » est arrivé : il passe juste après.'); qRefresh(); } }
+      else if (d && !d.track && !d.playing) await d.load(t);
+      return;
+    }
+  } finally { retrying.delete(t); }
+}
 function qToggle(t) {
   const i = queue.indexOf(t);
-  if (i >= 0) queue.splice(i, 1); else { queue.push(t); qPlayed.delete(t); status('➕ « ' + t.name + ' » ajouté à la file À suivre (' + queue.length + ')'); }
+  if (i >= 0) queue.splice(i, 1); else { queue.push(t); qPlayed.delete(t); pin(t); PICK.add(t); if (t.href && !t.file) ensureFile(t).catch(() => {}); status('➕ « ' + t.name + ' » ajouté à la file À suivre (' + queue.length + ')'); }
   qRefresh();
 }
 // un titre de la file commence : on le retire ; file finie → on bascule sur la playlist choisie
@@ -2899,7 +2934,7 @@ function renderHist() {
     const tm = document.createElement('span'); tm.className = 'h'; tm.textContent = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const n = document.createElement('span'); n.className = 'n'; n.textContent = h.n;
     li.append(tm, n);
-    if (t) { li.style.cursor = 'pointer'; li.onclick = () => { const D = other(liveDeck()); if (!D.playing) { D.load(t); status('« ' + t.name + ' » est sur la platine ' + D.id + '.'); } else status('Les deux platines jouent : attends la fin du mix.'); }; }
+    if (t) { li.style.cursor = 'pointer'; li.onclick = () => { const D = other(liveDeck()); if (!D.playing) { if (!auto) status('« ' + t.name + ' » est sur la platine ' + D.id + '.'); pickTitle(D, t); } else status('Les deux platines jouent : attends la fin du mix.'); }; }
     ol.append(li);
   }
 }
@@ -3333,7 +3368,7 @@ $('#routeGo').onclick = async () => {
 };
 async function evictCache() {
   const keep = new Set(decks.map(d => d.track).filter(Boolean));
-  for (const t of tracks) if (roadKeep.has(t.key)) keep.add(t);
+  for (const t of tracks) if (roadKeep.has(t.key) || pins.some(p => p[0] === t.key)) keep.add(t);
   const cached = tracks.filter(t => t.href && t.file && !keep.has(t) && !dl.has(t.key)).sort((a, b) => (b.used || 0) - (a.used || 0));
   const onDecks = decks.filter(d => d.track).length;
   for (const t of cached.slice(Math.max(0, CACHE_MAX - onDecks))) { delete t.file; await db.put(t); }
