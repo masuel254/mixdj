@@ -1047,7 +1047,7 @@ def cam_dist(a, b):
 INFO = {}  # url -> analyse (sans l'audio), gardée tant que le serveur tourne
 JOBS = {}
 AI_KEY = os.environ.get('DJMIX_GROQ_KEY', '').strip()
-AI_MODEL = os.environ.get('DJMIX_GROQ_MODEL', 'openai/gpt-oss-20b')
+AI_MODEL = os.environ.get('DJMIX_GROQ_MODEL', 'openai/gpt-oss-120b')  # le 20b rend souvent un ordre vide
 
 
 # analyses gardées sur disque entre deux mises à jour (volume Docker) : on ne réécoute que les nouveaux titres
@@ -1338,7 +1338,7 @@ def ai_groq(prompt, check):
     # la place réservée à la réponse compte dans la limite par minute : on demande seulement ce qui reste
     room = max(1500, min(6000, int(AI_TPM - 300 - len(prompt) / 2.8)))
     last = None
-    for model in dict.fromkeys((AI_MODEL, 'openai/gpt-oss-20b', 'openai/gpt-oss-120b')):
+    for model in dict.fromkeys((AI_MODEL, 'openai/gpt-oss-120b', 'openai/gpt-oss-20b')):
         body = {'model': model, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4,
                 'max_completion_tokens': room, 'reasoning_effort': 'low',
                 'response_format': {'type': 'json_schema', 'json_schema': {'name': 'mix', 'strict': True, 'schema': AI_SCHEMA}}}
@@ -1447,48 +1447,17 @@ def ai_gemini(prompt, check):
     raise last or RuntimeError('aucun modèle Gemini')
 
 
-AI_MISTRAL = os.environ.get('DJMIX_MISTRAL_KEY', '').strip()
-MISTRAL_MODELS = [m for m in os.environ.get('DJMIX_MISTRAL_MODELS', 'mistral-medium-latest,mistral-small-latest,ministral-8b-latest').split(',') if m]
-
-
-def ai_mistral(prompt, check):
-    last = None
-    for m in MISTRAL_MODELS:
-        for fmt in ({'type': 'json_schema', 'json_schema': {'name': 'mix', 'strict': True, 'schema': AI_SCHEMA}}, {'type': 'json_object'}):
-            try:
-                out = post_json('https://api.mistral.ai/v1/chat/completions',
-                                {'model': m, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4, 'max_tokens': 6000,
-                                 'response_format': fmt}, {'Authorization': 'Bearer ' + AI_MISTRAL})
-                c = out['choices'][0]['message']['content']
-                if isinstance(c, list):  # réponse en morceaux
-                    c = ''.join(x.get('text', '') for x in c if isinstance(x, dict) and isinstance(x.get('text'), str))
-                return check(c)
-            except ApiError as e:
-                last = e
-                if e.code in (0, 401):
-                    raise
-                if e.code in (400, 422):
-                    continue  # forme refusée : on redemande plus simplement
-            except (RuntimeError, ValueError, LookupError, TypeError) as e:
-                last = e
-            log('IA Mistral', m, ':', str(last)[:300])
-            break  # modèle suivant (403 = modèle absent de l'offre gratuite)
-    raise last or RuntimeError('aucun modèle Mistral')
-
-
 def ai_providers():
     out = []
     if AI_KEY:
         out.append(('Groq', ai_groq))
-    if AI_MISTRAL:
-        out.append(('Mistral', ai_mistral))
     if AI_GEMINI:
         out.append(('Gemini', ai_gemini))
     return out
 
 
 def ask_ai(tr, order, journal=None, why=None):
-    """IA gratuites en cascade (Groq, Mistral puis Gemini) : ordre + transition de chaque enchaînement. None si aucune ne répond."""
+    """IA gratuites en cascade (Groq puis Gemini) : ordre + transition de chaque enchaînement. None si aucune ne répond."""
     if journal is None:
         journal = []
     why = [] if why is None else why
@@ -2009,7 +1978,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 32, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 33, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)

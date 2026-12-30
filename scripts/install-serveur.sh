@@ -24,7 +24,7 @@ W=$(mktemp -d)
 curl -fsSL "$RAW/server/Dockerfile?t=$(date +%s)" -o "$W/Dockerfile"
 curl -fsSL "$RAW/server/djmix_server.py?t=$(date +%s)" -o "$W/djmix_server.py"
 $D build -q -t djmix-server "$W" >/dev/null
-OLD=$($D logs djmix 2>&1 | grep -E 'IA (Groq|Mistral|Gemini) indisponible' | tail -3 || true)
+OLD=$($D logs djmix 2>&1 | grep -E 'IA (Groq|Gemini) indisponible' | tail -3 || true)
 [ -n "$OLD" ] && { echo "➡ Dernières pannes de l'IA (avant mise à jour) :"; echo "$OLD" | cut -c1-400; }
 # clés gratuites des IA du Mix IA : demandées tant qu'elles manquent, saisie masquée, gardées seulement sur ce serveur
 KF="$HOME/.djmix-ia"
@@ -49,7 +49,8 @@ cle() {  # cle Nom VARIABLE adresse-de-test page-des-clés
   else echo "⚠️ $1 refuse cette clé (code $C) : on continue sans"; fi
 }
 cle Groq DJMIX_GROQ_KEY https://api.groq.com/openai/v1/models https://console.groq.com/keys
-cle Mistral DJMIX_MISTRAL_KEY https://api.mistral.ai/v1/models https://console.mistral.ai/api-keys
+# Mistral retiré (offre payante) : on efface la clé si elle avait été enregistrée
+if grep -q '^DJMIX_MISTRAL_KEY=' "$KF" 2>/dev/null; then sed -i '/^DJMIX_MISTRAL_KEY=/d' "$KF"; echo "✅ Clé Mistral effacée de ton serveur"; fi
 ENVF=""; [ -s "$KF" ] && ENVF="--env-file $KF"
 # les analyses des titres sont gardées dans un volume : après une mise à jour, seuls les nouveaux titres sont écoutés
 $D rm -f djmix >/dev/null 2>&1 || true
