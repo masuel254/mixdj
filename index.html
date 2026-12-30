@@ -706,9 +706,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.30.2';
+const VERSION = '3.30.3';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.30.3', ['Titre déjà gardé sur le téléphone mais devenu illisible pour l\'iPhone : il est retéléchargé, au lieu d\'afficher « ne se télécharge pas » sans fin', 'Les titres gardés sur le téléphone sont enregistrés d\'une façon plus sûre', 'Quand un titre ne vient pas, la raison exacte s\'affiche']],
   ['3.30.2', ['Bouton A ou B pendant le Mix : le titre que tu choisis passe vraiment juste après, le Mix ne le remplace plus par un autre', 'Si ton titre ne se télécharge pas, l\'appli réessaie toute seule et le remet en place dès qu\'il arrive', 'Les titres mis à la main (A, B ou +) restent 2 jours sur le téléphone : ils repartent sans réseau']],
   ['3.30.1', ['Bascule Simple / Avancé en haut à gauche de l\'écran Mix : un seul geste pour passer d\'un mode à l\'autre']],
   ['3.30.0', ['Mode avancé beaucoup plus compact : trois onglets Son (égaliseur, filtre, tempo), Effets (pads) et Calage (Début, SYNC, hot cues), un seul affiché à la fois sur les deux platines, la liste des titres reste visible', 'Bouton × dans le mode avancé pour le refermer d\'une touche']],
@@ -1505,21 +1506,30 @@ class Deck {
       if (!track.file) { $('.ttl', this.el).textContent = 'Téléchargement… ' + track.name; await ensureFile(track); if (this.track !== track) return false; $('.ttl', this.el).textContent = 'Chargement… ' + track.name; }
       track.used = Date.now();
       const dec = ab => new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); });
-      let ab = await track.file.arrayBuffer(), buf;
+      let ab, buf;
+      try { ab = await track.file.arrayBuffer(); }
+      catch (e) {
+        // copie gardée sur le téléphone devenue illisible (l'iPhone perd parfois ces fichiers) : on la jette et on retélécharge
+        if (!track.href) throw new Error('la copie sur le téléphone est illisible (' + e.message + ')');
+        shareLog(`${hm()} copie du téléphone illisible (${e.name} ${e.message}), retéléchargement · ${track.name}`);
+        track.file = track.raw = undefined; $('.ttl', this.el).textContent = 'Téléchargement… ' + track.name;
+        await ensureFile(track); if (this.track !== track) return false;
+        ab = await track.file.arrayBuffer();
+      }
       try { buf = await dec(ab.slice(0)); }
       catch (e) {
         // illisible : on retélécharge une fois (téléchargement coupé ?), sinon on note pourquoi et on le saute
         let why = fileWhy(ab);
         if (track.href) {
-          delete track.file; $('.ttl', this.el).textContent = 'Nouvel essai… ' + track.name;
+          track.file = track.raw = undefined; $('.ttl', this.el).textContent = 'Nouvel essai… ' + track.name;
           try { await ensureFile(track); if (this.track !== track) return false; ab = await track.file.arrayBuffer(); buf = await dec(ab.slice(0)); }
           catch (e2) { why = track.file ? fileWhy(ab) : 'téléchargement impossible'; }
         }
-        if (!buf) { track.bad = why; if (track.href) delete track.file; db.put(track); throw new Error(why); }
+        if (!buf) { track.bad = why; if (track.href) track.file = track.raw = undefined; db.put(track); throw new Error(why); }
       }
       if (track.bad) { delete track.bad; db.put(track); }
       await readTags(track); routeDone(track);
-      delete track.miss;
+      delete track.miss; track.fails = 0;
       if (this.track !== track) return false;
       this.buf = buf;
       if (!track.bpm || track.av !== 3) { Object.assign(track, analyse(buf)); track.dur = buf.duration; if (track.key) db.put(track); }
@@ -1538,8 +1548,14 @@ class Deck {
       if (this.track !== track) { if (!track.bad) track.miss = Date.now(); if (PICK.has(track)) pickRetry(track, null); return false; }
       $('.ttl', this.el).textContent = (track.bad ? 'Fichier illisible : ' : 'Pas de réseau pour : ') + track.name;
       if (track.bad) { status('⚠️ « ' + track.name + ' » est illisible (' + track.bad + ') : il est sauté.'); renderList(); }
-      else if (PICK.has(track)) { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne se télécharge pas pour l\'instant : je réessaie tout seul et je le remets dès qu\'il arrive (détails dans ⚙️ › Lien de partage).'); pickRetry(track, this); }
-      else { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne se télécharge pas pour l\'instant : je passe au suivant et je le retenterai dans 3 minutes (détails dans ⚙️ › Lien de partage).'); }
+      else if (PICK.has(track)) {
+        track.miss = Date.now(); track.fails = (track.fails || 0) + 1;
+        shareLog(`${hm()} échec : ${e.message} · ${track.name}`);
+        if (track.href) track.file = track.raw = undefined;  // le prochain essai repart d'un vrai téléchargement
+        if (track.fails < 4) { status('📶 « ' + track.name + ' » ne vient pas pour l\'instant (' + e.message + ') : je réessaie tout seul et je le remets dès qu\'il arrive.'); pickRetry(track, this); }
+        else { track.fails = 0; const qi = queue.indexOf(track); if (qi >= 0) { queue.splice(qi, 1); qSave(); } status('⚠️ « ' + track.name + ' » ne vient pas après plusieurs essais (' + e.message + ') : je le retire de la file.'); }
+      }
+      else { track.miss = Date.now(); status('📶 « ' + track.name + ' » ne vient pas pour l\'instant (' + e.message + ') : je passe au suivant et je le retenterai dans 3 minutes (détails dans ⚙️ › Lien de partage).'); }
       $('.bv', this.el).textContent = '--'; this.track = null;
       return false;
     }
@@ -2156,7 +2172,7 @@ const db = {
   h: null,
   open() { return this.h || (this.h = new Promise(ok => { try { const r = indexedDB.open('djmix', 1); r.onupgradeneeded = () => r.result.createObjectStore('tracks', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } })); },
   async tx(mode, fn) { const d = await this.open(); if (!d) return null; return new Promise(ok => { try { const t = d.transaction('tracks', mode), st = t.objectStore('tracks'); const r = fn(st); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ok(null); } catch (e) { ok(null); } }); },
-  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.file, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm, bad: t.bad, cues: t.cues, cueAuto: t.cueAuto })); },
+  put(t) { return this.tx('readwrite', s => s.put({ key: t.key, name: t.name, folder: t.folder, href: t.href, used: t.used, av: t.av, file: t.raw ? undefined : t.file, raw: t.file ? t.raw : undefined, bpm: t.bpm, beat: t.beat, start: t.start, end: t.end, dur: t.dur, db: t.db, nbar: t.nbar, intro: t.intro, outro: t.outro, outroAt: t.outroAt, drop: t.drop, breaks: t.breaks, energy: t.energy, tk: t.tk, cam: t.cam, tkv: t.tkv, sbpm: t.sbpm, bad: t.bad, cues: t.cues, cueAuto: t.cueAuto })); },
   all() { return this.tx('readonly', s => s.getAll()); },
   clear() { return this.tx('readwrite', s => s.clear()); },
   del(key) { return this.tx('readwrite', s => s.delete(key)); }
@@ -2165,7 +2181,7 @@ const db = {
   const saved = await db.all();
   if (saved && saved.length) {
     saved.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    for (const t of saved) { delete t.bad;  // on redonne sa chance à chaque ouverture
+    for (const t of saved) { if (t.raw) t.file = new File([t.raw], t.name + '.mp3', { type: 'audio/mpeg' }); delete t.bad;  // on redonne sa chance à chaque ouverture
       if (t.tk && t.tkv !== 2) { delete t.tk; delete t.cam; } tracks.push(t); }  // anciennes tonalités du serveur (fausses) oubliées
     await evictCache(); renderList(); makeOrder(); fillDecks();
     setTimeout(() => spLists.forEach(pl => spRefresh(pl, true)), 3000);  // playlists Spotify remises à jour à chaque ouverture status(tracks.length + ' morceau(x) retrouvé(s) dans la mémoire de l\'appli.');
@@ -2294,7 +2310,7 @@ const PICK = new Set(), retrying = new Set();
 let pins = []; try { pins = JSON.parse(localStorage.getItem('djmix-pins') || '[]').filter(p => Date.now() - p[1] < 1728e5); } catch (e) {}
 function pin(t) { if (!t.href) return; pins = [[t.key, Date.now()], ...pins.filter(p => p[0] !== t.key)].slice(0, 10); try { localStorage.setItem('djmix-pins', JSON.stringify(pins)); } catch (e) {} }
 function pickTitle(d, t) {
-  delete t.miss; PICK.add(t); pin(t);
+  delete t.miss; t.fails = 0; PICK.add(t); pin(t);
   if (!auto || radio.on) return d.load(t);
   const L = liveDeck();
   if (L.track === t && L.playing) { status('« ' + t.name + ' » est déjà en train de jouer.'); return; }
@@ -3301,12 +3317,12 @@ function ensureFile(t) {
   const p = (async () => {
     // un vrai fichier audio ? (le relais renvoie parfois une page d'erreur à la place)
     // réseau mobile (voiture, tunnel) : si plus rien n'arrive pendant 15 s, on abandonne cet essai et on recommence
-    let ac = null, last = 0;
-    const iv = setInterval(() => { if (ac && Date.now() - last > 15000) { shareLog('réseau bloqué 15 s : nouvel essai pour ' + t.name); ac.abort(); } }, 2000);
+    let ac = null, last = 0, got = false; const whys = {};
+    const iv = setInterval(() => { if (ac && Date.now() - last > (got ? 15000 : 30000)) { shareLog('réseau bloqué : nouvel essai pour ' + t.name); ac.abort(); } }, 2000);
     const readAll = async r => {
       if (!r.body || !r.body.getReader) return r.blob();
       const rd = r.body.getReader(), parts = [];
-      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); last = Date.now(); }
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); last = Date.now(); got = true; }
       return new Blob(parts, { type: r.headers.get('content-type') || 'audio/mpeg' });
     };
     const good = async r => { if (!r || !r.ok) return null; last = Date.now(); const ct = r.headers.get('content-type') || '', b = await readAll(r); if (/json|html|text/.test(ct) || b.size < 2000) { shareLog('pas un MP3 (' + ct + ', ' + b.size + ' o) : ' + (await b.text()).slice(0, 150)); return null; } return b; };
@@ -3319,18 +3335,19 @@ function ensureFile(t) {
       if (k) await new Promise(r => setTimeout(r, 2000 * k));
       for (const [name, go] of via) {
         if (blob) break;
-        ac = new AbortController(); last = Date.now();
+        ac = new AbortController(); last = Date.now(); got = false;
         const t0 = Date.now(), net = (navigator.onLine === false ? 'hors ligne' : 'en ligne') + (navigator.connection && navigator.connection.type ? ' ' + navigator.connection.type : '');
         let r = null;
         try { r = await go(ac.signal); blob = await good(r); }
-        catch (e) { shareLog(`${hm()} ${name} essai ${k + 1} : ${ac.signal.aborted ? 'bloqué 15 s' : e.message} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${net}) · ${t.name}`); continue; }
+        catch (e) { whys[name] = ac.signal.aborted ? 'aucune donnée reçue' : navigator.onLine === false ? 'hors ligne' : 'pas de réponse'; shareLog(`${hm()} ${name} essai ${k + 1} : ${ac.signal.aborted ? 'bloqué' : e.message} (${((Date.now() - t0) / 1000).toFixed(1)} s, ${net}) · ${t.name}`); continue; }
         const sec = ((Date.now() - t0) / 1000).toFixed(1), src = r && r.headers.get('X-DJMix-Source');
         if (blob) shareLog(`${hm()} ${name}${src ? ' (' + (src === 'vps' ? 'déjà sur le VPS' : 'lu sur la Freebox') + ')' : ''} : ${(blob.size / 1048576).toFixed(1)} Mo en ${sec} s · ${t.name}`);
-        else shareLog(`${hm()} ${name} essai ${k + 1} : réponse ${r ? r.status : '?'} en ${sec} s (${net}) · ${t.name}`);
+        else whys[name] = r && r.ok ? 'pas un MP3' : 'erreur ' + (r ? r.status : '?'), shareLog(`${hm()} ${name} essai ${k + 1} : réponse ${r ? r.status : '?'} en ${sec} s (${net}) · ${t.name}`);
       }
     }
     clearInterval(iv);
-    if (!blob) throw new Error('téléchargement impossible');
+    if (!blob) throw new Error(Object.entries(whys).map(([n, w]) => n + ' : ' + w).join(', ') || 'téléchargement impossible');
+    try { t.raw = await blob.arrayBuffer(); } catch (e) { t.raw = undefined; }  // octets bruts : plus sûrs qu'un fichier dans la mémoire de l'iPhone
     t.file = new File([blob], t.name + '.mp3', { type: blob.type || 'audio/mpeg' }); t.used = Date.now();
     await db.put(t); await evictCache(); renderList(); return t;
   })();
@@ -3371,7 +3388,7 @@ async function evictCache() {
   for (const t of tracks) if (roadKeep.has(t.key) || pins.some(p => p[0] === t.key)) keep.add(t);
   const cached = tracks.filter(t => t.href && t.file && !keep.has(t) && !dl.has(t.key)).sort((a, b) => (b.used || 0) - (a.used || 0));
   const onDecks = decks.filter(d => d.track).length;
-  for (const t of cached.slice(Math.max(0, CACHE_MAX - onDecks))) { delete t.file; await db.put(t); }
+  for (const t of cached.slice(Math.max(0, CACHE_MAX - onDecks))) { t.file = t.raw = undefined; await db.put(t); }
   cacheInfo();
 }
 function cacheInfo() {
@@ -3379,7 +3396,7 @@ function cacheInfo() {
   routeInfo();
   const el = $('#cacheInfo'); if (el) el.textContent = c.length + ' morceau(x) gardé(s) sur le téléphone (' + mb.toFixed(0) + ' Mo). Les autres se téléchargent juste avant de jouer.';
 }
-$('#cacheClear').onclick = async () => { roadKeep.clear(); routeSave(); routeInfo(); for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { delete t.file; await db.put(t); } cacheInfo(); renderList(); };
+$('#cacheClear').onclick = async () => { roadKeep.clear(); routeSave(); routeInfo(); for (const t of tracks) if (t.href && t.file && !decks.some(d => d.track === t)) { t.file = t.raw = undefined; await db.put(t); } cacheInfo(); renderList(); };
 $('#shareGo').onclick = () => { audio(); $('#relayUrl').onchange(); shareImport(true); };
 $('#shareCopy').onclick = async () => {
   const u = ($('#shareUrl').value || lsGet() || '').trim(), m = $('#shareMsg');
