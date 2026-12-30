@@ -1061,7 +1061,7 @@ CACHE_LOCK = threading.Lock()
 #  - un titre lu une fois sur la Freebox (analyse, mix, téléphone) est gardé sur le disque du VPS ;
 #  - au plus 2 connexions de fond vers la Freebox, et elles attendent quand le téléphone télécharge.
 FILES_DIR = os.path.join(CACHE_DIR or ROOT, 'mp3')
-FILES_MB = int(os.environ.get('DJMIX_FILES_MB', '3000'))
+FILES_MB = int(os.environ.get('DJMIX_FILES_MB', '6000'))
 GATE = threading.BoundedSemaphore(int(os.environ.get('DJMIX_FREEBOX_MAX', '2')))
 PHONE = {'n': 0, 't': 0.0}
 FLOCKS, FLOCK = {}, threading.Lock()
@@ -2009,7 +2009,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 31, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 32, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
