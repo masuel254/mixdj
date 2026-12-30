@@ -83,8 +83,8 @@ canvas.wave{display:block;width:100%;height:34px;border-radius:8px;background:#0
 #qmBtn.on{box-shadow:0 0 0 2px var(--hot);animation:pulse .5s infinite alternate}
 #shufBtn.on{background:#2b2350;border-color:#7d6bff;color:#fff}
 #airBtn{display:none}
-.xrow{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;margin-top:10px}
-.xrow button{min-height:44px;padding:0;border-radius:14px}
+.xrow{display:grid;grid-template-columns:repeat(3,44px) minmax(0,1fr) repeat(3,44px);gap:6px;align-items:center;margin-top:10px}
+.xrow button{width:100%;min-height:44px;padding:0;border-radius:14px}#b10Btn svg.i,#f10Btn svg.i{width:24px;height:24px}
 #loopA.on{background:var(--a);border-color:var(--a)}#loopB.on{background:var(--b);border-color:var(--b)}
 #nextBtn{background:#fff;color:#000;border-color:#fff}
 #pauseBtn{color:#ffd23f}#stopBtn{color:#ff4d6d}#pauseBtn svg{fill:currentColor}
@@ -365,7 +365,7 @@ header button{width:34px;height:34px;min-height:34px}
 #viz{height:8px}
 canvas.plat{width:80%;margin:0 auto}
 .center>.hl{min-height:30px}#vu{height:38px}
-.xrow{margin-top:4px}.xrow button,.xf,#xf{min-height:34px;height:34px}
+.xrow{margin-top:4px;gap:5px;grid-template-columns:repeat(3,minmax(0,40px)) minmax(96px,1fr) repeat(3,minmax(0,40px))}.xrow button,.xf,#xf{min-height:34px;height:34px}
 .nfx{margin-top:5px}.nfx .eb,.nfx .sb{min-height:36px;flex-direction:row;gap:4px}.nfx .fl{padding-bottom:1px}#mFilt{height:22px}
 .nfx .fl .lb{top:1px;font-size:8px}
 #status{font-size:11px;margin-top:3px;min-height:0}
@@ -382,6 +382,8 @@ canvas.plat{width:80%;margin:0 auto}
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M19 5L9 12l10 7z" fill="currentColor"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></symbol>
+  <symbol id="i-b10" viewBox="0 0 24 24"><path d="M3.5 13A8.5 8.5 0 1 0 6.5 6.5"/><path d="M5.8 2.6v4.4h4.4"/><text x="12" y="16" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" font-weight="800" fill="currentColor" stroke="none">10</text></symbol>
+  <symbol id="i-f10" viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 1 1 17.5 6.5"/><path d="M18.2 2.6v4.4h-4.4"/><text x="12" y="16" text-anchor="middle" font-family="Inter,sans-serif" font-size="8.5" font-weight="800" fill="currentColor" stroke="none">10</text></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 014-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 01-4 4H4"/></symbol>
   <symbol id="i-shuf" viewBox="0 0 24 24"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></symbol>
@@ -522,7 +524,7 @@ canvas.plat{width:80%;margin:0 auto}
 
   <section class="console" id="console">
     <canvas id="viz"></canvas>
-    <details id="radioBar" class="hl" data-n="15" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
+    <details id="radioBar" class="hl" data-n="16" hidden><summary><b>📡 Enceinte</b> · <span id="radioNow" style="display:inline">…</span></summary><div class="rb"><label id="radioVolL">🔊 Volume<input type="range" id="radioVol" min="0" max="1" step="0.05" value="1"></label></div></details>
     <div class="grid">
       <div id="slotA"></div>
       <div class="center">
@@ -537,12 +539,14 @@ canvas.plat{width:80%;margin:0 auto}
     </div>
     <div class="xrow">
       <span class="hl" data-n="9"><button id="cueBtn" aria-label="Revenir au début du titre"><svg class="i"><use href="#i-prev"/></svg></button></span>
-      <span class="hl" data-n="10"><button id="pauseBtn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></span>
-      <div class="xf hl" data-n="11"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
-      <span class="hl" data-n="12"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
-      <span class="hl" data-n="13"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
+      <span class="hl" data-n="10"><button id="b10Btn" aria-label="Reculer de 10 secondes"><svg class="i"><use href="#i-b10"/></svg></button></span>
+      <span class="hl" data-n="11"><button id="pauseBtn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg></button></span>
+      <div class="xf hl" data-n="12"><span class="xa">A</span><span class="xb">B</span><input type="range" id="xf" min="0" max="1" step="0.001" value="0" aria-label="Crossfader"></div>
+      <span class="hl" data-n="13"><button id="stopBtn" aria-label="Arrêt"><svg class="i"><use href="#i-stop"/></svg></button></span>
+      <span class="hl" data-n="10"><button id="f10Btn" aria-label="Avancer de 10 secondes"><svg class="i"><use href="#i-f10"/></svg></button></span>
+      <span class="hl" data-n="14"><button id="nextBtn" aria-label="Titre suivant"><svg class="i"><use href="#i-next"/></svg></button></span>
     </div>
-    <div class="nfx hl" data-n="14">
+    <div class="nfx hl" data-n="15">
       <button id="echoBtn" class="eb" aria-label="Écho sur le titre en cours"><span>〰️</span>Écho</button>
       <div class="fl"><span class="lb l1">◀ Filtre grave</span><span class="lb l2">Filtre aigu ▶</span><input type="range" id="mFilt" min="-1" max="1" step="0.01" value="0" aria-label="Filtre du titre en cours"></div>
       <button id="sonsBtn" class="sb" aria-expanded="false" aria-label="Sons : corne, sirène, laser, drop"><span>🎺</span>Sons</button>
@@ -576,22 +580,23 @@ canvas.plat{width:80%;margin:0 auto}
     <h3>La barre de commande</h3>
     <dl>
       <dt>9 · ⏮ Début</dt><dd>Revient au début du titre qui joue.</dd>
-      <dt>10 · Pause</dt><dd>Met tout en pause, retouche pour reprendre au même endroit.</dd>
-      <dt>11 · Crossfader</dt><dd>Choisit la platine qu'on entend : à gauche A, à droite B, au milieu les deux.</dd>
-      <dt>12 · Arrêt</dt><dd>Arrête les deux platines.</dd>
-      <dt>13 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant avec une transition courte, calée sur la mesure.</dd>
-      <dt>14 · Écho, Filtre, Sons</dt><dd>Sur le titre en cours. Écho : la fin du son se répète. Filtre : à gauche le son devient sourd, à droite il ne reste que les aigus. 🎺 Sons : corne, sirène, laser, drop par-dessus la musique.</dd>
-      <dt>15 · 📡 Enceinte</dt><dd>N'apparaît que quand ton serveur envoie le mix sur l'enceinte (Réglages → Enceinte). Déplie-la pour le volume. Pour revenir, choisis « iPhone » dans le Centre de contrôle.</dd>
+      <dt>10 · ↺ 10 et ↻ 10</dt><dd>Recule ou avance de 10 secondes dans le titre en cours. Pendant un Mix, avancer tout à la fin d'un titre lance le passage au suivant.</dd>
+      <dt>11 · Pause</dt><dd>Met tout en pause, retouche pour reprendre au même endroit.</dd>
+      <dt>12 · Crossfader</dt><dd>Choisit la platine qu'on entend : à gauche A, à droite B, au milieu les deux.</dd>
+      <dt>13 · Arrêt</dt><dd>Arrête les deux platines.</dd>
+      <dt>14 · ⏭ Suivant</dt><dd>Passe tout de suite au titre suivant avec une transition courte, calée sur la mesure.</dd>
+      <dt>15 · Écho, Filtre, Sons</dt><dd>Sur le titre en cours. Écho : la fin du son se répète. Filtre : à gauche le son devient sourd, à droite il ne reste que les aigus. 🎺 Sons : corne, sirène, laser, drop par-dessus la musique.</dd>
+      <dt>16 · 📡 Enceinte</dt><dd>N'apparaît que quand ton serveur envoie le mix sur l'enceinte (Réglages → Enceinte). Déplie-la pour le volume. Pour revenir, choisis « iPhone » dans le Centre de contrôle.</dd>
     </dl>
     <h3>Mode avancé</h3>
     <p class="small">Bascule « Simple / Avancé » en haut à gauche de l'écran (aussi dans l'onglet Effets de la liste des titres). Tu n'en as pas besoin pour mixer. Il s'affiche en trois onglets (Son, Effets, Calage) pour laisser la liste des titres visible ; × le referme.</p>
     <dl>
-      <dt>16 · Aigu, Méd., Bass</dt><dd>L'égaliseur. Astuce de DJ : couper les basses du titre qui arrive, puis les échanger au moment du passage.</dd>
-      <dt>17 · Filtre</dt><dd>Comme le filtre de la barre, mais pour cette platine seulement.</dd>
-      <dt>18 · Tempo</dt><dd>La vitesse du morceau (BPM). Plus vite à droite, plus lent à gauche.</dd>
-      <dt>19 · SYNC</dt><dd>Met cette platine à la vitesse de l'autre et cale les temps ensemble.</dd>
-      <dt>20 · Pads</dt><dd>Réverb, Delay, Phaser, Beat repeat, Passe-haut, Passe-bas, Écho, Boucle, Roll, Flanger, Arrêt, Backspin.</dd>
-      <dt>21 · Hot cues</dt><dd>4 repères par titre, posés par l'IA (contour coloré : Début, Drop, Refrain, Sortie). Touche un numéro vide pour poser le tien (plein, jamais remplacé), touche-le pour y sauter, appui long pour l'effacer.</dd>
+      <dt>17 · Aigu, Méd., Bass</dt><dd>L'égaliseur. Astuce de DJ : couper les basses du titre qui arrive, puis les échanger au moment du passage.</dd>
+      <dt>18 · Filtre</dt><dd>Comme le filtre de la barre, mais pour cette platine seulement.</dd>
+      <dt>19 · Tempo</dt><dd>La vitesse du morceau (BPM). Plus vite à droite, plus lent à gauche.</dd>
+      <dt>20 · SYNC</dt><dd>Met cette platine à la vitesse de l'autre et cale les temps ensemble.</dd>
+      <dt>21 · Pads</dt><dd>Réverb, Delay, Phaser, Beat repeat, Passe-haut, Passe-bas, Écho, Boucle, Roll, Flanger, Arrêt, Backspin.</dd>
+      <dt>22 · Hot cues</dt><dd>4 repères par titre, posés par l'IA (contour coloré : Début, Drop, Refrain, Sortie). Touche un numéro vide pour poser le tien (plein, jamais remplacé), touche-le pour y sauter, appui long pour l'effacer.</dd>
     </dl>
     <h3>En bas de l'écran</h3>
     <p class="small">Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : Mix, Musique, Voiture, Enceinte et Appli.</p>
@@ -671,16 +676,16 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="adv">
       <div class="atabs"><button data-pv="son">Son</button><button data-pv="fx">Effets</button><button data-pv="cue">Calage</button><button class="ax" aria-label="Fermer le mode avancé">×</button></div>
       <div class="ag" data-g="son">
-      <div class="sl hl" data-n="16">
+      <div class="sl hl" data-n="17">
         <label>Aigu<input type="range" class="eq" data-b="high" min="-1" max="1" step="0.01" value="0"></label>
         <label>Méd.<input type="range" class="eq" data-b="mid" min="-1" max="1" step="0.01" value="0"></label>
         <label>Bass<input type="range" class="eq" data-b="low" min="-1" max="1" step="0.01" value="0"></label>
       </div>
-      <div class="sl hl" data-n="17"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
-      <div class="sl hl" data-n="18"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
+      <div class="sl hl" data-n="18"><label>Filtre<input type="range" class="filt" min="-1" max="1" step="0.01" value="0"><output>OFF</output></label></div>
+      <div class="sl hl" data-n="19"><label>Tempo<input type="range" class="tempo" min="-0.12" max="0.12" step="0.001" value="0"><output>0%</output></label></div>
       </div>
       <div class="ag" data-g="fx">
-      <div class="pads hl" data-n="20">
+      <div class="pads hl" data-n="21">
         <button data-p="echo" style="--pc:#2f8cff">Écho</button>
         <button data-p="loop4" style="--pc:#ffd23f">Boucle</button>
         <button data-p="roll" style="--pc:#ff8c42">Roll</button>
@@ -696,9 +701,9 @@ canvas.plat{width:80%;margin:0 auto}
       </div>
       </div>
       <div class="ag" data-g="cue">
-      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="19" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
+      <div class="row"><button class="cue">⏮ Début</button><span class="hl" data-n="20" style="flex:1;display:flex"><button class="sync" style="flex:1">SYNC</button></span></div>
       <p class="small" style="margin:0;font-size:11px">Touche = poser un repère puis y sauter. Appui long = l'effacer.</p>
-      <div class="hcs hl" data-n="21"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
+      <div class="hcs hl" data-n="22"><span>Hot cues</span><button class="hc" data-i="0">1</button><button class="hc" data-i="1">2</button><button class="hc" data-i="2">3</button><button class="hc" data-i="3">4</button></div>
       </div>
     </div>
   </div>
@@ -706,9 +711,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.30.3';
+const VERSION = '3.31.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.31.0', ['Deux petits boutons ↺ 10 et ↻ 10 dans la barre de commande : recule ou avance de 10 secondes dans le titre en cours']],
   ['3.30.3', ['Titre déjà gardé sur le téléphone mais devenu illisible pour l\'iPhone : il est retéléchargé, au lieu d\'afficher « ne se télécharge pas » sans fin', 'Les titres gardés sur le téléphone sont enregistrés d\'une façon plus sûre', 'Quand un titre ne vient pas, la raison exacte s\'affiche']],
   ['3.30.2', ['Bouton A ou B pendant le Mix : le titre que tu choisis passe vraiment juste après, le Mix ne le remplace plus par un autre', 'Si ton titre ne se télécharge pas, l\'appli réessaie toute seule et le remet en place dès qu\'il arrive', 'Les titres mis à la main (A, B ou +) restent 2 jours sur le téléphone : ils repartent sans réseau']],
   ['3.30.1', ['Bascule Simple / Avancé en haut à gauche de l\'écran Mix : un seul geste pour passer d\'un mode à l\'autre']],
@@ -2913,6 +2919,19 @@ async function stopAll() {
 }
 $('#stopBtn').onclick = () => stopAll();
 $('#cueBtn').onclick = () => { audio(); const L = liveDeck(); if (L.track) { L.loop = null; L.seek(L.track.bpm ? L.track.beat : 0); } };
+/* ↺ 10 / ↻ 10 : saut de 10 secondes dans le titre qu'on entend */
+function jump(s) {
+  if (radio.on) { status('Sur l\'enceinte, le mix arrive en direct du serveur : on ne peut pas avancer ni reculer.'); return; }
+  if (mixing) { status('Enchaînement en cours : réessaie juste après.'); return; }
+  const L = liveDeck(); if (!L.buf || L.scr) return;
+  const p = L.pos() + s;
+  // tout au bout d'un titre pendant le Mix : on enchaîne proprement au lieu de tomber dans le blanc de la fin
+  if (s > 0 && auto && L.playing && p > L.end - 4 && nextTrack(L.track)) { skipNext(); return; }
+  if (paused) status('▶ C\'est reparti.');
+  audio(); L.loop = null; L.hold = false; L.seek(Math.min(p, L.end - 0.05));
+}
+$('#b10Btn').onclick = () => jump(-10);
+$('#f10Btn').onclick = () => jump(10);
 ['A', 'B'].forEach((id, i) => $('#loop' + id).onclick = () => { audio(); const p = decks[i].el.querySelector('[data-p=loop4]'); if (p) p.click(); });
 setInterval(() => decks.forEach((d, i) => $('#loop' + 'AB'[i]).classList.toggle('on', !!d.loop)), 250);
 // historique des titres joués
