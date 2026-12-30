@@ -1316,14 +1316,22 @@ AI_TPM = 8000  # offre gratuite de Groq : jetons par minute, question + réponse
 AI_MAX = 80    # titres envoyés à l'IA au plus ; au-delà, la suite garde l'ordre calculé
 
 
-def ai_groq(prompt):
+# forme imposée à l'IA : sans elle, le petit modèle de Groq renvoie parfois « ordre » vide ou en texte
+AI_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['ordre', 'transitions', 'histoire'], 'properties': {
+    'ordre': {'type': 'array', 'items': {'type': 'integer'}},
+    'transitions': {'type': 'array', 'items': {'type': 'string'}},
+    'histoire': {'type': 'string'}}}
+
+
+def ai_groq(prompt, check):
     hdr = {'Authorization': 'Bearer ' + AI_KEY}
     # la place réservée à la réponse compte dans la limite par minute : on demande seulement ce qui reste
     room = max(1500, min(6000, int(AI_TPM - 300 - len(prompt) / 2.8)))
     last = None
     for model in dict.fromkeys((AI_MODEL, 'openai/gpt-oss-20b', 'openai/gpt-oss-120b')):
         body = {'model': model, 'messages': [{'role': 'user', 'content': prompt}], 'temperature': 0.4,
-                'max_completion_tokens': room, 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}}
+                'max_completion_tokens': room, 'reasoning_effort': 'low',
+                'response_format': {'type': 'json_schema', 'json_schema': {'name': 'mix', 'strict': True, 'schema': AI_SCHEMA}}}
         waited = False
         while True:
             try:
@@ -1331,21 +1339,22 @@ def ai_groq(prompt):
                 ch = out['choices'][0]
                 if ch.get('finish_reason') == 'length':
                     raise RuntimeError('réponse coupée (trop longue)')
-                return ch['message']['content']
+                return check(ch['message']['content'])
             except ApiError as e:
                 last = e
                 if e.code in (0, 401, 403):
                     raise  # clé refusée ou réseau : un autre modèle n'y changera rien
                 if e.code == 400 and 'response_format' in body:
-                    body.pop('response_format')  # Groq refuse parfois son propre JSON : on redemande sans contrainte
+                    body.pop('response_format')  # forme refusée : on redemande sans contrainte
                     continue
                 if e.code == 429 and not waited and 0 < e.wait <= 65:
                     waited = True
                     log('IA Groq : limite par minute, nouvel essai dans', round(e.wait), 's')
                     time.sleep(e.wait + 1)
                     continue
-            except RuntimeError as e:
+            except (RuntimeError, ValueError, LookupError, TypeError) as e:
                 last = e
+                log('IA Groq', model, 'réponse inutilisable :', str(e)[:300])
             break  # modèle suivant
     raise last
 
@@ -1368,49 +1377,63 @@ def ai_reason(e):
     return 'réponse inutilisable'
 
 
-def ai_order(out):
-    """Retrouve l'ordre dans la réponse de l'IA, quelle que soit sa forme (ordre, order, liste d'objets…)."""
-    def num(v):
-        if isinstance(v, dict):
-            v = next((v[k] for k in ('i', 'index', 'numero', 'numéro', 'n', 'id') if k in v), None)
-        if isinstance(v, bool):
-            return None
+def ai_order(out, n):
+    """Retrouve l'ordre dans la réponse de l'IA, quelle que soit sa forme : nombres, « 12|Titre », texte « 3, 7, 1 », liste de listes…"""
+    def nums(v):
+        if isinstance(v, bool) or v is None:
+            return []
         if isinstance(v, (int, float)):
-            return int(v)
-        if isinstance(v, str) and v.strip().lstrip('-').isdigit():
-            return int(v.strip())
-        return None
-    cands = []
-    if isinstance(out, list):
-        cands.append(out)
-    elif isinstance(out, dict):
-        for k in ('ordre', 'order', 'ordre_de_passage', 'playlist', 'morceaux'):
-            if isinstance(out.get(k), list):
-                cands.append(out[k])
-        cands += [v for v in out.values() if isinstance(v, list)]
-    for c in cands:
-        r = [num(v) for v in c]
-        r = [v for v in r if v is not None]
-        if len(r) >= max(2, len(c) * 0.6):
-            return r
-    return []
+            return [int(v)]
+        if isinstance(v, str):
+            if re.fullmatch(r'[\s\[\]]*\d+(?:[\s,;>→\-\[\]]+\d+)*[\s\[\]]*', v):
+                return [int(x) for x in re.findall(r'\d+', v)]
+            m = re.match(r'\s*(\d+)\s*[|:.)]', v)
+            return [int(m.group(1))] if m else []
+        if isinstance(v, dict):
+            return nums(next((v[k] for k in ('i', 'index', 'numero', 'numéro', 'n', 'id') if k in v), None))
+        return [x for w in v for x in nums(w)]
+    best = []
+    for v in ([out.get(k) for k in ('ordre', 'order', 'ordre_de_passage', 'playlist', 'morceaux')] + list(out.values())
+              if isinstance(out, dict) else [out]):
+        r = list(dict.fromkeys(x for x in nums(v) if 0 <= x < n))
+        if len(r) > len(best):
+            best = r
+    return best
 
 
-def ai_gemini(prompt):
+def ai_parse(txt, n):
+    """Réponse de l'IA -> (ordre, dictionnaire). Erreur si l'ordre est inutilisable : le modèle suivant est alors essayé."""
+    txt = txt or ''
+    try:
+        out = json.loads(txt[txt.find('{'):txt.rfind('}') + 1])
+    except ValueError:  # JSON abîmé ou coupé : on sauve au moins l'ordre
+        m = re.search(r'"(?:ordre|order)"\s*:\s*\[([^\]]*)', txt)
+        out = {'ordre': re.findall(r'\d+', m.group(1)) if m else []}
+    o = ai_order(out, n)
+    if len(o) < n * 0.6:
+        raise RuntimeError(f'ordre incomplet ({len(o)}/{n}), début reçu : {" ".join(txt.split())[:120]}')
+    return o, out if isinstance(out, dict) else {}
+
+
+def ai_gemini(prompt, check):
     last = None
     for m in GEMINI_MODELS:
-        try:
-            out = post_json(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',
-                            {'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': {'responseMimeType': 'application/json'}},
-                            {'x-goog-api-key': AI_GEMINI})
-            parts = out['candidates'][0]['content']['parts']
-            return ''.join(p.get('text', '') for p in parts if not p.get('thought'))
-        except ApiError as e:
-            last = e
-            if e.code in (0, 401, 403) or ai_reason(e).startswith('clé'):
-                raise
-        except (KeyError, IndexError):
-            last = RuntimeError('réponse vide')
+        for conf in ({'responseMimeType': 'application/json', 'responseJsonSchema': AI_SCHEMA}, {'responseMimeType': 'application/json'}):
+            try:
+                out = post_json(f'https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent',
+                                {'contents': [{'parts': [{'text': prompt}]}], 'generationConfig': conf}, {'x-goog-api-key': AI_GEMINI})
+                parts = out['candidates'][0]['content']['parts']
+                return check(''.join(p.get('text', '') for p in parts if not p.get('thought')))
+            except ApiError as e:
+                last = e
+                if e.code in (0, 401, 403) or ai_reason(e).startswith('clé'):
+                    raise
+                if e.code == 400:
+                    continue  # forme refusée : on redemande sans
+            except (RuntimeError, ValueError, LookupError, TypeError) as e:
+                last = e
+            log('IA Gemini', m, ':', str(last)[:300])
+            break  # modèle suivant
     raise last or RuntimeError('aucun modèle Gemini')
 
 
@@ -1470,24 +1493,12 @@ def ask_ai(tr, order, journal=None, why=None):
         "Varie au maximum : jamais deux fois de suite la même technique, ni la même combinaison technique et durée sur trois enchaînements, "
         "environ la moitié de mélanges longs (fade ou filter) et l'autre moitié d'effets variés. "
         f"Ordre calculé de départ : {order}. L'ordre doit contenir les {n} numéros de 0 à {n - 1}, chacun une seule fois. "
-        "Réponds UNIQUEMENT en JSON compact, sans explication : {\"ordre\": [...], \"transitions\": [\"fade/12/\", \"cut/0/scratch\", ... une chaîne « technique/mesures/effet » par enchaînement], "
+        "Réponds UNIQUEMENT en JSON compact, sans explication : {\"ordre\": [liste des numéros, en nombres entiers], \"transitions\": [une chaîne « technique/mesures/effet » par enchaînement, par exemple \"fade/12/\" ou \"cut/0/scratch\"], "
         "\"histoire\": \"une phrase simple en français qui décrit le mix\"}.\n" + '\n'.join(rows))
     for name, fn in ai_providers():
         try:
-            txt = fn(prompt)
-            txt = txt[txt.find('{'):txt.rfind('}') + 1]
-            out = json.loads(txt)
-            if not isinstance(out, dict):
-                out = {'ordre': out}
-            raw = ai_order(out)
-            seen, o = set(), []
-            for v in raw:
-                if 0 <= v < n and v not in seen:
-                    seen.add(v)
-                    o.append(v)
-            if len(o) < n * 0.6:
-                keys = ', '.join(list(out)[:6]) if isinstance(out, dict) else type(out).__name__
-                raise RuntimeError(f'ordre incomplet ({len(o)}/{n}, reçu : {keys})')
+            o, out = fn(prompt, lambda txt: ai_parse(txt, n))
+            got, seen = len(o), set(o)
             # les titres oubliés par l'IA reprennent leur place de l'ordre calculé
             for v in order:
                 if v not in seen:
@@ -1495,14 +1506,14 @@ def ask_ai(tr, order, journal=None, why=None):
                     prev = next((order[j] for j in range(pos - 1, -1, -1) if order[j] in seen), None)
                     o.insert(o.index(prev) + 1 if prev is not None else 0, v)
                     seen.add(v)
-            trs = out.get('transitions') or out.get('transition') or [x for x in (out.get('ordre') or out.get('order') or [])[1:] if isinstance(x, dict)]
-            tx = [ai_trans(x) for x in trs if isinstance(trs, list)][:n - 1]
+            trs = out.get('transitions') or out.get('transition') or []
+            tx = [ai_trans(x) for x in trs][:n - 1] if isinstance(trs, list) else []
             tx = vary(tx + [''] * (n - 1 - len(tx)), [tr[k]['info'] for k in o], name)
             journal.append(f'{name} : OK')
-            log('IA', name, 'OK', len(raw), 'numéros rendus')
+            log('IA', name, 'OK', got, 'numéros rendus')
             return dict(order=o, trans=tx + [''] * (n - 1 - len(tx)), story=str(out.get('histoire', ''))[:200], by=name)
         except Exception as e:  # noqa
-            journal.append(f'{name} : {str(e)[:160]}')
+            journal.append(f'{name} : {str(e)[:260]}')
             why.append(f'{name} : {ai_reason(e)}')
             log('IA', name, 'indisponible :', e)
     return None
@@ -1957,7 +1968,7 @@ class H(BaseHTTPRequestHandler):
         try:
             if path == '/api/health':
                 nf = [e.stat().st_size for e in os.scandir(FILES_DIR) if e.name.endswith('.mp3')] if os.path.isdir(FILES_DIR) else []
-                return self.send(200, {'ok': True, 'version': 29, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
+                return self.send(200, {'ok': True, 'version': 30, 'analyses': len(INFO), 'ia': [n for n, _ in ai_providers()],
                                        'mp3': len(nf), 'mp3_mo': round(sum(nf) / 1048576), 'envois': STATS})
             if path == '/api/start':
                 s = start_session(q)
