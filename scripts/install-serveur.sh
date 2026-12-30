@@ -24,28 +24,35 @@ W=$(mktemp -d)
 curl -fsSL "$RAW/server/Dockerfile?t=$(date +%s)" -o "$W/Dockerfile"
 curl -fsSL "$RAW/server/djmix_server.py?t=$(date +%s)" -o "$W/djmix_server.py"
 $D build -q -t djmix-server "$W" >/dev/null
-OLD=$($D logs djmix 2>&1 | grep -E 'IA (Groq|Gemini) indisponible' | tail -3 || true)
+OLD=$($D logs djmix 2>&1 | grep -E 'IA (Groq|Mistral|Gemini) indisponible' | tail -3 || true)
 [ -n "$OLD" ] && { echo "➡ Dernières pannes de l'IA (avant mise à jour) :"; echo "$OLD" | cut -c1-400; }
-$D rm -f djmix >/dev/null 2>&1 || true
-# clé gratuite Groq pour le Mix IA : demandée une seule fois, saisie masquée, gardée seulement sur ce serveur
+# clés gratuites des IA du Mix IA : demandées tant qu'elles manquent, saisie masquée, gardées seulement sur ce serveur
 KF="$HOME/.djmix-ia"
-ASK=""; [ -s "$KF" ] || ASK=1
-OK=$(sed -n 's/^DJMIX_GROQ_KEY=//p' "$KF" 2>/dev/null | head -1 || true)
-if [ -n "$OK" ]; then
-  C=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer $OK" https://api.groq.com/openai/v1/models || true)
-  [ "$C" = "401" ] && { ASK=1; echo "⚠️ Ta clé Groq n'est plus valable : crée-en une sur https://console.groq.com/keys"; }
-fi
-if [ -n "$ASK" ] && (: < /dev/tty) 2>/dev/null; then
-  echo "➡ Mix IA : colle ta clé gratuite Groq (elle ne s'affiche pas) puis Entrée. Juste Entrée pour passer :"
+code() { curl -s -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer $1" "$2" || true; }
+cle() {  # cle Nom VARIABLE adresse-de-test page-des-clés
+  local K C
+  K=$(sed -n "s/^$2=//p" "$KF" 2>/dev/null | head -1 || true)
+  if [ -n "$K" ]; then
+    [ "$(code "$K" "$3")" = "401" ] || return 0
+    echo "⚠️ Ta clé $1 n'est plus valable : crée-en une sur $4"
+  fi
+  (: < /dev/tty) 2>/dev/null || return 0
+  echo "➡ Clé gratuite $1 ($4) : colle-la (elle ne s'affiche pas) puis Entrée. Juste Entrée pour passer :"
   read -r -s K < /dev/tty || K=""
   echo
-  if [ -n "$K" ]; then
-    C=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -H "Authorization: Bearer $K" https://api.groq.com/openai/v1/models || true)
-    if [ "$C" = "200" ]; then (umask 077; { grep -v '^DJMIX_GROQ_KEY=' "$KF" 2>/dev/null || true; printf 'DJMIX_GROQ_KEY=%s\n' "$K"; } > "$KF.new"; mv "$KF.new" "$KF"); echo "✅ Clé Groq valide, gardée sur ton serveur"; else echo "⚠️ Groq refuse cette clé (code $C) : Mix IA sans IA pour l'instant (ordre calculé)"; fi
-  fi
-fi
+  K=$(printf '%s' "$K" | tr -d '[:space:]')
+  [ -n "$K" ] || { echo "   $1 : passé"; return 0; }
+  C=$(code "$K" "$3")
+  if [ "$C" = "200" ]; then
+    (umask 077; { grep -v "^$2=" "$KF" 2>/dev/null || true; printf '%s=%s\n' "$2" "$K"; } > "$KF.new"; mv "$KF.new" "$KF")
+    echo "✅ Clé $1 valide, gardée sur ton serveur"
+  else echo "⚠️ $1 refuse cette clé (code $C) : on continue sans"; fi
+}
+cle Groq DJMIX_GROQ_KEY https://api.groq.com/openai/v1/models https://console.groq.com/keys
+cle Mistral DJMIX_MISTRAL_KEY https://api.mistral.ai/v1/models https://console.mistral.ai/api-keys
 ENVF=""; [ -s "$KF" ] && ENVF="--env-file $KF"
 # les analyses des titres sont gardées dans un volume : après une mise à jour, seuls les nouveaux titres sont écoutés
+$D rm -f djmix >/dev/null 2>&1 || true
 $D run -d --name djmix --restart unless-stopped --network "$NET" -v djmix-data:/data -e DJMIX_CACHE=/data $ENVF djmix-server >/dev/null
 echo "✅ Serveur DJMix lancé"
 
@@ -77,7 +84,7 @@ echo "➡ Santé : $H"
 echo "$H" | grep -q '"ok": true' || { echo "❌ Le serveur ne répond pas sur $HOST/djmix/"; $D logs --tail 20 djmix; exit 1; }
 echo "$H" | grep -q '"mp3"' && echo "✅ MP3 gardés sur le VPS : $(echo "$H" | python3 -c 'import sys,json;j=json.load(sys.stdin);print(j["mp3"], "titres,", j["mp3_mo"], "Mo")') · place libre : $(df -h / | awk 'NR==2{print $4}')"
 
-echo "➡ Test de l'IA avec une playlist de 66 titres (jusqu'à 2 minutes)…"
+echo "➡ Test de l'IA avec une playlist de 66 titres (jusqu'à 4 minutes)…"
 if $D exec djmix python3 /app/djmix_server.py testia; then echo "✅ IA OK : relance Mix IA dans l'appli"; else echo "⚠️ L'IA ne répond pas : copie ces lignes à Claude"; fi
 
 if [ -n "$2" ]; then
