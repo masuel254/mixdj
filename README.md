@@ -9,7 +9,10 @@ Une appli web pour mixer ses propres MP3 comme un DJ de boîte de nuit, directem
 - **Pads d'effets** par platine : boucle 1 et 4 temps, roll ¼, écho calé sur le tempo, flanger, gate, arrêt vinyle, backspin.
 - **Effets de club** : corne, sirène, montée (riser), laser, drop.
 - **Analyse des BPM** de chaque morceau et repérage des temps.
-- **Mode auto** : enchaîne la playlist tout seul, cale le tempo, et choisit une transition (fondu avec échange des basses, filtre, écho, arrêt vinyle, montée + drop, backspin).
+- **Mix** : enchaîne la playlist tout seul, cale le tempo, et choisit une transition (fondu avec échange des basses, filtre, écho, arrêt vinyle, montée + drop, backspin).
+- **Mix IA** : le serveur analyse la playlist, une IA choisit l'ordre et les transitions. **Quick Mix IA** : seulement le meilleur passage de chaque titre.
+- **Ordre des titres** : à la suite, aléatoire, ou plus adapté (la meilleure transition).
+- **Écarter un titre** : toucher les barres violettes à gauche du titre. Grises, il n'est pas joué, avant comme pendant le mix, dans tous les modes. Le MP3 n'est pas effacé, et tout redevient violet quand on change de dossier.
 
 ## Utiliser les MP3 de la Freebox
 
@@ -25,6 +28,6 @@ La version est écrite à deux endroits, toujours identiques : `VERSION` (et la 
 
 ## Serveur de mix (enceinte, Mix IA, Spotify)
 
-Installation ou mise à jour sur le VPS : `bash install-serveur.sh 'https://ton-serveur' 'lien de partage Freebox'`. Le test d'installation écoute 4 titres ; ajouter `test` en 3e argument pour faire écouter tout le dossier au Mix IA. Les analyses, les durées et une copie des MP3 (3 Go au plus, jamais plus de 60 % de la place libre, réglable avec `DJMIX_FILES_MB`) sont gardées dans le volume Docker `djmix-data` : après une mise à jour, seuls les nouveaux titres sont lus sur la Freebox, avec au plus 2 connexions de fond (`DJMIX_FREEBOX_MAX`), qui laissent passer le téléphone en premier.
+Installation ou mise à jour sur le VPS : `bash install-serveur.sh 'https://ton-serveur' 'lien de partage Freebox'`. Le test d'installation écoute 4 titres ; ajouter `test` en 3e argument pour faire écouter tout le dossier au Mix IA. Les analyses, les durées et une copie des MP3 (6 Go au plus, jamais plus de 60 % de la place libre, réglable avec `DJMIX_FILES_MB`) sont gardées dans le volume Docker `djmix-data` : après une mise à jour, seuls les nouveaux titres sont lus sur la Freebox, avec au plus 2 connexions de fond (`DJMIX_FREEBOX_MAX`), qui laissent passer le téléphone en premier.
 
 Playlists Spotify : le serveur lit la liste des titres d'une playlist publique (`/api/spotify?url=…`), l'appli mixe ceux qu'elle trouve dans les MP3 de la Freebox et liste les manquants.
