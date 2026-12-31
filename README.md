@@ -13,6 +13,7 @@ Une appli web pour mixer ses propres MP3 comme un DJ de boîte de nuit, directem
 - **Mix IA** : le serveur analyse la playlist, une IA choisit l'ordre et les transitions. **Quick Mix IA** : seulement le meilleur passage de chaque titre.
 - **Ordre des titres** : à la suite, aléatoire, ou plus adapté (la meilleure transition).
 - **Écarter un titre** : toucher les barres violettes à gauche du titre. Grises, il n'est pas joué, avant comme pendant le mix, dans tous les modes. Le MP3 n'est pas effacé, et tout redevient violet quand on change de dossier.
+- **iPad et ordinateur** : platines en bandeau en haut, liste des titres sur toute la largeur dessous. L'iPhone garde sa disposition.
 
 ## Utiliser les MP3 de la Freebox
 
