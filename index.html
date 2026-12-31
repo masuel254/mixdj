@@ -129,7 +129,6 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #listInfo{flex:1 0 auto;max-width:52%;padding-left:2px;color:#b9b3e6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .lrow .ib{flex:none;width:31px;min-height:31px;padding:0;border-radius:50%;background:#181b27}
 .lrow .ib svg.i{width:18px;height:18px}
-.lrow #pickBtn{color:var(--ok);border-color:#2bff6a88}
 .lrow .ib.on{background:#2b2350;border-color:#7d6bff;color:#fff}
 .sbar{margin-bottom:6px}
 #lib.folded .pane{display:none}
@@ -141,32 +140,21 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 .filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:8px;background:#0d0f16;border:1px solid var(--line);border-radius:12px}
 .filters[hidden]{display:none}
 #list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}
-#list li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
+#list li{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:7px 4px;border-radius:12px}
 #list li:nth-child(odd){background:#ffffff05}
 #list li.bad{opacity:.55}#list li.bad .ar{color:var(--hot);white-space:normal}
-#list li.out .tt,#list li.out .mt{opacity:.45}#list li.out .n{text-decoration:line-through}
+#list li.out .tt,#list li.out .mt{opacity:.45}
 #list li.cur{background:#ffe6000f;box-shadow:inset 3px 0 0 var(--hot)}
 .bars{display:flex;gap:2px;align-items:flex-end;height:20px;width:22px;padding:0 2px}
+.barb{width:34px;min-height:38px;height:38px;padding:0;border:0;background:none}
+.barb::after{display:none}
+#list li.out .bars i{background:#5a5f78;animation:none!important}
 .bars i{flex:1;border-radius:2px;background:var(--bc,#7d6bff)}
 #list li.cur .bars i{animation:eqb .9s infinite alternate}
 #list li.cur .bars i:nth-child(2){animation-delay:-.3s}#list li.cur .bars i:nth-child(3){animation-delay:-.6s}
 @keyframes eqb{from{height:25%}to{height:100%}}
 @media(prefers-reduced-motion:reduce){#list li.cur .bars i{animation:none}}
 .tt{display:grid;overflow:hidden}
-#pick{position:fixed;inset:0;z-index:70;background:#000a;display:flex;align-items:flex-end;justify-content:center}
-.psh{width:100%;max-width:640px;height:calc(100% - 60px - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--panel);border-top:1px solid #7b5cff;border-radius:24px 24px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
-.ptop{display:flex;align-items:center;gap:8px}.ptop h2{flex:1;font-size:22px}
-#pickInfo{color:#b9b3e6;font-size:13px;margin:4px 0 6px}
-#pickAll{align-self:flex-start;min-height:34px;font-size:13px;margin-bottom:4px}
-#pickList{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-#pickList .ph{padding:10px 0 4px;color:#b9b3e6;font-size:13px;font-weight:700}
-#pickList button{width:100%;min-height:50px;padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;text-align:left}
-#pickList button::after{display:none}
-#pickList .k{width:26px;height:26px;border-radius:8px;border:2px solid #5a5f78;font:700 17px/22px Inter,sans-serif;text-align:center;color:#06210f}
-#pickList [aria-checked=true] .k{background:var(--ok);border-color:var(--ok)}#pickList [aria-checked=true] .k::before{content:"✓"}
-#pickList [aria-checked=false] .tt,#pickList [aria-checked=false] .du{opacity:.5}#pickList [aria-checked=false] .n{text-decoration:line-through}
-#pickList .du{font-size:13px;font-weight:400;color:#b9b3e6;font-variant-numeric:tabular-nums}
-#pickGo{width:100%;min-height:54px;margin-top:10px;border:0;background:var(--hot);color:#111;font:700 18px "Chakra Petch",sans-serif}#pickGo:disabled{opacity:.4}
 .tt .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
 .tt .ar{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dim)}
 .tt .la{color:var(--a)}.tt .lb{color:var(--b)}
@@ -412,7 +400,6 @@ canvas.plat{width:80%;margin:0 auto}
   <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2c3.2 2.3 5 6 5 10l-2 4.5H9L7 12c0-4 1.8-7.7 5-10z"/><circle cx="12" cy="10" r="2"/><path d="M9 16.5L5.5 20H9.5M15 16.5l3.5 3.5h-4M12 18v4"/></symbol>
   <symbol id="i-mix" viewBox="0 0 24 24"><path d="M5 3v18M12 3v18M19 3v18"/><path d="M2.5 15h5M9.5 8h5M16.5 13h5" stroke-width="3"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.5h8.5A1.5 1.5 0 0121 9v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.5l3 3 5.5-6.5"/></symbol>
   <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 102.5-6L3 9"/><path d="M3 3.5V9h5.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
@@ -616,14 +603,13 @@ canvas.plat{width:80%;margin:0 auto}
       <dt>22 · Hot cues</dt><dd>4 repères par titre, posés par l'IA (contour coloré : Début, Drop, Refrain, Sortie). Touche un numéro vide pour poser le tien (plein, jamais remplacé), touche-le pour y sauter, appui long pour l'effacer.</dd>
     </dl>
     <h3>La liste des titres</h3>
-    <p class="small">Bouton vert ☑ à côté du nom du dossier : décoche les chansons que tu ne veux pas entendre, avant ou pendant le mix, puis valide. Le mix les saute, rien n'est effacé sur ta Freebox. Tout est recoché quand tu changes de dossier.</p>
+    <p class="small">Les barres violettes à gauche d'un titre : touche-les, elles deviennent grises et le mix ne le jouera pas (rien n'est effacé sur ta Freebox). Retouche pour le remettre. Ça marche avant et pendant le mix ; tout redevient violet quand tu changes de dossier.</p>
     <h3>En bas de l'écran</h3>
     <p class="small">Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : Mix, Musique, Voiture, Enceinte et Appli.</p>
   </section>
   <section class="box lib" id="lib">
     <div class="lrow">
       <button id="listName" aria-label="Choisir la playlist"></button>
-      <button class="ib" id="pickBtn" aria-label="Choisir les titres du mix"><svg class="i"><use href="#i-check"/></svg></button>
       <span id="listInfo"></span>
       <button class="ib" id="srchBtn" aria-label="Rechercher" aria-expanded="false"><svg class="i"><use href="#i-search"/></svg></button>
       <button class="ib" id="filtBtn" aria-label="Filtres" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg></button>
@@ -729,19 +715,12 @@ canvas.plat{width:80%;margin:0 auto}
   </div>
 </template>
 
-<div id="pick" role="dialog" aria-modal="true" aria-labelledby="pickT" hidden><div class="psh">
-  <div class="ptop"><h2 id="pickT">Titres du mix</h2><button id="pickX">Annuler</button></div>
-  <div id="pickInfo"></div>
-  <button id="pickAll"></button>
-  <ol id="pickList"></ol>
-  <button id="pickGo"></button>
-</div></div>
 <script>
 {
-const VERSION = '3.33.0';
+const VERSION = '3.34.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
-  ['3.33.0', ['Choisir les titres du mix : le bouton vert ☑ à côté du nom du dossier ouvre la liste, décoche les chansons que tu ne veux pas entendre et valide', 'Mix, Quick Mix IA et Mix IA démarrent tout de suite et sautent les titres décochés', 'Tout est recoché quand tu changes de dossier']],
+  ['3.34.0', ['Écarter une chanson du mix : touche les barres violettes à gauche du titre, elles deviennent grises et il ne sera pas joué ; retouche pour le remettre', 'Mix, Quick Mix IA et Mix IA démarrent tout de suite et sautent les titres gris', 'Tout redevient violet quand tu changes de dossier']],
   ['3.31.0', ['Deux petits boutons ↺ 10 et ↻ 10 dans la barre de commande : recule ou avance de 10 secondes dans le titre en cours']],
   ['3.30.3', ['Titre déjà gardé sur le téléphone mais devenu illisible pour l\'iPhone : il est retéléchargé, au lieu d\'afficher « ne se télécharge pas » sans fin', 'Les titres gardés sur le téléphone sont enregistrés d\'une façon plus sûre', 'Quand un titre ne vient pas, la raison exacte s\'affiche']],
   ['3.30.2', ['Bouton A ou B pendant le Mix : le titre que tu choisis passe vraiment juste après, le Mix ne le remplace plus par un autre', 'Si ton titre ne se télécharge pas, l\'appli réessaie toute seule et le remet en place dès qu\'il arrive', 'Les titres mis à la main (A, B ou +) restent 2 jours sur le téléphone : ils repartent sans réseau']],
@@ -2107,51 +2086,17 @@ const HEARD = new Set(); try { localStorage.removeItem('djmix-heard'); } catch (
 const heard = t => !!(t && t.key && HEARD.has(t.key));
 function markHeard(t) { if (!t || !t.key || heard(t)) return; HEARD.add(t.key); setTimeout(renderList, 0); }
 setInterval(() => { for (const d of decks) if (d.playing && d.track && !paused && !d.scr && ctx && ctx.state === 'running') { d.heardS = (d.heardS || 0) + 1; if (d.heardS >= 15) markHeard(d.track); } }, 1000);
-// titres décochés avec le bouton ☑ : sautés partout, sans toucher au MP3 ; tout est recoché dès qu'on change de playlist
+// titres écartés en touchant leurs barres (grises) : sautés partout, sans toucher au MP3 ; tout redevient violet dès qu'on change de playlist
 const OUT = new Set();
 const isOut = t => !!(t && OUT.has(t.key));
 const firstTrack = () => { const i = order.find(k => !isOut(tracks[k])); return i === undefined ? null : tracks[i]; };
-// « Titres du mix » : ouvert par le bouton ☑ à côté du dossier ; go = après « Valider »
-function askTitles(go) {
-  const cur = curSel(), ks = prog.length > 1 && prog.includes(cur) ? prog : [cur];
-  const seen = new Set(), groups = ks.map(k => [k, (k === 'f:' ? tracks : progTracks(k)).filter(t => !t.bad && !seen.has(t) && seen.add(t))]);
-  const all = [...seen]; if (!all.length) return go();
-  const off = new Set(all.filter(isOut)), ol = $('#pickList'), btns = []; ol.textContent = '';
-  const ui = () => {
-    const l = all.filter(t => !off.has(t)), n = l.length, d = totalDur(l);
-    $('#pickInfo').textContent = '📁 ' + (ks.length > 1 ? 'Ma sélection (' + ks.length + ')' : progName(cur)) + (d ? ' · ' + d : '') + ' · décoche ce que tu ne veux pas entendre';
-    $('#pickAll').textContent = n === all.length ? 'Tout décocher' : 'Tout cocher';
-    $('#pickGo').textContent = n ? 'Valider · ' + n + ' titre' + (n > 1 ? 's' : '') : 'Coche au moins un titre'; $('#pickGo').disabled = !n;
-    for (const [t, b] of btns) b.setAttribute('aria-checked', !off.has(t));
-  };
-  for (const [k, l] of groups) {
-    if (ks.length > 1 && l.length) { const h = document.createElement('li'); h.className = 'ph'; h.textContent = progName(k); ol.append(h); }
-    for (const t of l) {
-      const li = document.createElement('li'), b = document.createElement('button'), nm = splitName(t.name);
-      b.setAttribute('role', 'checkbox'); b.innerHTML = '<span class="k"></span><span class="tt"><span class="n"></span><span class="ar"></span></span><span class="du"></span>';
-      $('.n', b).textContent = nm.t; $('.ar', b).textContent = nm.a || t.folder || ''; $('.du', b).textContent = t.dur ? fmt(t.dur) : '';
-      b.onclick = () => { off.has(t) ? off.delete(t) : off.add(t); ui(); };
-      btns.push([t, b]); li.append(b); ol.append(li);
-    }
-  }
-  $('#pickAll').onclick = () => { const full = !off.size; off.clear(); if (full) all.forEach(t => off.add(t)); ui(); };
-  $('#pickX').onclick = () => { $('#pick').hidden = true; };
-  $('#pickGo').onclick = () => {
-    $('#pick').hidden = true;
-    for (const t of all) off.has(t) ? OUT.add(t.key) : OUT.delete(t.key);
-    queue = queue.filter(t => !isOut(t)); qSave(); renderList(); go();
-  };
-  ui(); $('#pick').hidden = false; ol.scrollTop = 0;
+function outToggle(t) {
+  const o = !isOut(t); o ? OUT.add(t.key) : OUT.delete(t.key);
+  if (o) queue = queue.filter(x => x !== t);
+  status(o ? '« ' + t.name + ' » ne sera pas joué. Retouche ses barres pour le remettre.' : '« ' + t.name + ' » est de retour dans le mix.');
+  // mix en route : si c'est le titre en cours, fondu vers le suivant ; sinon on prépare un autre suivant si besoin
+  if (o && auto && !radio.on && !paused && !mixing && liveDeck().track === t && !queue.length) { qSave(); renderList(); toSelection(); } else qRefresh();
 }
-$('#pickBtn').onclick = () => {
-  if (!tracks.length) { status('Ajoute d\'abord des MP3.'); return; }
-  askTitles(() => {
-    status(OUT.size ? '☑ ' + OUT.size + ' titre' + (OUT.size > 1 ? 's décochés : le mix les sautera.' : ' décoché : le mix le sautera.') : '☑ Tous les titres sont cochés.');
-    if (!auto || radio.on) return;
-    // mix en route : si le titre en cours est décoché, fondu vers le suivant
-    if (isOut(liveDeck().track) && !paused) toSelection(); else qRefresh();
-  });
-};
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
   $('#empty').style.display = tracks.length ? 'none' : '';
@@ -2194,13 +2139,14 @@ function renderList() {
     const fo = $('#folderSel').value;
     $('#listName').textContent = (prog.length > 1 ? 'Ma sélection (' + prog.length + ')' : spSel ? '🎧 ' + spSel.name : fo ? '📁 ' + fo : '📁 Toute la Freebox') + ' ▾';
     const nb = l.filter(t => t.bad).length;
-    $('#listInfo').textContent = q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' (toute la Freebox)' : l.length ? l.length + (d ? ' · ' + d : '') + (ordMode === 'shuf' ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') + (no ? ' · ' + no + ' décoché' + (no > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
+    $('#listInfo').textContent = q ? idx.length + ' trouvé' + (idx.length > 1 ? 's' : '') + ' (toute la Freebox)' : l.length ? l.length + (d ? ' · ' + d : '') + (ordMode === 'shuf' ? ' · 🔀' : '') + (nb ? ' · ⚠️ ' + nb + ' illisible' + (nb > 1 ? 's' : '') : '') + (no ? ' · ' + no + ' écarté' + (no > 1 ? 's' : '') : '') : (spSel ? 'aucun titre sur ta Freebox' : '');
     $('#listInfo').title = l.length + ' titres' + (d ? ', durée totale ' + d : ''); }
   for (const i of idx) {
     const t = tracks[i], li = document.createElement('li'), tag = decks.find(d => d.track === t);
     if (tag) li.className = 'cur';
     const bars = document.createElement('span'); bars.className = 'bars'; bars.innerHTML = '<i style="height:55%"></i><i style="height:100%"></i><i style="height:75%"></i>';
     if (tag) bars.style.setProperty('--bc', tag.id === 'A' ? 'var(--a)' : 'var(--b)');
+    const bb = document.createElement('button'); bb.className = 'barb'; bb.setAttribute('aria-pressed', !isOut(t)); bb.setAttribute('aria-label', 'Jouer dans le mix : ' + t.name); bb.append(bars); bb.onclick = () => outToggle(t);
     const tt = document.createElement('span'), nm = splitName(t.name); tt.className = 'tt';
     const n = document.createElement('span'); n.className = 'n';
     if (tag) { const s = document.createElement('b'); s.className = tag.id === 'A' ? 'la' : 'lb'; s.textContent = tag.id + ' · '; n.append(s); }
@@ -2220,7 +2166,7 @@ function renderList() {
     const qb = document.createElement('button'), qi = queue.indexOf(t); qb.className = 'bq' + (qi >= 0 ? ' on' : ''); qb.textContent = qi >= 0 ? qi + 1 : '+';
     qb.setAttribute('aria-label', qi >= 0 ? 'Retirer de la file À suivre' : 'Ajouter à la file À suivre'); qb.onclick = () => qToggle(t);
     ab.append(qb, a, b);
-    li.append(bars, tt, mt, ab); ol.append(li);
+    li.append(bb, tt, mt, ab); ol.append(li);
   }
 }
 const AUDIO = /\.(mp3|m4a|aac|wav|ogg|flac)$/i;
@@ -2361,10 +2307,10 @@ $('#qmBtn').onclick = () => {
 $('#aiBtn').onclick = () => { if (aiMix.on && !auto && !radio.on && !qm.on) { startAuto(); return; } if (qm.on) qmStop(); if (aiMix.on) { aiStop(); status('Mix IA arrêté : retour au Mix normal.'); } else { setOrd('smart', true); aiStart(); } };
 $('#shufBtn').onclick = () => { const k = Object.keys(ORD), m = k[(k.indexOf(ordMode) + 1) % k.length]; setOrd(m); status(ORD[m].say); };
 try { const m = localStorage.getItem('djmix-ord') || (localStorage.getItem('djmix-shuf') === '1' ? 'shuf' : 'seq'); setOrd(ORD[m] ? m : 'seq', true); } catch (e) { setOrd('seq', true); }
-let progAuto = false;  // passage tout seul à la playlist suivante : les titres décochés le restent
+let progAuto = false;  // passage d'une playlist à l'autre dans la sélection : les titres écartés le restent
 $('#folderSel').onchange = () => { HEARD.clear(); if (!progAuto) OUT.clear(); if (spSel && $('#folderSel').value) { spSel = null; spSave(); } played.clear(); if (aiMix.on) { aiMix.on = false; setTimeout(aiStart, 0); } makeOrder(); renderList(); if (auto) { const L = liveDeck(), N = other(L); if (!N.playing) { N.track = null; prepNext(); } } };
 // titre qui n'a pas pu se télécharger : on le met de côté 3 minutes, puis on le retente
-// (ou titre décoché : jamais choisi)
+// (ou titre écarté, barres grises : jamais choisi)
 const missed = t => t && (isOut(t) || (t.miss && Date.now() - t.miss < 180000));
 function nextTrack(current) {
   // les fichiers illisibles sont sautés
@@ -2487,6 +2433,7 @@ const liveDeck = () => xfv < 0.5 ? decks[0] : decks[1];
 async function startAuto() {
   audio();
   if (tracks.length < 1) { status('Ajoute d\'abord des MP3.'); return; }
+  if (!firstTrack() && !queue.length) { status('Tous les titres de cette playlist sont gris : touche leurs barres pour en remettre.'); return; }
   if (order.length && order.every(i => heard(tracks[i]) || isOut(tracks[i]))) { HEARD.clear(); renderList(); }
   auto = true; $('#autoBtn').classList.add('on'); $$('.sync').forEach(b => b.classList.add('act'));
   autoPaused = false;
@@ -2568,7 +2515,7 @@ function renderProg() {
     const c = document.createElement('span'); c.className = 'pc' + (i === cur ? ' cur' : cur >= 0 && i < cur ? ' done' : '');
     const no = document.createElement('i'); no.textContent = i + 1;
     const n = document.createElement('span'); n.textContent = (i === cur ? '▶ ' : '') + progName(k); c.append(no, n);
-    c.onclick = () => { if (i !== cur) selectKey(k); };
+    c.onclick = () => { if (i === cur) return; progAuto = true; try { selectKey(k); } finally { progAuto = false; } };
     box.append(c);
   });
   const lp = document.createElement('button'); lp.className = 'lp' + (progLoop !== 'stop' ? ' lon' : '');
@@ -2641,7 +2588,7 @@ setInterval(async () => {
   if (L.playing && !L.loop && !L.hold && L.track && L.end < L.dur - 0.5 && L.pos() >= L.end && N.buf && !N.playing && !prepping) { mixing = true; curPlan = null; try { await doMix(L, N, 'cut'); } finally { mixing = false; } return; }
   // le suivant se télécharge encore (réseau lent) : on boucle les dernières mesures au lieu de s'arrêter
   if (prepping) { if (L.playing && !N.buf) holdLoop(L); return; }
-  // le titre préparé a été décoché : on en prépare un autre
+  // le titre préparé a été écarté : on en prépare un autre
   if (N.buf && !N.playing && isOut(N.track)) { N.stop(); N.track = null; N.buf = null; curPlan = null; prepNext(); return; }
   if (!L.playing) { if (N.buf) { mixing = true; try { await doMix(L, N, 'cut'); } finally { mixing = false; } } else if (!nextTrack(L.track) && !progAdvance(L)) mixEnd(); return; }
   if (!N.buf || N.playing) {
@@ -3109,7 +3056,7 @@ function radioShow(j) {
   $('.ttl', decks[0].el).textContent = j.now; $('.ttl', decks[1].el).textContent = j.next ? 'Ensuite : ' + j.next : '';
   $('.bv', decks[0].el).textContent = '♪'; $('.bv', decks[1].el).textContent = '';
   radioMsg('En cours : ' + j.now + (j.next ? '  ·  ensuite : ' + j.next : '') + (j.plan ? '  ·  🎧 ' + j.plan : ''));
-  // sur l'enceinte : un titre décoché est passé dès qu'il commence (une seule demande par titre)
+  // sur l'enceinte : un titre écarté est passé dès qu'il commence (une seule demande par titre)
   if (radio.skipped !== j.now) { radio.skipped = ''; if (radio.live && tracks.some(t => t.name === j.now && isOut(t))) { radio.skipped = j.now; radioNext(); } }
   try { navigator.mediaSession.metadata = new MediaMetadata({ title: j.now, artist: 'DJMix', album: 'Mix AirPlay', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
 }
@@ -3137,7 +3084,7 @@ async function radioStart() {
   try {
     const q = new URLSearchParams({ share, folder: $('#folderSel').value || '', shuffle: $('#shuffle').checked ? '1' : '0', style: qm.on ? 'quick' : $('#tStyle').value, dur: qm.on ? $('#qmDur').value : '0', beats: $('#tLen').value, vol: $('#radioVol').value });
     const inn = spSel ? spMatch(spSel).filter(i => i >= 0).map(i => tracks[i]) : tracks.filter(inFolder), keep = inn.filter(t => !isOut(t));
-    if (spSel || keep.length < inn.length) {  // le serveur ne joue que ces titres (liste trop longue pour l'adresse : radioShow passe les décochés)
+    if (spSel || keep.length < inn.length) {  // le serveur ne joue que ces titres (liste trop longue pour l'adresse : radioShow passe les écartés)
       const names = keep.map(t => t.key).filter(k => k.startsWith('share|')).map(k => k.slice(6)), v = names.join('\n');
       if (names.length && (spSel || encodeURIComponent(v).length < 6000)) q.set('only', v);
     }
