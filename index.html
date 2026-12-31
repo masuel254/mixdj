@@ -129,6 +129,7 @@ select{font:16px Inter;color:var(--ink);background:#1f2231;border:1px solid var(
 #listInfo{flex:1 0 auto;max-width:52%;padding-left:2px;color:#b9b3e6;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .lrow .ib{flex:none;width:31px;min-height:31px;padding:0;border-radius:50%;background:#181b27}
 .lrow .ib svg.i{width:18px;height:18px}
+.lrow #pickBtn{color:var(--ok);border-color:#2bff6a88}
 .lrow .ib.on{background:#2b2350;border-color:#7d6bff;color:#fff}
 .sbar{margin-bottom:6px}
 #lib.folded .pane{display:none}
@@ -411,6 +412,7 @@ canvas.plat{width:80%;margin:0 auto}
   <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 2c3.2 2.3 5 6 5 10l-2 4.5H9L7 12c0-4 1.8-7.7 5-10z"/><circle cx="12" cy="10" r="2"/><path d="M9 16.5L5.5 20H9.5M15 16.5l3.5 3.5h-4M12 18v4"/></symbol>
   <symbol id="i-mix" viewBox="0 0 24 24"><path d="M5 3v18M12 3v18M19 3v18"/><path d="M2.5 15h5M9.5 8h5M16.5 13h5" stroke-width="3"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 014.5 5H9l2 2.5h8.5A1.5 1.5 0 0121 9v9.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12.5l3 3 5.5-6.5"/></symbol>
   <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 102.5-6L3 9"/><path d="M3 3.5V9h5.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
@@ -588,7 +590,7 @@ canvas.plat{width:80%;margin:0 auto}
     <h3>Les modes de mix</h3>
     <dl>
       <dt>5 · Ordre des titres</dt><dd>Un bouton à 3 états, touche pour changer. Aléatoire : vrai hasard. À la suite : l'ordre de la liste. Plus adapté : le titre restant qui fera la meilleure transition (tempo, tonalité, énergie). Un titre déjà passé a un point vert et ne revient pas avant la fin de la playlist.</dd>
-      <dt>6 · Mix</dt><dd>Au lancement (Mix, Quick Mix IA ou Mix IA), la liste du dossier s'ouvre : décoche les chansons que tu ne veux pas entendre, puis touche « Lancer le mix ». Rien n'est effacé sur ta Freebox, et tout est recoché quand tu changes de dossier. Le DJ automatique : il joue les titres en entier et les enchaîne calés sur le tempo et la mesure. Il repère l'intro, le drop et la fin, puis choisit la transition (mix des basses, filtre, écho, roll…). Type et durée des transitions : Réglages → Mix.</dd>
+      <dt>6 · Mix</dt><dd>Au lancement (Mix, Quick Mix IA ou Mix IA), la liste du dossier s'ouvre : décoche les chansons que tu ne veux pas entendre, puis touche « Lancer le mix ». Le bouton vert ☑ au-dessus des titres ouvre la même liste, même pendant le mix. Rien n'est effacé sur ta Freebox, et tout est recoché quand tu changes de dossier. Le DJ automatique : il joue les titres en entier et les enchaîne calés sur le tempo et la mesure. Il repère l'intro, le drop et la fin, puis choisit la transition (mix des basses, filtre, écho, roll…). Type et durée des transitions : Réglages → Mix.</dd>
       <dt>7 · Quick Mix IA</dt><dd>Un mix ultra rythmé : de chaque titre, seulement son meilleur passage (refrain ou drop). Durée par titre au choix dans Réglages → Mix : 20, 30, 40, 60 ou 80 secondes, ou 🎲 qui alterne. Court = transitions nerveuses (cut, beat drop, roll), long = mélanges plus doux. Retouche pour revenir au Mix normal.</dd>
       <dt>8 · Mix IA</dt><dd>Ton serveur écoute toute la playlist (tempo, tonalité, énergie), calcule le meilleur ordre et une IA choisit chaque transition. Les titres sont joués en entier. La musique démarre tout de suite pendant l'analyse ; si l'IA ne répond pas, le Mix normal prend le relais sans couper.</dd>
     </dl>
@@ -620,6 +622,7 @@ canvas.plat{width:80%;margin:0 auto}
     <div class="lrow">
       <button id="listName" aria-label="Choisir la playlist"></button>
       <span id="listInfo"></span>
+      <button class="ib" id="pickBtn" aria-label="Choisir les titres du mix"><svg class="i"><use href="#i-check"/></svg></button>
       <button class="ib" id="srchBtn" aria-label="Rechercher" aria-expanded="false"><svg class="i"><use href="#i-search"/></svg></button>
       <button class="ib" id="filtBtn" aria-label="Filtres" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg></button>
       <button class="ib" id="fxsBtn" aria-label="Effets"><svg class="i"><use href="#i-ai"/></svg></button>
@@ -733,9 +736,10 @@ canvas.plat{width:80%;margin:0 auto}
 </div></div>
 <script>
 {
-const VERSION = '3.32.0';
+const VERSION = '3.32.1';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.32.1', ['Bouton vert ☑ au-dessus des titres : ouvre la liste à cocher quand tu veux, même pendant le mix']],
   ['3.32.0', ['Choisir les titres au lancement : Mix, Quick Mix IA et Mix IA ouvrent la liste du dossier ; décoche les chansons que tu ne veux pas entendre, puis « Lancer le mix ». Tout est recoché quand tu changes de dossier']],
   ['3.31.0', ['Deux petits boutons ↺ 10 et ↻ 10 dans la barre de commande : recule ou avance de 10 secondes dans le titre en cours']],
   ['3.30.3', ['Titre déjà gardé sur le téléphone mais devenu illisible pour l\'iPhone : il est retéléchargé, au lieu d\'afficher « ne se télécharge pas » sans fin', 'Les titres gardés sur le téléphone sont enregistrés d\'une façon plus sûre', 'Quand un titre ne vient pas, la raison exacte s\'affiche']],
@@ -2107,7 +2111,7 @@ const OUT = new Set();
 const isOut = t => !!(t && OUT.has(t.key));
 const firstTrack = () => { const i = order.find(k => !isOut(tracks[k])); return i === undefined ? null : tracks[i]; };
 // « Titres du mix » : ouvert par Mix, Quick Mix IA et Mix IA quand aucun mix ne tourne ; go = lancer vraiment
-function askTitles(go) {
+function askTitles(go, live) {
   const cur = curSel(), ks = prog.length > 1 && prog.includes(cur) ? prog : [cur];
   const seen = new Set(), groups = ks.map(k => [k, (k === 'f:' ? tracks : progTracks(k)).filter(t => !t.bad && !seen.has(t) && seen.add(t))]);
   const all = [...seen]; if (!all.length) return go();
@@ -2116,7 +2120,7 @@ function askTitles(go) {
     const l = all.filter(t => !off.has(t)), n = l.length, d = totalDur(l);
     $('#pickInfo').textContent = '📁 ' + (ks.length > 1 ? 'Ma sélection (' + ks.length + ')' : progName(cur)) + (d ? ' · ' + d : '') + ' · décoche ce que tu ne veux pas entendre';
     $('#pickAll').textContent = n === all.length ? 'Tout décocher' : 'Tout cocher';
-    $('#pickGo').textContent = n ? 'Lancer le mix · ' + n + ' titre' + (n > 1 ? 's' : '') : 'Coche au moins un titre'; $('#pickGo').disabled = !n;
+    $('#pickGo').textContent = n ? (live ? 'Valider · ' : 'Lancer le mix · ') + n + ' titre' + (n > 1 ? 's' : '') : 'Coche au moins un titre'; $('#pickGo').disabled = !n;
     for (const [t, b] of btns) b.setAttribute('aria-checked', !off.has(t));
   };
   for (const [k, l] of groups) {
@@ -2139,6 +2143,12 @@ function askTitles(go) {
   ui(); $('#pick').hidden = false; ol.scrollTop = 0;
 }
 // un mix tourne déjà (ou l'enceinte joue) : le bouton garde son rôle habituel, sans la liste
+$('#pickBtn').onclick = () => {
+  if (!tracks.length) { status('Ajoute d\'abord des MP3.'); return; }
+  if (!auto && !radio.on) return askTitles(startAuto);
+  // mix en route : on valide sans rien relancer ; si le titre en cours est décoché, fondu vers le suivant
+  askTitles(() => { status('☑ Titres du mix mis à jour.'); if (radio.on) return; if (isOut(liveDeck().track) && !paused) toSelection(); else qRefresh(); }, true);
+};
 const launch = go => () => auto || radio.on || !tracks.length ? go() : askTitles(go);
 function renderList() {
   const ol = $('#list'); ol.textContent = '';
