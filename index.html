@@ -376,6 +376,40 @@ canvas.plat{width:80%;margin:0 auto}
 #lib{padding-top:6px}.lrow{margin-bottom:2px}
 #list li{padding:3px 4px}#list .ab button{min-height:34px;height:34px}
 }
+/* iPad et ordinateur (iPhone exclu, même couché : hauteur >= 600) : console en bandeau, la liste garde la place */
+@media(min-width:700px) and (min-height:600px){
+#listInfo{max-width:none}
+#viz{display:none}
+#console{padding:10px}#console>.grid{margin-top:0}
+canvas.plat{width:min(100%,190px);margin:0 auto}
+#vu{height:60px}.cbtn{min-height:46px}
+}
+@media(min-width:1000px) and (min-height:600px){
+main{max-width:none;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+#help,#hist{width:100%;max-width:900px;margin:0 auto}
+#console{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px}
+#console>.grid{grid-column:1/-1;grid-template-columns:minmax(0,1fr) clamp(180px,17vw,236px) minmax(0,1fr);gap:12px}
+#radioBar,#sons,#status{grid-column:1/-1;margin:0}
+#status:empty{display:none}
+.xrow,.nfx{margin:0}
+.deck{grid-template-rows:auto 1fr auto;column-gap:12px;padding:8px 10px;align-content:stretch}
+.deck[data-d=A]{grid-template-columns:auto minmax(0,1fr)}
+.deck[data-d=B]{grid-template-columns:minmax(0,1fr) auto}
+.deck>.platw{grid-row:1/4;align-self:center}
+.deck[data-d=A]>.platw,.deck[data-d=B]>:is(.dhead,.hl,.times){grid-column:1}
+.deck[data-d=B]>.platw,.deck[data-d=A]>:is(.dhead,.hl,.times){grid-column:2}
+.deck>.dhead{grid-row:1;position:relative}.deck .eject{top:0;right:0}
+.deck>.hl{grid-row:2;align-self:end}
+.deck>.times{grid-row:3;font-size:12px}
+.deck>.adv{grid-column:1/-1;grid-row:4}
+.pw{flex:none;width:142px}.vside{height:142px}
+canvas.plat{width:100%}canvas.wave{height:52px}
+.center{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;align-content:start}
+body.pro .center{grid-template-rows:auto 56px 56px}
+#vu{grid-column:1/-1;height:34px}
+.center>.hl .cbtn{height:100%;min-height:50px}
+.adv .pads{grid-template-columns:repeat(6,minmax(0,1fr))}.adv .pads button{min-height:40px;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -605,6 +639,7 @@ canvas.plat{width:80%;margin:0 auto}
     <h3>La liste des titres</h3>
     <p class="small">Les barres violettes à gauche d'un titre : touche-les, elles deviennent grises et le mix ne le jouera pas (rien n'est effacé sur ta Freebox). Retouche pour le remettre. Ça marche avant et pendant le mix ; tout redevient violet quand tu changes de dossier.</p>
     <h3>En bas de l'écran</h3>
+    <p class="small">Sur iPad, les platines sont en bandeau en haut et la liste des titres prend toute la largeur dessous ; les boutons sont les mêmes que sur iPhone.</p>
     <p class="small">Mix : la console. Dossiers : tes playlists. Historique : les derniers titres joués. Réglages : Mix, Musique, Voiture, Enceinte et Appli.</p>
   </section>
   <section class="box lib" id="lib">
@@ -717,9 +752,10 @@ canvas.plat{width:80%;margin:0 auto}
 
 <script>
 {
-const VERSION = '3.34.0';
+const VERSION = '3.35.0';
 const radio = { on: false, poll: 0 };
 const CHANGES = [
+  ['3.35.0', ['iPad : platines plus petites, en bandeau en haut de l\'écran, et la liste des titres prend toute la place dessous (iPhone inchangé)']],
   ['3.34.0', ['Écarter une chanson du mix : touche les barres violettes à gauche du titre, elles deviennent grises et il ne sera pas joué ; retouche pour le remettre', 'Mix, Quick Mix IA et Mix IA démarrent tout de suite et sautent les titres gris', 'Tout redevient violet quand tu changes de dossier']],
   ['3.31.0', ['Deux petits boutons ↺ 10 et ↻ 10 dans la barre de commande : recule ou avance de 10 secondes dans le titre en cours']],
   ['3.30.3', ['Titre déjà gardé sur le téléphone mais devenu illisible pour l\'iPhone : il est retéléchargé, au lieu d\'afficher « ne se télécharge pas » sans fin', 'Les titres gardés sur le téléphone sont enregistrés d\'une façon plus sûre', 'Quand un titre ne vient pas, la raison exacte s\'affiche']],
